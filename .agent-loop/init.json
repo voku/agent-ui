@@ -1,3 +1,7 @@
 {
-  "version": 1
+    "version": 1,
+    "host_policy": {
+        "publication": "host_managed",
+        "reason": "The maintainer authorized agent sessions to push, open and merge pull requests for the agent-* packages after green exact-head CI (2026-11-28). Contract approval, review, CI and merge gates are unchanged."
+    }
 }
