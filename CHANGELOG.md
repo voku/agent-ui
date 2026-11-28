@@ -8,6 +8,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Fixed
 
+- CI failed once `voku/agent-loop` 0.20.109 was released: its `agent-loop-l2-context` and `agent-loop-task-start` skills changed, so `ManagedSkillProjectionTest` no longer matched the committed projections on the highest graph. The Claude/Codex projections are refreshed with `agent-loop init install-assets`, and the Loop floor is now `^0.20.109`, so the lowest supported graph projects the same skills.
 - "Work & review" failed with a server error for a task whose Learning decision deferred a follow-up without a reason: agent-loop's `DeferredFollowUp::$reason` is nullable. The page now shows "not recorded".
 - The Workflow page's runner panel said "Human decisions are satisfied" and offered to continue whenever `agent-loop-runner` was installed, even while a human decision waited. The UI was asserting a readiness it had not checked. The panel now appears only when the Runner reports Run or Resume as legal and no human decision waits. It is labelled as a Runner observation.
 - Board and Overview cards showed an "unknown" status pill on every card without a kanban status. An empty status is no longer rendered.
