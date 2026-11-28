@@ -78,6 +78,15 @@ final readonly class BoardProjectionGateway
             }
         }
 
+        // An archived card is still the board's record of the task: agent-kanban
+        // reads it read-only, and no lane transition is offered for it.
+        foreach ($allContexts as $context) {
+            $archived = $context->repository->findArchived($cardId);
+            if ($archived !== null) {
+                return $this->snapshot($archived, $context->config->id ?? $context->config->projectPrefix, [], true);
+            }
+        }
+
         $context = $this->context();
 
         try {
@@ -108,7 +117,7 @@ final readonly class BoardProjectionGateway
     /**
      * @param list<string> $allowedTransitions
      */
-    private function snapshot(Card $card, ?string $boardId = null, array $allowedTransitions = []): CardSnapshot
+    private function snapshot(Card $card, ?string $boardId = null, array $allowedTransitions = [], bool $archived = false): CardSnapshot
     {
         return new CardSnapshot(
             id: $card->id->toString(),
@@ -126,6 +135,7 @@ final readonly class BoardProjectionGateway
             allowedTransitions: $allowedTransitions,
             boardId: $boardId,
             createdAt: $card->createdAt?->format(DateTimeInterface::ATOM),
+            archived: $archived,
         );
     }
 }

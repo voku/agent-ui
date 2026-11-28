@@ -38,7 +38,7 @@ $taskNavId = $taskContext->taskId;
     <dl class="task-context__facts">
         <div class="task-context__fact">
             <dt class="provenance provenance--authority">agent-kanban · lane</dt>
-            <dd class="task-context__value"><?= TemplateRenderer::escape($taskContext->lane) ?></dd>
+            <dd class="task-context__value"><?= TemplateRenderer::escape($taskContext->lane) ?><?php if ($taskContext->archived): ?> <span class="pill pill--muted" data-task-archived title="agent-kanban holds this card in its archive; it is read-only">archived</span><?php endif; ?></dd>
         </div>
         <div class="task-context__fact">
             <dt class="provenance provenance--authority">agent-loop · run state</dt>

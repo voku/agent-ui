@@ -110,6 +110,7 @@ final readonly class TaskContextComposer
             nextAction: $workflow->nextAction,
             nextActionKind: $workflow->nextActionKind,
             awaitsHumanDecision: $awaitsHumanDecision,
+            archived: $card->archived,
         );
     }
 }

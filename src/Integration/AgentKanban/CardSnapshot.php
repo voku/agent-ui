@@ -33,6 +33,12 @@ final readonly class CardSnapshot
          * the file's mtime.
          */
         public ?string $createdAt = null,
+        /**
+         * agent-kanban returned this card from its archive (findArchived()): the
+         * board's read-only record of a finished task. No lane move, claim or
+         * edit applies to it.
+         */
+        public bool $archived = false,
     ) {
     }
 }

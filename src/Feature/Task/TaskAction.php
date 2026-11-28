@@ -112,6 +112,9 @@ final readonly class TaskAction
     public function edit(string $taskId): Response
     {
         $card = $this->board->card($taskId);
+        if ($card->archived) {
+            throw new InvalidArgumentException('agent-kanban holds ' . $taskId . ' in its archive, which is read-only. Restore the card with agent-kanban to edit it.');
+        }
         $lanes = $this->cardMutation->availableLanes($card->boardId);
 
         return Response::html($this->templates->render('task/edit', [
