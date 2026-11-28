@@ -96,7 +96,7 @@ final class BoardPageTest extends TestCase
 
         self::assertSame(200, $response->status);
         self::assertStringContainsString('/task/APP-1/progress', $response->body);
-        self::assertStringContainsString('Cockpit →', $response->body);
+        self::assertStringContainsString('Workflow →', $response->body);
     }
 
     public function testCockpitQuickFiltersByExecutingAndBlocked(): void

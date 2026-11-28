@@ -8,6 +8,9 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Fixed
 
+- "Work & review" failed with a server error for a task whose Learning decision deferred a follow-up without a reason: agent-loop's `DeferredFollowUp::$reason` is nullable. The page now shows "not recorded".
+- The Workflow page's runner panel said "Human decisions are satisfied" and offered to continue whenever `agent-loop-runner` was installed, even while a human decision waited. The UI was asserting a readiness it had not checked. The panel now appears only when the Runner reports Run or Resume as legal and no human decision waits. It is labelled as a Runner observation.
+- Board and Overview cards showed an "unknown" status pill on every card without a kanban status. An empty status is no longer rendered.
 - The Runner-optional matrix (`runner-absent`, `runner-installed`) failed after the home page heading became "Overview": `tools/runner-optional-smoke.php` still expected the removed "Developer Cockpit" text on `/`. The smoke now checks the Overview heading.
 - CI failed on `main` once `voku/agent-loop` 0.20.108 was released: its `agent-loop-l2-context`, `agent-loop-task-start` and `agent-loop-workflow` skills, its subagents and its router instructions changed, so `ManagedSkillProjectionTest` no longer matched the committed projections on the highest graph. The Claude/Codex skill and subagent projections and `AGENTS.md` are refreshed with `agent-loop init install-assets`, and the Loop floor is now `^0.20.108` so the lowest supported graph projects the same skills.
 
@@ -17,6 +20,9 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- Overview board cards show agent-loop's next-action kind and a "board ≠ workflow" mark when owners disagree, so workflow changes are visible on the board without opening each task.
+- One name for the task's workflow page: "Workspace", "Cockpit" and "Task Cockpit" are now "Workflow", as in the task navigation.
+- The task page's Execution section (coding-agent handoff and Runner controls) is a disclosure. It opens on its own only when the Runner reports a legal control.
 - The masthead leads with the workflow: Overview, Tasks and Knowledge. Map, Prompts, Commands and Setup moved under a native "More" disclosure. It stays closed and marks itself current while you are on one of those pages. No route was removed.
 - Task navigation leads with the task story (Task, Workflow, Contract, Work & review, Evidence, History). Context & constraints, Prompts, Learning and Edit card are under "More".
 - The task page opens with owner disagreements and the waiting decision, ahead of current state and the context and work summaries. Owner reference marks are collapsed by default. The UI-authored "Decision briefing" is replaced by the owner card, and the full Contract terms beside the approval form are collapsed while the card is shown.

@@ -18,12 +18,12 @@ $csrf = $model['csrf_token'] ?? '';
 $terminalTask = getenv('AGENT_UI_TERMINAL_TASK');
 $terminalOrigin = LocalTerminal::origin();
 $showTerminal = is_string($terminalTask) && $terminalTask === $card->id && $terminalOrigin !== null;
-$title = $card->id . ' · Workspace · agent-ui';
+$title = $card->id . ' · Workflow · agent-ui';
 $nav = null;
 $projectLabel = null;
 require __DIR__ . '/../layout/header.php';
 ?>
-<p class="crumbs"><a href="/board">Board</a><span>/</span><a href="/task/<?= TemplateRenderer::escape($card->id) ?>"><?= TemplateRenderer::escape($card->id) ?></a><span>/</span>Workspace</p>
+<p class="crumbs"><a href="/board">Board</a><span>/</span><a href="/task/<?= TemplateRenderer::escape($card->id) ?>"><?= TemplateRenderer::escape($card->id) ?></a><span>/</span>Workflow</p>
 <?php $taskNavCurrent = '/progress'; require __DIR__ . '/../layout/task-context.php'; ?>
 
 <?php $humanWaiting = ($model['human_waiting'] ?? false) === true; ?>
@@ -57,7 +57,7 @@ require __DIR__ . '/../layout/header.php';
 <p class="visually-hidden" data-workspace-announce role="status" aria-live="polite"></p>
 <section class="workspace__panel" id="ws-overview" data-workspace-panel="overview" aria-label="Overview">
 <div class="workspace__head" data-workflow-live data-task-id="<?= TemplateRenderer::escape($card->id) ?>" data-progress-url="/task/<?= rawurlencode($card->id) ?>/progress.json">
-    <h1>Workspace</h1>
+    <h1>Workflow</h1>
     <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($progress->state)) ?>" data-progress-state><?= TemplateRenderer::escape(Presentation::label($progress->state)) ?></span>
     <p class="lede">Owner state from agent-loop beside your CLI. This page renders owner projections; it does not decide what happens next.</p>
     <p class="small note" data-workflow-live-status aria-live="polite" hidden></p>
@@ -68,31 +68,23 @@ require __DIR__ . '/../layout/header.php';
 
 <div id="workflow-approval" data-workflow-decision data-decision-digest="<?= hash('sha256', $decisionHtml) ?>" aria-live="polite"><?= $decisionHtml ?></div>
 
-<?php if ($runner !== null && $runner->installed): ?>
-    <h2 class="eyebrow">Execution continuation</h2>
-    <section class="panel panel--accent" aria-label="Execution continuation">
+<?php if ($runner !== null && $runner->installed && !$humanWaiting && ($runner->allowResume || $runner->allowRun)): ?>
+    <?php // Shown only while agent-loop-runner reports a legal control and no human decision waits; the UI asserts no readiness of its own. ?>
+    <h2 class="eyebrow">Managed runner</h2>
+    <section class="panel" aria-label="Managed runner">
         <div class="action__head">
             <div>
-                <strong>Execution continuation ready</strong>
-                <span class="pill pill--<?= ($runner->allowResume || $runner->allowRun) ? 'ok' : 'neutral' ?>" style="margin-left:8px"><?= $runner->allowResume ? 'resumable' : ($runner->allowRun ? 'runnable' : 'managed runner') ?></span>
+                <span class="provenance provenance--observation">agent-loop-runner</span>
+                <strong style="margin-left:8px"><?= $runner->allowResume ? 'Runner can resume this task' : 'Runner can run the next stage' ?></strong>
             </div>
-            <span class="small faint">stage <?= TemplateRenderer::escape($runner->currentStageId ?? 'execution') ?> · attempt <?= (int) ($runner->currentAttempt ?? 1) ?></span>
+            <span class="small faint">stage <?= TemplateRenderer::escape($runner->currentStageId ?? 'none pending') ?> · attempt <?= (int) ($runner->currentAttempt ?? 0) ?></span>
         </div>
-        <p class="small" style="margin:10px 0 12px">Human decisions are satisfied. Continue execution directly through the managed runner or switch to guided prompt handoff.</p>
+        <p class="small note" style="margin:10px 0 12px">Optional. The runner reports this control as legal right now; a process exit is an observation that only agent-loop accepts as a transition. You can also continue with a coding agent.</p>
         <div class="btn-row">
-            <?php if ($runner->allowResume): ?>
-                <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/runner/resume" style="margin:0">
-                    <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-                    <button class="btn btn--primary" type="submit">Resume execution</button>
-                </form>
-            <?php elseif ($runner->allowRun): ?>
-                <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/runner/run" style="margin:0">
-                    <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-                    <button class="btn btn--primary" type="submit">Run stage</button>
-                </form>
-            <?php else: ?>
-                <button class="btn" type="button" disabled title="Runner control unavailable in current environment">Resume execution</button>
-            <?php endif; ?>
+            <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/runner/<?= $runner->allowResume ? 'resume' : 'run' ?>" style="margin:0">
+                <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                <button class="btn" type="submit"><?= $runner->allowResume ? 'Resume execution' : 'Run stage' ?></button>
+            </form>
             <a class="btn" href="/task/<?= rawurlencode($card->id) ?>/prompts?recipe=continue-until-done">Continue via Prompt Workbench →</a>
         </div>
     </section>

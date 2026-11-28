@@ -107,6 +107,12 @@ final class SessionRecoveryAndReentryTest extends TestCase
         $attention = $gateway->pendingAttention('REC-2');
         self::assertNotNull($attention);
 
+        // While the human Attention waits, the runner panel claims nothing.
+        $waiting = $app->handle(new Request('GET', '/task/REC-2/progress'));
+        self::assertSame(200, $waiting->status);
+        self::assertStringNotContainsString('aria-label="Managed runner"', $waiting->body);
+        self::assertStringNotContainsString('Human decisions are satisfied', $waiting->body);
+
         // Resolve attention
         $csrf = (new CsrfTokenManager())->token();
         $app->handle(new Request(
@@ -125,7 +131,7 @@ final class SessionRecoveryAndReentryTest extends TestCase
         self::assertSame(200, $progress->status);
 
         // The execution continuation panel is visible
-        self::assertStringContainsString('Execution continuation ready', $progress->body);
+        self::assertStringContainsString('Runner can resume this task', $progress->body);
         self::assertStringContainsString('attempt 2', $progress->body);
         self::assertStringContainsString('Resume execution', $progress->body);
         self::assertStringContainsString('Continue via Prompt Workbench →', $progress->body);

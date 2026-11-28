@@ -102,6 +102,7 @@ final readonly class HomeAction
             'board' => $board,
             'attention' => $attention,
             'work' => $work,
+            'workflow' => $snapshots,
             'total_work_count' => $totalWorkCount,
             'setup' => $setup,
             'setup_error' => $setupError,

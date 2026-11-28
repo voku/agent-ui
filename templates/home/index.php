@@ -12,6 +12,7 @@ use voku\AgentUi\View\TemplateRenderer;
  *     board: BoardSnapshot,
  *     attention: list<WorkflowSnapshot>,
  *     work: list<WorkflowSnapshot>,
+ *     workflow?: array<string, WorkflowSnapshot>,
  *     total_work_count?: int,
  *     setup: RepositorySetupProjection|null,
  *     setup_error: string|null,
@@ -24,6 +25,7 @@ use voku\AgentUi\View\TemplateRenderer;
 $board = $model['board'];
 $attention = $model['attention'];
 $work = $model['work'];
+$workflowByTask = $model['workflow'] ?? [];
 $totalWorkCount = (int) ($model['total_work_count'] ?? count($work));
 $setup = $model['setup'];
 $setupError = $model['setup_error'];
@@ -172,8 +174,17 @@ foreach ($work as $item) {
                 <a class="card" href="/task/<?= TemplateRenderer::escape($card->id) ?>">
                     <span class="card__id"><?= TemplateRenderer::escape($card->id) ?></span>
                     <span class="card__title"><?= TemplateRenderer::escape($card->title) ?></span>
+                    <?php $cardFlow = $workflowByTask[$card->id] ?? null; ?>
                     <span class="card__meta">
-                        <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($card->status)) ?>"><?= TemplateRenderer::escape($card->status) ?></span>
+                        <?php if ($card->status !== ''): ?>
+                            <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($card->status)) ?>"><?= TemplateRenderer::escape($card->status) ?></span>
+                        <?php endif; ?>
+                        <?php if ($cardFlow !== null): ?>
+                            <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($cardFlow->nextActionKind)) ?>" title="agent-loop next action kind">next: <?= TemplateRenderer::escape(Presentation::label($cardFlow->nextActionKind)) ?></span>
+                            <?php if ($cardFlow->disagreements !== []): ?>
+                                <span class="pill pill--attention" title="<?= TemplateRenderer::escape(implode(' ', array_map(static fn(array $d): string => $d['message'], $cardFlow->disagreements))) ?>">board ≠ workflow</span>
+                            <?php endif; ?>
+                        <?php endif; ?>
                     </span>
                 </a>
             <?php endforeach; ?>
