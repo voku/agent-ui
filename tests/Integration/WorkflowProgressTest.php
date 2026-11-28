@@ -297,6 +297,56 @@ final class WorkflowProgressTest extends TestCase
         self::assertNull($contract->approvedBy);
     }
 
+    public function testChangeRequestIsRecordedAsItsOwnKindThroughTheRejectForm(): void
+    {
+        $contracts = new TaskContractStore($this->root);
+        $contracts->create('UI-36', 'Original goal.', ['src'], [], ['composer ci'], 'planner');
+        $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+        $page = $app->handle(new Request('GET', '/task/UI-36/progress'));
+        self::assertStringContainsString('name="kind" value="change_request" checked', $page->body);
+        self::assertStringContainsString('name="kind" value="rejection"', $page->body);
+        $csrf = $_SESSION['_agent_ui_csrf'] ?? null;
+        self::assertIsString($csrf);
+
+        $response = $app->handle(new Request('POST', '/task/UI-36/reject', body: [
+            '_csrf' => $csrf,
+            'actor' => 'human-reviewer',
+            'return_to' => 'progress',
+            'revision' => '1',
+            'kind' => 'change_request',
+            'reason' => 'Narrow the scope to src/Feature.',
+        ]));
+
+        self::assertSame(303, $response->status);
+        $contract = $contracts->load('UI-36');
+        self::assertSame(TaskContract::REJECTED, $contract->status);
+        self::assertSame(TaskContract::CHANGE_REQUEST, $contract->rejectionKind);
+        self::assertSame('Narrow the scope to src/Feature.', $contract->rejectionReason);
+        self::assertSame('human-reviewer', $contract->rejectedBy);
+    }
+
+    public function testRejectFormRefusesAnUnknownDecisionKind(): void
+    {
+        $contracts = new TaskContractStore($this->root);
+        $contracts->create('UI-36', 'Original goal.', ['src'], [], ['composer ci'], 'planner');
+        $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+        $app->handle(new Request('GET', '/task/UI-36/progress'));
+        $csrf = $_SESSION['_agent_ui_csrf'] ?? null;
+        self::assertIsString($csrf);
+
+        $response = $app->handle(new Request('POST', '/task/UI-36/reject', body: [
+            '_csrf' => $csrf,
+            'actor' => 'human-reviewer',
+            'return_to' => 'progress',
+            'revision' => '1',
+            'kind' => 'approve',
+            'reason' => 'Looks fine.',
+        ]));
+
+        self::assertSame(400, $response->status);
+        self::assertSame(TaskContract::CANDIDATE, $contracts->load('UI-36')->status);
+    }
+
     public function testApprovalRequiresRevisionBeforeCallingTheOwner(): void
     {
         $contracts = new TaskContractStore($this->root);

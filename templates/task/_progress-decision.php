@@ -139,17 +139,22 @@ $reviewUrl = '/task/' . rawurlencode($card->id) . '/review.html';
         </form>
         <?php if ($decisions->allows(WorkflowHumanDecisionProjection::REJECT_CONTRACT)): ?>
         <details class="decision-reject">
-            <summary>Reject this revision instead</summary>
+            <summary>Request changes or reject this revision instead</summary>
             <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/reject" style="margin-top:10px">
                 <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
                 <input type="hidden" name="return_to" value="progress">
                 <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
                 <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
-                <p class="note" style="margin:0 0 10px">agent-loop records who rejected revision <?= (int) $contract->revision ?> and why. The rejected revision can never authorize work; the agent is routed to propose a new revision that addresses your reason.</p>
+                <p class="note" style="margin:0 0 10px">Either way, agent-loop records who decided on revision <?= (int) $contract->revision ?> and why, the revision never authorizes work, and the agent is routed to propose a new revision that addresses your reason.</p>
+                <fieldset class="decision-kind">
+                    <legend class="small">Decision</legend>
+                    <label><input type="radio" name="kind" value="change_request" checked> Request changes <span class="small faint">· the task is right, this revision is not yet</span></label>
+                    <label><input type="radio" name="kind" value="rejection"> Reject <span class="small faint">· a refusal of this revision</span></label>
+                </fieldset>
                 <label class="field field--wide"><span>Reason · tells the agent what to change</span><textarea required maxlength="4000" rows="3" name="reason"></textarea></label>
                 <div class="form__row">
-                    <label class="field"><span>Rejected by</span><input required maxlength="200" name="actor" autocomplete="name" data-remember-actor></label>
-                    <button class="btn btn--danger" type="submit">Reject revision <?= (int) $contract->revision ?></button>
+                    <label class="field"><span>Decided by</span><input required maxlength="200" name="actor" autocomplete="name" data-remember-actor></label>
+                    <button class="btn btn--danger" type="submit">Record decision on revision <?= (int) $contract->revision ?></button>
                 </div>
                 <p class="small note" data-workflow-approval-status aria-live="polite" hidden></p>
             </form>

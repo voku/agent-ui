@@ -157,6 +157,23 @@ final readonly class HumanDecisionGateway
     }
 
     /**
+     * A change request ends the candidate revision like a rejection, with
+     * agent-loop recording `rejection_kind` = `change_request`.
+     */
+    public function requestChanges(string $taskId, string $actor, int $expectedRevision, string $reason, ?string $expectedHead = null): void
+    {
+        if ($expectedRevision < 1) {
+            throw new InvalidArgumentException('A positive expected Contract revision is required.');
+        }
+
+        try {
+            $this->service->requestContractChanges($taskId, $actor, $expectedRevision, $reason, $expectedHead);
+        } catch (\RuntimeException $exception) {
+            throw new InvalidArgumentException('Change request refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
+        }
+    }
+
+    /**
      * The owner-rendered human review page, or null when agent-loop cannot
      * render one for the current task state. The HTML is a disposable view,
      * never decision authority.
