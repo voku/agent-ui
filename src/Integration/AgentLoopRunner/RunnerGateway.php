@@ -58,6 +58,30 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
         }
     }
 
+    /**
+     * The Runner status for a page rendered on GET. It reads agent-loop's
+     * projection without preparing it (RunnerControlService::observeStatus()),
+     * so viewing a task never creates an ExecutionPlan or ExecutionState.
+     * Nothing prepared yet is said as such, with no control offered; a control
+     * itself still goes through status() and its legality check on POST.
+     */
+    public function observeStatus(string $taskId): RunnerSnapshot
+    {
+        if (!$this->installed()) {
+            return RunnerSnapshot::notInstalled();
+        }
+
+        try {
+            $status = $this->service()->observeStatus($taskId);
+        } catch (RuntimeException $exception) {
+            return RunnerSnapshot::diagnostic($exception->getMessage());
+        }
+
+        return $status === null
+            ? RunnerSnapshot::diagnostic('agent-loop has not prepared execution for this task yet, so no Runner control is offered. agent-loop enter prepares it.')
+            : RunnerSnapshot::fromStatus($status);
+    }
+
     public function run(string $taskId): void
     {
         $service = $this->service();

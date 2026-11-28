@@ -81,7 +81,7 @@ final readonly class TaskAction
             'attention_available' => $observedAttention->available,
             'contract' => $contract,
             'contract_delta' => $this->contractDelta($taskId, $contract, $workflow->nextAction, $workflow->nextActionKind),
-            'runner' => $this->runner->status($taskId),
+            'runner' => $this->runner->observeStatus($taskId),
             'context_explanation' => $this->context->task($taskId),
             'context_coverage' => $transparency->context,
             'task_transparency' => $transparency,
