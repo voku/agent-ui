@@ -1243,6 +1243,8 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .decision-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .decision-facts__chip { display: inline-block; margin: 0 4px 4px 0; }
 .decision-reject { margin-top: 14px; }
+.decision-kind { border: 0; padding: 0; margin: 0 0 10px; display: grid; gap: 4px; }
+.decision-kind legend { padding: 0; margin-bottom: 4px; color: var(--ink-soft); }
 .decision-draft { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--rule-strong); border-radius: var(--radius-sm); background: var(--surface-alt); color: var(--ink-soft); font: inherit; font-size: 13px; resize: vertical; }
 .decision-reject > summary { cursor: pointer; color: var(--ink-soft); font-size: 13px; }
 .review-frame { margin: 10px 0 14px; }
