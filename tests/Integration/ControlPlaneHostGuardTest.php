@@ -25,12 +25,10 @@ final class ControlPlaneHostGuardTest extends TestCase
 
     public function testRejectsUntrustedHostAndCrossOriginWhileServingLoopback(): void
     {
-        $port = $this->allocatePort();
         $log = $this->projectRoot . '/server.log';
-        $process = $this->startServer($port, $log);
+        [$process, $port] = $this->launchServer($log);
 
         try {
-            $this->waitForServer($port);
             $hostAttack = $this->request($port, 'attacker.example:' . $port, 'http://attacker.example:' . $port);
             self::assertMatchesRegularExpression('/^HTTP\/1\.[01] 421 /', $hostAttack);
             self::assertStringContainsString('Unexpected Host header', $hostAttack);
@@ -72,12 +70,10 @@ final class ControlPlaneHostGuardTest extends TestCase
 
     public function testUsesTheServerProvidedHttpsSchemeForOriginComparison(): void
     {
-        $port = $this->allocatePort();
         $log = $this->projectRoot . '/https-server.log';
-        $process = $this->startServer($port, $log, true);
+        [$process, $port] = $this->launchServer($log, true);
 
         try {
-            $this->waitForServer($port);
             $host = 'localhost:' . $port;
             $sameOrigin = $this->request($port, $host, 'https://' . $host, 'POST');
             self::assertNotSame(403, $this->statusCode($sameOrigin));
@@ -133,19 +129,56 @@ final class ControlPlaneHostGuardTest extends TestCase
         return $process;
     }
 
-    private function waitForServer(int $port): void
+    /**
+     * Start the server on a free port that this process, not a neighbour, owns.
+     *
+     * allocatePort() releases its probe socket before `php -S` binds, so a
+     * parallel test elsewhere on the machine can take the port in between.
+     * Then our server exits with "Address already in use" while a connect
+     * still succeeds against the foreign one, and the test fails later with
+     * "Connection refused". Readiness is therefore taken from our own server's
+     * start line, and a lost race is retried on a new port.
+     *
+     * @return array{0: resource, 1: int}
+     */
+    private function launchServer(string $log, bool $https = false): array
     {
-        for ($attempt = 0; $attempt < 50; ++$attempt) {
-            $socket = @stream_socket_client('tcp://127.0.0.1:' . $port, $errorCode, $errorMessage, 0.1);
-            if (is_resource($socket)) {
-                fclose($socket);
-                usleep(100_000);
-                return;
+        for ($launch = 0; $launch < 5; ++$launch) {
+            $port = $this->allocatePort();
+            if (is_file($log)) {
+                unlink($log);
             }
-            usleep(100_000);
+            $process = $this->startServer($port, $log, $https);
+            if ($this->waitForOwnServer($process, $port, $log)) {
+                return [$process, $port];
+            }
+            proc_terminate($process);
+            proc_close($process);
         }
 
-        self::fail('The PHP development server did not start.');
+        self::fail('The PHP development server did not start on a free port: ' . (is_file($log) ? (string) file_get_contents($log) : 'no log'));
+    }
+
+    /** @param resource $process */
+    private function waitForOwnServer(mixed $process, int $port, string $log): bool
+    {
+        $started = sprintf('(http://127.0.0.1:%d) started', $port);
+        for ($attempt = 0; $attempt < 100; ++$attempt) {
+            if (!proc_get_status($process)['running']) {
+                return false;
+            }
+            if (is_file($log) && str_contains((string) file_get_contents($log), $started)) {
+                $socket = @stream_socket_client('tcp://127.0.0.1:' . $port, $errorCode, $errorMessage, 0.1);
+                if (is_resource($socket)) {
+                    fclose($socket);
+
+                    return true;
+                }
+            }
+            usleep(50_000);
+        }
+
+        return false;
     }
 
     private function request(int $port, string $host, ?string $origin, string $method = 'GET'): string
