@@ -34,6 +34,8 @@ final readonly class TaskContext
         public string $nextAction,
         public string $nextActionKind,
         public bool $awaitsHumanDecision = false,
+        /** agent-kanban holds the card in its archive (read-only). */
+        public bool $archived = false,
     ) {
     }
 }

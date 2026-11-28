@@ -318,6 +318,10 @@ require __DIR__ . '/../layout/header.php';
         </div>
     <?php endif; ?>
 
+    <?php if ($card->archived): ?>
+        <p class="note" data-task-archived-note style="margin-top:12px">agent-kanban holds this card in its archive. The card is read-only here: no lane move, claim or edit applies. Its Contract, workflow, evidence and history remain readable from agent-loop.</p>
+    <?php endif; ?>
+
     <p class="note">The canonical next action for this task is at the top of every one of its views,
         rendered from agent-loop. agent-ui does not calculate the next lifecycle step.</p>
 </section>

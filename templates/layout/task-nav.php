@@ -28,6 +28,10 @@ $taskNavMore = [
     '/learning' => 'Learning',
     '/edit' => 'Edit card',
 ];
+if (isset($taskContext) && $taskContext->archived) {
+    // agent-kanban's archive is read-only: there is no card edit to offer.
+    unset($taskNavMore['/edit']);
+}
 $taskNavMoreCurrent = array_key_exists($taskNavCurrent, $taskNavMore);
 $taskNavLink = static function (string $suffix, string $label) use ($taskNavId, $taskNavCurrent): string {
     $current = $suffix === $taskNavCurrent;
