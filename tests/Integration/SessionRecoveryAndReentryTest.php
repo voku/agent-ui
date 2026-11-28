@@ -7,6 +7,8 @@ namespace voku\AgentUi\Tests\Integration;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use voku\AgentLoop\Execution\ExecutionGateway;
+use voku\AgentLoop\Execution\ExecutionPlanStore;
+use voku\AgentLoop\Execution\ExecutionStateStore;
 use voku\AgentLoop\Execution\StageOutcome;
 use voku\AgentLoop\Execution\StageResult;
 use voku\AgentLoop\Workflow\HostFrontDoorApplication;
@@ -145,6 +147,31 @@ final class SessionRecoveryAndReentryTest extends TestCase
         }
         // Continuing through a coding agent never depends on the Runner.
         self::assertStringContainsString('/task/REC-2/prompts?recipe=continue-until-done', $progress->body);
+    }
+
+    public function testTaskAndWorkflowPagesDoNotPrepareExecutionArtifacts(): void
+    {
+        $app = $this->createTaskWithPendingAttention(
+            taskId: 'REC-4',
+            outcome: StageOutcome::NEEDS_CLARIFICATION,
+            message: 'Clarification required.',
+        );
+        $planPath = (new ExecutionPlanStore($this->root))->path('REC-4');
+        $statePath = (new ExecutionStateStore($this->root))->path('REC-4');
+
+        foreach (['/task/REC-4', '/task/REC-4/progress'] as $route) {
+            foreach ([$statePath, $planPath] as $path) {
+                if (is_file($path)) {
+                    self::assertTrue(unlink($path));
+                }
+            }
+
+            $page = $app->handle(new Request('GET', $route));
+
+            self::assertSame(200, $page->status, $route);
+            self::assertFileDoesNotExist($planPath, $route . ' must not prepare an ExecutionPlan.');
+            self::assertFileDoesNotExist($statePath, $route . ' must not prepare an ExecutionState.');
+        }
     }
 
     public function testGovernedHandoffRedirectsAndPreselectsContinueUntilDone(): void

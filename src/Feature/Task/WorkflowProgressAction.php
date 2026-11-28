@@ -54,7 +54,7 @@ final readonly class WorkflowProgressAction
             'brief_html' => $briefHtml,
             // The owner's own signal; the badge must not be inferred from markup.
             'human_waiting' => $decisions->actions !== [] || $pendingAttention !== null || $progress->decisionCard !== null,
-            'runner' => $this->runner->status($taskId),
+            'runner' => $this->runner->observeStatus($taskId),
             'csrf_token' => $this->csrf->token(),
             'task_context' => $this->taskContext->forCard($card),
         ]));
