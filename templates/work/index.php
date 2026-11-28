@@ -245,7 +245,7 @@ require __DIR__ . '/../layout/header.php';
     <section class="panel panel--attention">
         <dl class="kv">
             <dt>Follow-up</dt><dd><code><?= TemplateRenderer::escape($transparency->deferredFollowUp->followUpRef) ?></code></dd>
-            <dt>Reason</dt><dd><?= TemplateRenderer::escape($transparency->deferredFollowUp->reason) ?></dd>
+            <dt>Reason</dt><dd><?= TemplateRenderer::escape($transparency->deferredFollowUp->reason ?? 'not recorded') ?></dd>
             <dt>Decided by</dt><dd><?= TemplateRenderer::escape($transparency->deferredFollowUp->decidedBy) ?></dd>
             <dt>Decided at</dt><dd><?= TemplateRenderer::escape($transparency->deferredFollowUp->decidedAt) ?></dd>
         </dl>

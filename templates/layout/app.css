@@ -1518,3 +1518,5 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .owner-refs > summary { cursor: pointer; }
 .owner-refs > summary .eyebrow { display: inline; margin-right: 8px; }
 .owner-refs[open] > summary { margin-bottom: 12px; }
+.task-execution { margin-top: 24px; }
+.task-execution > summary { cursor: pointer; }

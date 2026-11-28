@@ -116,7 +116,7 @@ require __DIR__ . '/../layout/header.php';
         </div>
         <div style="min-width:160px">
             <label class="field">
-                <span>Workflow / Cockpit</span>
+                <span>Workflow</span>
                 <select name="workflow">
                     <option value="">Any next step</option>
                     <?php if ($humanDecisionCount > 0 || $filterWorkflow === BoardAction::FILTER_DECISION_REQUIRED): ?>
@@ -267,7 +267,10 @@ require __DIR__ . '/../layout/header.php';
                     <dl class="card__owners">
                         <dt>Board</dt>
                         <dd>
-                            <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($card->status)) ?>"><?= TemplateRenderer::escape(Presentation::label($card->status)) ?></span>
+                            <span class="faint"><?= TemplateRenderer::escape($card->lane) ?></span>
+                            <?php if ($card->status !== ''): ?>
+                                <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($card->status)) ?>"><?= TemplateRenderer::escape($card->status) ?></span>
+                            <?php endif; ?>
                             <?php if ($card->priority !== null): ?>
                                 <span class="pill pill--muted">P<?= (int) $card->priority ?></span>
                             <?php endif; ?>
@@ -315,7 +318,7 @@ require __DIR__ . '/../layout/header.php';
                     <?php foreach ($flow->disagreements ?? [] as $disagreement): ?>
                         <p class="card__disagreement">
                             <strong><?= TemplateRenderer::escape($disagreement['owner']) ?>:</strong> <?= TemplateRenderer::escape($disagreement['message']) ?>
-                            <a href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress" style="display:block;margin-top:3px;font-size:10.5px;color:inherit;text-decoration:underline">Open Task Cockpit to reconcile →</a>
+                            <a href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress" style="display:block;margin-top:3px;font-size:10.5px;color:inherit;text-decoration:underline">Open the task's workflow to reconcile →</a>
                         </p>
                     <?php endforeach; ?>
                     <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap">
@@ -329,7 +332,7 @@ require __DIR__ . '/../layout/header.php';
                                 </form>
                             <?php endforeach; ?>
                         </div>
-                        <a class="btn btn--small" style="font-size:10px;padding:2px 6px" href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress">Cockpit →</a>
+                        <a class="btn btn--small" style="font-size:10px;padding:2px 6px" href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress">Workflow →</a>
                     </div>
                 </div>
             <?php endforeach; ?>

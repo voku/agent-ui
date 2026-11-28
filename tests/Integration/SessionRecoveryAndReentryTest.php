@@ -14,6 +14,7 @@ use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway;
+use voku\AgentUi\Integration\AgentLoopRunner\RunnerGateway;
 use voku\AgentUi\Security\CsrfTokenManager;
 
 /**
@@ -107,6 +108,12 @@ final class SessionRecoveryAndReentryTest extends TestCase
         $attention = $gateway->pendingAttention('REC-2');
         self::assertNotNull($attention);
 
+        // While the human Attention waits, the runner panel claims nothing.
+        $waiting = $app->handle(new Request('GET', '/task/REC-2/progress'));
+        self::assertSame(200, $waiting->status);
+        self::assertStringNotContainsString('aria-label="Managed runner"', $waiting->body);
+        self::assertStringNotContainsString('Human decisions are satisfied', $waiting->body);
+
         // Resolve attention
         $csrf = (new CsrfTokenManager())->token();
         $app->handle(new Request(
@@ -124,11 +131,19 @@ final class SessionRecoveryAndReentryTest extends TestCase
         $progress = $app->handle(new Request('GET', '/task/REC-2/progress'));
         self::assertSame(200, $progress->status);
 
-        // The execution continuation panel is visible
-        self::assertStringContainsString('Execution continuation ready', $progress->body);
-        self::assertStringContainsString('attempt 2', $progress->body);
-        self::assertStringContainsString('Resume execution', $progress->body);
-        self::assertStringContainsString('Continue via Prompt Workbench →', $progress->body);
+        // The Runner panel follows the Runner's own legality, which includes a
+        // host preflight: on a machine without a coding-agent executable the
+        // Runner reports no legal control and the page must claim none.
+        $runner = (new RunnerGateway($this->root))->status('REC-2');
+        if ($runner->installed && ($runner->allowResume || $runner->allowRun)) {
+            self::assertStringContainsString('aria-label="Managed runner"', $progress->body);
+            self::assertStringContainsString('attempt 2', $progress->body);
+            self::assertStringContainsString($runner->allowResume ? 'Resume execution' : 'Run stage', $progress->body);
+            self::assertStringContainsString('Continue via Prompt Workbench →', $progress->body);
+        } else {
+            self::assertStringNotContainsString('aria-label="Managed runner"', $progress->body);
+        }
+        // Continuing through a coding agent never depends on the Runner.
         self::assertStringContainsString('/task/REC-2/prompts?recipe=continue-until-done', $progress->body);
     }
 

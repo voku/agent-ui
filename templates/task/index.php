@@ -405,9 +405,10 @@ require __DIR__ . '/../layout/header.php';
     </section>
 <?php endif; ?>
 
-<h2 class="eyebrow">Execution</h2>
-<section class="panel">
-    <p class="note" style="margin:0 0 14px">The same governed workflow, two ways of doing the work.
+<?php $runnerHasControl = $runner->installed && $runner->diagnostic === null && ($runner->allowRun || $runner->allowResume || $runner->allowCancel); ?>
+<details class="panel task-execution"<?= $runnerHasControl ? ' open' : '' ?>>
+    <summary><strong>Execution</strong> <span class="small faint">coding-agent handoff<?= $runner->installed ? ' or managed runner' : '' ?></span></summary>
+    <p class="note" style="margin:12px 0 14px">The same governed workflow, two ways of doing the work.
         agent-loop owns lifecycle state and persistence in both; human approval, review acknowledgement and Learning decisions remain human authority.</p>
     <div class="modes">
         <div class="mode mode--primary">
@@ -466,6 +467,6 @@ require __DIR__ . '/../layout/header.php';
             <?php endif; ?>
         </div>
     </div>
-</section>
+</details>
 
 <?php require __DIR__ . '/../layout/footer.php'; ?>
