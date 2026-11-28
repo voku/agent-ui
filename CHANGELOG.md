@@ -23,6 +23,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- This repository records that agents may publish. `.agent-loop/init.json` sets `host_policy.publication` to `host_managed`, with the maintainer's reason, and the projected `git push`, `gh pr create` and `gh pr merge` deny rules are removed from `.claude/settings.json`. `init host-status` reports `policy: waived`, and `init sync-policy` no longer writes them back. agent-loop's Contract approval, review, exact-head CI and merge gates are unchanged. The setting is recorded attribution, not an authenticated permission.
 - Overview board cards show agent-loop's next-action kind and a "board ≠ workflow" mark when owners disagree, so workflow changes are visible on the board without opening each task.
 - One name for the task's workflow page: "Workspace", "Cockpit" and "Task Cockpit" are now "Workflow", as in the task navigation.
 - The task page's Execution section (coding-agent handoff and Runner controls) is a disclosure. It opens on its own only when the Runner reports a legal control.
