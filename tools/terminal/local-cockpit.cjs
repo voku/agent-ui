@@ -40,7 +40,7 @@ const commandOnly = Boolean(options.status || options.stop);
 if (!commandOnly && !autoload) fail('Composer autoload was not found; install agent-ui dependencies first.');
 
 // A lock prevents two local transports for the same project/task. A lock left by
-// an unclean exit is deliberately not removed automatically; see the README.
+// an unclean exit is deliberately not removed automatically; see docs/terminal-cockpit.md.
 const lockId = crypto.createHash('sha256').update(root + '\0' + options.task).digest('hex').slice(0, 24);
 const session = 'agent-ui-' + lockId;
 if (typeof process.getuid !== 'function') fail('The experimental terminal requires a local POSIX system.');
