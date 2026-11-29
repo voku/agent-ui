@@ -81,7 +81,7 @@ require __DIR__ . '/../layout/header.php';
                     <td class="mono"><?= TemplateRenderer::escape($validation->command) ?></td>
                     <td><span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($validation->status)) ?>"><?= TemplateRenderer::escape(Presentation::label($validation->status)) ?></span></td>
                     <td class="num"><?= TemplateRenderer::escape($validation->exitCode === null ? '—' : (string) $validation->exitCode) ?></td>
-                    <td class="small faint"><?= TemplateRenderer::escape($validation->executedAt ?? 'not executed') ?></td>
+                    <td class="small faint"><?= TemplateRenderer::escape($validation->executedLabel()) ?></td>
                     <td class="small faint">rev <?= (int) $validation->contractRevision ?> · <?= TemplateRenderer::escape($validation->source) ?></td>
                 </tr>
             <?php endforeach; ?>

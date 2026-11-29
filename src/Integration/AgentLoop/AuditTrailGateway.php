@@ -29,6 +29,16 @@ final readonly class AuditTrailGateway
             ? null
             : (new RunLearningDecisionStore(WorkflowLearningRoot::forRun($this->projectRoot, $run)))->find($run->runId);
 
+        return $this->fromReport($report, $reviewAcknowledgement, $learningDecision);
+    }
+
+    /**
+     * Adapt one owner report (WorkflowReportCommand::buildReport) into the UI read model.
+     *
+     * @param array<string, mixed> $report
+     */
+    public function fromReport(array $report, ?ReviewAcknowledgement $reviewAcknowledgement = null, ?RunLearningDecision $learningDecision = null): TaskAuditSnapshot
+    {
         return $this->snapshot($report, $reviewAcknowledgement, $learningDecision);
     }
 
@@ -65,9 +75,9 @@ final readonly class AuditTrailGateway
             }
             $timeline[] = new AuditTimelineEntry(
                 $item->executedAt,
-                'validation_' . $item->status,
-                'Validation ' . $item->status,
-                $item->command . ' (' . $item->source . ').',
+                $item->reused ? 'validation_reused' : 'validation_' . $item->status,
+                $item->reused ? 'Validation reused (not executed)' : 'Validation ' . $item->status,
+                $item->command . ' (' . $item->source . ($item->reused ? ', recorded by finish from an earlier pipeline pass' : '') . ').',
             );
         }
         if ($reviewAcknowledgement !== null) {
@@ -152,6 +162,8 @@ final readonly class AuditTrailGateway
                 $this->nullableInt($map, 'duration_ms'),
                 $this->nullableString($map, 'executed_at'),
                 $this->string($map, 'source'),
+                // Owners before agent-loop 0.21.2 do not report the field; absent means executed as before.
+                array_key_exists('reused', $map) ? $this->bool($map, 'reused') : false,
             );
         }
 

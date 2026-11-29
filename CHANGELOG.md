@@ -6,6 +6,11 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `voku/agent-loop` `^0.21.2` (was `^0.21.0`), the release whose `finish` can reuse a validation pass from the execution pipeline.
+- A validation pass that agent-loop's `finish` reused from the execution pipeline instead of executing the command (voku/agent-loop#1324) is shown as reused. The owner's report row carries `reused: true`; the evidence view's Executed column says `reused, not executed · recorded <time>` and the audit timeline says "Validation reused (not executed)" instead of an execution at that time. A report row without the field is treated as executed, as before. agent-ui reads only the owner's typed report field and never interprets `recorded_by`.
+
 ## [0.21.0] - 2026-11-29
 
 ### Changed
