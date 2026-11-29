@@ -60,10 +60,6 @@ final class ApplicationWorkflowTest extends TestCase
             '_csrf' => $csrf, 'card_id' => 'APP-1', 'title' => 'Build login', 'lane' => 'BACKLOG', 'status' => 'todo',
             'summary' => 'Login', 'task_brief' => 'Brief.', 'validation' => 'composer test', 'priority' => '2', 'assignee' => 'dev',
         ]))->status);
-        $revise = fn (array $extra = []): \voku\AgentUi\Http\Response => $app->handle(new Request('POST', '/task/APP-1/contract', body: [
-            '_csrf' => $csrf, 'contract_action' => 'revise', 'goal' => 'Another approach', 'scope' => 'src/Auth/',
-            'validation' => 'composer test', 'planned_by' => 'architect', ...$extra,
-        ]));
         $contracts = new \voku\AgentLoop\Workflow\TaskContractStore($this->root);
         self::assertSame(303, $app->handle(new Request('POST', '/task/APP-1/contract', body: [
             '_csrf' => $csrf, 'contract_action' => 'propose', 'goal' => 'Implement login', 'scope' => 'src/Auth/',
@@ -75,7 +71,7 @@ final class ApplicationWorkflowTest extends TestCase
             '_csrf' => $csrf, 'actor' => 'lead', 'revision' => '1', 'kind' => 'change_request', 'reason' => 'Narrower.',
         ]))->status);
         self::assertStringNotContainsString('name="replan_rejected_revision"', $app->handle(new Request('GET', '/task/APP-1/contract'))->body);
-        self::assertSame(303, $revise()->status);
+        self::assertSame(303, $this->reviseContract($app, $csrf, [])->status);
         self::assertSame(2, $contracts->load('APP-1')->revision);
 
         // A rejection stops autonomous re-planning.
@@ -90,16 +86,25 @@ final class ApplicationWorkflowTest extends TestCase
             'only a human may decide to re-plan' => [],
             'does not name the current rejected revision 2' => ['replan_rejected_revision' => '1'],
         ] as $ownerMessage => $extra) {
-            $refused = $revise($extra);
+            $refused = $this->reviseContract($app, $csrf, $extra);
             self::assertSame(400, $refused->status, 'A rejected Contract is not re-planned without the human decision.');
             self::assertStringContainsString($ownerMessage, $refused->body);
             self::assertSame(2, $contracts->load('APP-1')->revision, 'A refused re-plan writes nothing.');
         }
 
-        self::assertSame(303, $revise(['replan_rejected_revision' => '2'])->status);
+        self::assertSame(303, $this->reviseContract($app, $csrf, ['replan_rejected_revision' => '2'])->status);
         $replanned = $contracts->load('APP-1');
         self::assertSame(3, $replanned->revision);
         self::assertSame(\voku\AgentLoop\Workflow\TaskContract::CANDIDATE, $replanned->status);
+    }
+
+    /** @param array<string, string> $extra */
+    private function reviseContract(Application $app, string $csrf, array $extra): \voku\AgentUi\Http\Response
+    {
+        return $app->handle(new Request('POST', '/task/APP-1/contract', body: [
+            '_csrf' => $csrf, 'contract_action' => 'revise', 'goal' => 'Another approach', 'scope' => 'src/Auth/',
+            'validation' => 'composer test', 'planned_by' => 'architect', ...$extra,
+        ]));
     }
 
     /**
