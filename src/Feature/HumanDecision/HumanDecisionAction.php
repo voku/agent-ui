@@ -63,7 +63,7 @@ final readonly class HumanDecisionAction
         }
         $this->decisions->reject($taskId, $actor, $revision, $reason, $this->reviewedHead($request));
 
-        return sprintf('agent-loop recorded the rejection of Contract revision %d for %s by %s. Revise the Contract before work continues.', $revision, $taskId, $actor);
+        return sprintf('agent-loop recorded the rejection of Contract revision %d for %s by %s. The task stays blocked until a human decides to re-plan it.', $revision, $taskId, $actor);
     }
 
     private function revision(Request $request, string $verb): int

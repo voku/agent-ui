@@ -212,6 +212,13 @@ require __DIR__ . '/../layout/header.php';
 
             <h3>Propose Contract Revision <?= (int) ($contract->revision + 1) ?></h3>
             <p class="note" style="margin:0 0 14px">Proposing a revision archives revision <?= (int) $contract->revision ?> and places a new candidate awaiting approval.</p>
+            <?php if ($contract->status === TaskContract::REJECTED && $contract->rejectionKind !== TaskContract::CHANGE_REQUEST): ?>
+                <?php /* agent-loop owns the rule (agent-loop#1241): after a rejection only a human may decide to re-plan. */ ?>
+                <p class="note" style="margin:0 0 10px"><?= TemplateRenderer::escape($contract->rejectedBy ?? 'A human') ?> rejected revision <?= (int) $contract->revision ?><?= $contract->rejectionReason !== null ? ': ' . TemplateRenderer::escape($contract->rejectionReason) : '' ?>. The task stays blocked until a human decides to re-plan it.</p>
+                <label class="field field--wide" style="margin:0 0 14px">
+                    <span><input type="checkbox" required name="replan_rejected_revision" value="<?= (int) $contract->revision ?>"> I decide to re-plan this task after the rejection of revision <?= (int) $contract->revision ?>.</span>
+                </label>
+            <?php endif; ?>
 
             <div class="form__row">
                 <label class="field field--wide">
