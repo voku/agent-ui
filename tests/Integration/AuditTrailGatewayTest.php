@@ -9,7 +9,9 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 use voku\AgentLoop\Workflow\TaskContractStore;
+use voku\AgentLoop\Workflow\WorkflowReportCommand;
 use voku\AgentUi\Integration\AgentLoop\AuditTrailGateway;
+use voku\AgentUi\Integration\AgentLoop\ValidationAuditSnapshot;
 
 final class AuditTrailGatewayTest extends TestCase
 {
@@ -62,5 +64,76 @@ final class AuditTrailGatewayTest extends TestCase
         self::assertFalse($audit->reviewExists);
         self::assertNull($audit->reviewStatus);
         self::assertNull($audit->learningDecision);
+    }
+
+    public function testAReusedPassIsShownAsReusedNotAsAnExecution(): void
+    {
+        $report = $this->ownerReportWithOneValidationRow([
+            'status' => 'passed',
+            'exit_code' => 0,
+            'duration_ms' => null,
+            'executed_at' => '2026-11-29T09:35:55+00:00',
+            'source' => 'session',
+            'reused' => true,
+        ]);
+
+        $audit = (new AuditTrailGateway($this->root))->fromReport($report);
+
+        self::assertTrue($audit->validation[0]->reused);
+        self::assertSame('reused, not executed · recorded 2026-11-29T09:35:55+00:00', $audit->validation[0]->executedLabel());
+        $entries = array_values(array_filter($audit->timeline, static fn($entry): bool => $entry->at === '2026-11-29T09:35:55+00:00'));
+        self::assertCount(1, $entries);
+        self::assertSame('validation_reused', $entries[0]->kind);
+        self::assertSame('Validation reused (not executed)', $entries[0]->title);
+    }
+
+    public function testAnExecutedPassAndAnOlderOwnerRowWithoutTheFieldRenderAsBefore(): void
+    {
+        foreach ([['reused' => false], []] as $extra) {
+            $report = $this->ownerReportWithOneValidationRow([
+                'status' => 'passed',
+                'exit_code' => 0,
+                'duration_ms' => 1200,
+                'executed_at' => '2026-11-29T09:30:00+00:00',
+                'source' => 'session',
+            ] + $extra);
+
+            $audit = (new AuditTrailGateway($this->root))->fromReport($report);
+
+            self::assertFalse($audit->validation[0]->reused);
+            self::assertSame('2026-11-29T09:30:00+00:00', $audit->validation[0]->executedLabel());
+            $entries = array_values(array_filter($audit->timeline, static fn($entry): bool => $entry->at === '2026-11-29T09:30:00+00:00'));
+            self::assertSame('Validation passed', $entries[0]->title);
+        }
+    }
+
+    public function testExecutedLabelForEveryState(): void
+    {
+        self::assertSame('not executed', (new ValidationAuditSnapshot('c', 1, 'missing', null, null, null, 'session'))->executedLabel());
+        self::assertSame('not executed', (new ValidationAuditSnapshot('c', 1, 'missing', null, null, null, 'session', true))->executedLabel());
+        self::assertSame('t', (new ValidationAuditSnapshot('c', 1, 'passed', 0, 5, 't', 'session'))->executedLabel());
+        self::assertSame('reused, not executed · recorded t', (new ValidationAuditSnapshot('c', 1, 'passed', 0, null, 't', 'session', true))->executedLabel());
+    }
+
+    /**
+     * A real owner report for an approved Contract, with its validation row replaced by the given owner-shaped row.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private function ownerReportWithOneValidationRow(array $row): array
+    {
+        $contracts = new TaskContractStore($this->root);
+        if ($contracts->find('TASK-2') === null) {
+            $contracts->create('TASK-2', 'Show reused validation honestly.', ['src/Foo.php'], [], ['php -l src/Foo.php'], 'planner');
+            $contracts->approve('TASK-2', 'approver', $contracts->load('TASK-2')->revision);
+        }
+        $report = (new WorkflowReportCommand($this->root))->buildReport('TASK-2');
+        self::assertIsArray($report['validation']);
+        self::assertIsArray($report['validation'][0]);
+        self::assertArrayHasKey('reused', $report['validation'][0], 'agent-loop 0.21.2 reports the reused field');
+        $report['validation'] = [['command' => 'php -l src/Foo.php', 'contract_revision' => 1] + $row];
+
+        return $report;
     }
 }
