@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-11-29
+
 ### Changed
 
 - agent-ui now requires agent-loop `^0.21.0`. agent-loop 0.21.0 removed its optional decision-advice integration (`human_decision.recommendation`, `agent-loop decision route`) together with its runtime dependency on `voku/agent-decision` (voku/agent-loop#1312). agent-ui never read that key or ran that command, so no UI code changes. The committed Claude/Codex skill projections are refreshed with `agent-loop init install-assets`, so `ManagedSkillProjectionTest` matches the 0.21 skills, and the removed decision-advice guidance is gone from them.
