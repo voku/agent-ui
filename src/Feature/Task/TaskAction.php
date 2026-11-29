@@ -231,6 +231,7 @@ final readonly class TaskAction
             'contract' => $contract,
             'scope_impact' => ContractScopeImpact::compose($this->map, $contract),
             'map_readiness' => $this->map->readiness(),
+            'replan_rejected_revision' => $this->decisions->rejectedRevisionAwaitingReplan($taskId),
             'csrf_token' => $this->csrf->token(),
             'task_context' => $this->taskContext->forCard($card),
         ]));
@@ -258,6 +259,7 @@ final readonly class TaskAction
                 validation: $validation,
                 plannedBy: $plannedBy,
                 acceptanceCriteria: $acceptance,
+                replanRejectedRevision: $this->replanDecision($request),
             );
         } else {
             $contract = $this->decisions->proposeContract(
@@ -274,6 +276,28 @@ final readonly class TaskAction
         $this->notice->record(sprintf('Contract revision %d proposed and awaiting approval.', $contract->revision));
 
         return Response::redirect('/task/' . rawurlencode($taskId));
+    }
+
+    /**
+     * The human decision to re-plan a rejected revision, bound to that exact revision.
+     *
+     * Only an explicitly ticked decision is passed on; agent-loop then checks the
+     * revision under its mutation lock and refuses a missing, stale or misapplied one.
+     */
+    private function replanDecision(Request $request): ?int
+    {
+        if (($request->body['replan_decision'] ?? '') !== '1') {
+            return null;
+        }
+        $raw = $request->body['replan_rejected_revision'] ?? null;
+        $revision = is_string($raw) && preg_match('/^[1-9][0-9]*$/D', $raw) === 1
+            ? filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+        if (!is_int($revision)) {
+            throw new InvalidArgumentException('Re-planning a rejected Contract needs the rejected revision number.');
+        }
+
+        return $revision;
     }
 
     /**

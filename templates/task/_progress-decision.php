@@ -145,7 +145,7 @@ $reviewUrl = '/task/' . rawurlencode($card->id) . '/review.html';
                 <input type="hidden" name="return_to" value="progress">
                 <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
                 <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
-                <p class="note" style="margin:0 0 10px">Either way, agent-loop records who decided on revision <?= (int) $contract->revision ?> and why, the revision never authorizes work, and the agent is routed to propose a new revision that addresses your reason.</p>
+                <p class="note" style="margin:0 0 10px">Either way, agent-loop records who decided on revision <?= (int) $contract->revision ?> and why, and the revision never authorizes work. After a change request the agent proposes a new revision that addresses your reason; after a rejection the task stays blocked until a human decides to re-plan it.</p>
                 <fieldset class="decision-kind">
                     <legend class="small">Decision</legend>
                     <label><input type="radio" name="kind" value="change_request" checked> Request changes <span class="small faint">· the task is right, this revision is not yet</span></label>

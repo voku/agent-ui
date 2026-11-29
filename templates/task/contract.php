@@ -6,12 +6,13 @@ use voku\AgentUi\Integration\AgentMap\MapReadinessSnapshot;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
-/** @var array{card: CardSnapshot, contract: ?TaskContract, scope_impact: ContractScopeImpact, map_readiness: MapReadinessSnapshot, csrf_token: string} $model */
+/** @var array{card: CardSnapshot, contract: ?TaskContract, scope_impact: ContractScopeImpact, map_readiness: MapReadinessSnapshot, replan_rejected_revision: ?int, csrf_token: string} $model */
 $card = $model['card'];
 $taskContext = $model['task_context'];
 $contract = $model['contract'];
 $scopeImpact = $model['scope_impact'];
 $mapReadiness = $model['map_readiness'];
+$replanRejectedRevision = $model['replan_rejected_revision'] ?? null;
 $csrf = $model['csrf_token'];
 
 $title = 'Contract · ' . $card->id . ' · ' . $card->title . ' · agent-ui';
@@ -256,6 +257,14 @@ require __DIR__ . '/../layout/header.php';
                     <input required maxlength="200" name="planned_by" value="<?= TemplateRenderer::escape($contract->plannedBy) ?>" placeholder="who designed this revision">
                 </label>
             </div>
+
+            <?php if ($replanRejectedRevision !== null): ?>
+                <div class="decision-replan" style="margin-top:14px">
+                    <input type="hidden" name="replan_rejected_revision" value="<?= (int) $replanRejectedRevision ?>">
+                    <p class="note" style="margin:0 0 8px">Revision <?= (int) $replanRejectedRevision ?> was rejected, not returned with a change request. agent-loop keeps the task blocked until a named human decides to re-plan it. Re-planning only creates an unapproved candidate; it still needs its own approval.</p>
+                    <label><input type="checkbox" name="replan_decision" value="1" required> I decide to re-plan rejected revision <?= (int) $replanRejectedRevision ?>. <span class="small faint">· "Planned by" must name the human making this decision</span></label>
+                </div>
+            <?php endif; ?>
 
             <div class="btn-row" style="margin-top:16px">
                 <button class="btn btn--primary" type="submit">Propose Revision <?= (int) ($contract->revision + 1) ?></button>

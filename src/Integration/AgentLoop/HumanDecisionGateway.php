@@ -10,6 +10,7 @@ use voku\AgentLoop\Execution\AttentionRequest;
 use voku\AgentLoop\Execution\AttentionResolution;
 use voku\AgentLoop\Execution\ExecutionGateway;
 use voku\AgentLoop\GitWorkTree;
+use voku\AgentLoop\Run\RunManifestProjector;
 use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentLoop\Workflow\WorkflowAttentionProjection;
@@ -77,16 +78,49 @@ final readonly class HumanDecisionGateway
         array $validation,
         string $plannedBy,
         array $acceptanceCriteria = [],
+        ?int $replanRejectedRevision = null,
     ): TaskContract {
-        return $this->contractStore->revise(
-            taskId: $taskId,
-            goal: $goal,
-            scope: $scope,
-            nonGoals: $nonGoals,
-            validation: $validation,
-            plannedBy: $plannedBy,
-            acceptanceCriteria: $acceptanceCriteria,
-        );
+        try {
+            return $this->contractStore->revise(
+                taskId: $taskId,
+                goal: $goal,
+                scope: $scope,
+                nonGoals: $nonGoals,
+                validation: $validation,
+                plannedBy: $plannedBy,
+                acceptanceCriteria: $acceptanceCriteria,
+                replanRejectedRevision: $replanRejectedRevision,
+            );
+        } catch (\RuntimeException $exception) {
+            // agent-loop refuses re-planning a rejected revision without the explicit,
+            // revision-bound human decision (TaskContractStore::REPLANNING_REQUIRES_HUMAN_DECISION),
+            // and a stale or misapplied one. Nothing was written; show the owner's reason.
+            throw new InvalidArgumentException('Contract revision refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
+        }
+    }
+
+    /**
+     * The rejected Contract revision a human must decide to re-plan, or null.
+     *
+     * Read from agent-loop's own `contract_rejection` decision projection, so the
+     * UI never decides from Contract fields whether a re-planning decision is
+     * required. A change request, any other decision or an owner failure is null.
+     */
+    public function rejectedRevisionAwaitingReplan(string $taskId): ?int
+    {
+        try {
+            $manifest = (new RunManifestProjector($this->projectRoot))->project($taskId);
+            $decision = $this->approvalProjector->projectManifest($manifest);
+        } catch (Throwable) {
+            return null;
+        }
+        if (($decision['type'] ?? null) !== 'contract_rejection') {
+            return null;
+        }
+        $subject = $decision['subject'] ?? null;
+        $revision = is_array($subject) ? ($subject['rejected_revision'] ?? null) : null;
+
+        return is_int($revision) && $revision > 0 ? $revision : null;
     }
 
     /**
