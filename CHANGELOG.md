@@ -8,8 +8,14 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
-- Requires `voku/agent-loop` `^0.21.2` (was `^0.20.112`); the projected Claude and Codex `agent-loop-task-start` and `agent-loop-workflow` skills are re-synced with `agent-loop setup install-assets`.
+- Requires `voku/agent-loop` `^0.21.2` (was `^0.21.0`), the release whose `finish` can reuse a validation pass from the execution pipeline.
 - A validation pass that agent-loop's `finish` reused from the execution pipeline instead of executing the command (voku/agent-loop#1324) is shown as reused. The owner's report row carries `reused: true`; the evidence view's Executed column says `reused, not executed · recorded <time>` and the audit timeline says "Validation reused (not executed)" instead of an execution at that time. A report row without the field is treated as executed, as before. agent-ui reads only the owner's typed report field and never interprets `recorded_by`.
+
+## [0.21.0] - 2026-11-29
+
+### Changed
+
+- agent-ui now requires agent-loop `^0.21.0`. agent-loop 0.21.0 removed its optional decision-advice integration (`human_decision.recommendation`, `agent-loop decision route`) together with its runtime dependency on `voku/agent-decision` (voku/agent-loop#1312). agent-ui never read that key or ran that command, so no UI code changes. The committed Claude/Codex skill projections are refreshed with `agent-loop init install-assets`, so `ManagedSkillProjectionTest` matches the 0.21 skills, and the removed decision-advice guidance is gone from them.
 
 ## [0.20.9] - 2026-11-29
 
