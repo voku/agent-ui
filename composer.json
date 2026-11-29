@@ -18,7 +18,9 @@
     "governance",
     "human-in-the-loop",
     "ai",
-    "llm"
+    "llm",
+    "deterministic",
+    "ai-agents"
   ],
   "authors": [
     {
