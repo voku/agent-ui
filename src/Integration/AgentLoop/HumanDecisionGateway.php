@@ -77,7 +77,10 @@ final readonly class HumanDecisionGateway
         array $validation,
         string $plannedBy,
         array $acceptanceCriteria = [],
+        ?int $replanRejectedRevision = null,
     ): TaskContract {
+        // agent-loop enforces the rejection gate; the UI only forwards the human's
+        // explicit decision to re-plan exactly this rejected revision (agent-loop#1241).
         return $this->contractStore->revise(
             taskId: $taskId,
             goal: $goal,
@@ -86,6 +89,7 @@ final readonly class HumanDecisionGateway
             validation: $validation,
             plannedBy: $plannedBy,
             acceptanceCriteria: $acceptanceCriteria,
+            replanRejectedRevision: $replanRejectedRevision,
         );
     }
 

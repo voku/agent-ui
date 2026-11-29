@@ -7,6 +7,7 @@ namespace voku\AgentUi\Feature\Task;
 use InvalidArgumentException;
 use RuntimeException;
 use voku\AgentLoop\Workflow\TaskContract;
+use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Http\Response;
@@ -250,15 +251,25 @@ final readonly class TaskAction
         $acceptance = $this->splitLines((string) ($request->body['acceptance_criteria'] ?? ''));
 
         if ($action === 'revise') {
-            $contract = $this->decisions->reviseContract(
-                taskId: $taskId,
-                goal: $goal,
-                scope: $scope,
-                nonGoals: $nonGoals,
-                validation: $validation,
-                plannedBy: $plannedBy,
-                acceptanceCriteria: $acceptance,
-            );
+            $replan = $request->body['replan_rejected_revision'] ?? null;
+            try {
+                $contract = $this->decisions->reviseContract(
+                    taskId: $taskId,
+                    goal: $goal,
+                    scope: $scope,
+                    nonGoals: $nonGoals,
+                    validation: $validation,
+                    plannedBy: $plannedBy,
+                    acceptanceCriteria: $acceptance,
+                    replanRejectedRevision: is_string($replan) && preg_match('/^[1-9][0-9]*$/D', $replan) === 1 ? (int) $replan : null,
+                );
+            } catch (RuntimeException $exception) {
+                if ($exception->getCode() !== TaskContractStore::REPLANNING_REQUIRES_HUMAN_DECISION) {
+                    throw $exception;
+                }
+                // The owner refused: a human rejected this revision and nobody decided to re-plan it.
+                throw new InvalidArgumentException($exception->getMessage(), 0, $exception);
+            }
         } else {
             $contract = $this->decisions->proposeContract(
                 taskId: $taskId,
