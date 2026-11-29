@@ -73,6 +73,12 @@ Learning-decision records into immutable UI snapshots. Raw lifecycle references
 remain available as a disclosure, but the primary view presents Contract,
 validation, verification, Recall, review and Learning facts directly.
 
+A validation pass that `finish` reused from the execution pipeline instead of
+running the command again carries the owner's typed `reused: true` field. The
+evidence view's Executed column then says `reused, not executed · recorded <time>`,
+and the history entry says "Validation reused (not executed)". A row without the
+field (an older owner) is shown as executed; `recorded_by` is never parsed.
+
 `/task/{id}/history` sorts only timestamped owner facts: Contract approval,
 validation executions, exact review acknowledgement, and Learning decisions. It
 does not infer missing events or treat generated evidence as authority.
