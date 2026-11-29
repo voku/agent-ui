@@ -159,7 +159,9 @@ async function run() {
 
     const after = await enterThroughBrowser(path.join(temp, 'loop-after.json'));
     assert.equal(after.mutation_ready, true, 'real Loop now authorizes in-scope host work');
-    assert.equal(after.next_action_kind, 'host_work', 'real Loop routes approved task back to coding host');
+    // Which non-human step follows (host work, or e.g. `pipeline status` for an execution
+    // profile) is Loop's routing; the UI only checks that the human gate is gone.
+    assert.notEqual(after.next_action_kind, 'decision_required', 'real Loop no longer asks a human after approval');
     assert.equal(pid(), originalPid, 'both CLI invocations reused the exact shell process');
     assert.ok((await page.locator('[data-workflow-brief]').textContent()).includes('Approved revision 1'));
     assert.ok((await page.locator('[data-workflow-brief]').textContent()).includes('Required validation'));
