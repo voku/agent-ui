@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Fixed
+
+- agent-ui could not be installed together with `voku/agent-loop` 0.21.x: for a 0.x version, the floor `^0.20.112` excludes 0.21.0. The floor is now `^0.21.1`. agent-loop 0.21.0 removed the optional decision-advice integration and its `voku/agent-decision` dependency (agent-loop#646); agent-ui never rendered `human_decision.recommendation`, so no page changes. The Claude and Codex projections of `agent-loop-workflow` and `agent-loop-task-start` are refreshed with `agent-loop setup install-assets` from 0.21.1.
+
 ## [0.20.9] - 2026-11-29
 
 ### Fixed
