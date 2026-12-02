@@ -6,6 +6,11 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `voku/agent-loop ^0.21.9` and allows `voku/agent-map ^0.26.0`, which agent-loop 0.21.9 needs.
+- Refreshed the checked-in Claude skills and subagents from agent-loop 0.21.9 (`agent-loop-code-review`, `agent-loop-workflow`, `agent-loop-blindspot-reviewer`, `agent-loop-code-reviewer`) with `agent-loop init install-assets --agent=claude`.
+
 ## [0.21.3] - 2026-12-02
 
 ### Fixed
