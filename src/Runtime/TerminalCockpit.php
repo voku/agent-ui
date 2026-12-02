@@ -119,7 +119,9 @@ final readonly class TerminalCockpit
         }
         $log = $this->launchLog($taskId);
         $arguments = ['node', $script, '--root=' . $this->projectRoot, '--task=' . $taskId, '--port=auto'];
-        $arguments[] = '--start=' . $host;
+        // A preserved tmux session keeps its own coding host: attach to it rather than ask the cockpit
+        // to start a different host there, which it refuses. The host choice applies to a new session.
+        $arguments[] = $this->sessionRunning($script, $taskId) ? '--serve' : '--start=' . $host;
 
         // `sh` backgrounds the transport and exits at once, so this request neither waits for it nor
         // owns it: the cockpit outlives the request until it is stopped. Arguments stay positional.
@@ -136,6 +138,26 @@ final readonly class TerminalCockpit
         if (!is_resource($process) || proc_close($process) !== 0) {
             throw new RuntimeException('The terminal cockpit could not be started.');
         }
+    }
+
+    /** Whether the task's tmux session exists, as the cockpit itself reports it. */
+    private function sessionRunning(string $script, string $taskId): bool
+    {
+        $process = proc_open(
+            ['node', $script, '--root=' . $this->projectRoot, '--task=' . $taskId, '--status', '--format=json'],
+            [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
+            $pipes,
+            $this->projectRoot,
+        );
+        if (!is_resource($process)) {
+            return false;
+        }
+        $output = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        proc_close($process);
+        $status = is_string($output) ? json_decode($output, true) : null;
+
+        return is_array($status) && ($status['state'] ?? null) === 'session_running';
     }
 
     private function awaitAccessUrl(string $taskId): string

@@ -10,6 +10,7 @@ use voku\AgentUi\Http\Request;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Runtime\TerminalCockpit;
 use voku\AgentUi\Security\CsrfTokenManager;
+use voku\AgentUi\View\TemplateRenderer;
 
 /**
  * Opens or stops a task's terminal cockpit from the task page.
@@ -44,12 +45,33 @@ final readonly class TerminalAction
                 return Response::redirect($taskPage);
             }
 
-            return Response::redirect($this->cockpit->open($taskId, $request->body['host'] ?? 'shell'));
+            return self::handoff($this->cockpit->open($taskId, $request->body['host'] ?? 'shell'));
         } catch (RuntimeException $exception) {
             $this->notice->record('Terminal cockpit: ' . $exception->getMessage());
 
             return Response::redirect($taskPage);
         }
+    }
+
+    /**
+     * A same-origin page that forwards to the cockpit.
+     *
+     * The task page's policy allows forms to target this origin only
+     * (`form-action 'self'`), and browsers apply that to a redirect after the
+     * POST too; a 303 to the cockpit's own loopback origin would be blocked.
+     * The page carries the access URL, so it is never cached or referred.
+     */
+    private static function handoff(string $accessUrl): Response
+    {
+        $url = TemplateRenderer::escape($accessUrl);
+
+        return new Response(
+            '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
+            . '<meta http-equiv="refresh" content="0;url=' . $url . '"><title>Opening task terminal</title></head>'
+            . '<body><p>Opening the task terminal… <a href="' . $url . '" rel="noreferrer">Continue to the terminal cockpit →</a></p></body></html>',
+            200,
+            ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer'],
+        );
     }
 
     private static function isLoopbackHost(?string $host): bool

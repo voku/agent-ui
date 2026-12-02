@@ -57,16 +57,52 @@ final class TerminalCockpitTest extends TestCase
         (new TerminalCockpit($this->root))->open('ABC-1', 'rm -rf /');
     }
 
+    public function testAPreservedSessionIsAttachedInsteadOfStartingAnotherHost(): void
+    {
+        $this->requireCockpitTools();
+        putenv('FAKE_SESSION_RUNNING=1');
+        $script = $this->fakeCockpit();
+        $cockpit = new TerminalCockpit($this->root, $script);
+        $task = 'ABC-' . random_int(1000, 999999);
+
+        try {
+            $cockpit->open($task, 'shell');
+            $argv = json_decode((string) file_get_contents(dirname($script) . '/last-argv.json'), true);
+
+            self::assertIsArray($argv);
+            self::assertContains('--serve', $argv);
+            self::assertNotContains('--start=shell', $argv);
+        } finally {
+            putenv('FAKE_SESSION_RUNNING');
+            $cockpit->stop($task);
+        }
+    }
+
+    public function testOpeningAnswersWithASameOriginHandoffPage(): void
+    {
+        $this->requireCockpitTools();
+        $csrf = new CsrfTokenManager();
+        $cockpit = new TerminalCockpit($this->root, $this->fakeCockpit());
+        $task = 'ABC-' . random_int(1000, 999999);
+
+        try {
+            $response = (new TerminalAction($cockpit, $csrf))($task, 'terminal_open', new Request('POST', '/task/' . $task . '/terminal', [], ['_csrf' => $csrf->token(), 'host' => 'codex'], '127.0.0.1:8088'));
+            $url = $cockpit->status($task)->accessUrl;
+
+            // A 303 to the cockpit's origin would be blocked by the page's `form-action 'self'`.
+            self::assertSame(200, $response->status);
+            self::assertArrayNotHasKey('Location', $response->headers);
+            self::assertSame('no-store', $response->headers['Cache-Control']);
+            self::assertNotNull($url);
+            self::assertStringContainsString('content="0;url=' . htmlspecialchars($url, ENT_QUOTES) . '"', $response->body);
+        } finally {
+            $cockpit->stop($task);
+        }
+    }
+
     public function testOpenLaunchesReopensAndStopsTheTaskTransport(): void
     {
-        if (!$this->onPath('node') || !is_dir('/proc') || !function_exists('posix_kill')) {
-            self::markTestSkipped('Needs node and a Linux /proc.');
-        }
-        foreach (['tmux', 'ttyd'] as $tool) {
-            if (!$this->onPath($tool)) {
-                self::markTestSkipped('Needs ' . $tool . ' on PATH for the availability check.');
-            }
-        }
+        $this->requireCockpitTools();
         $cockpit = new TerminalCockpit($this->root, $this->fakeCockpit());
         $task = 'ABC-' . random_int(1000, 999999);
 
@@ -119,6 +155,11 @@ final class TerminalCockpitTest extends TestCase
             const crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path');
             const option = (name) => process.argv.find((a) => a.startsWith('--' + name + '=')).slice(name.length + 3);
             const root = fs.realpathSync(option('root')), task = option('task');
+            if (process.argv.includes('--status')) {
+                console.log(JSON.stringify({ state: process.env.FAKE_SESSION_RUNNING === '1' ? 'session_running' : 'session_not_found', host: null }));
+                process.exit(0);
+            }
+            fs.writeFileSync(path.join(__dirname, 'last-argv.json'), JSON.stringify(process.argv.slice(2)));
             const lock = path.join(fs.realpathSync('/tmp'), `agent-ui-terminal-${process.getuid()}-` + crypto.createHash('sha256').update(root + '\0' + task).digest('hex').slice(0, 24));
             fs.mkdirSync(lock, { mode: 0o700 });
             fs.writeFileSync(path.join(lock, 'pid'), String(process.pid), { mode: 0o600 });
@@ -130,6 +171,18 @@ final class TerminalCockpitTest extends TestCase
             JS);
 
         return $script;
+    }
+
+    private function requireCockpitTools(): void
+    {
+        if (!$this->onPath('node') || !is_dir('/proc') || !function_exists('posix_kill')) {
+            self::markTestSkipped('Needs node and a Linux /proc.');
+        }
+        foreach (['tmux', 'ttyd'] as $tool) {
+            if (!$this->onPath($tool)) {
+                self::markTestSkipped('Needs ' . $tool . ' on PATH for the availability check.');
+            }
+        }
     }
 
     private function onPath(string $tool): bool

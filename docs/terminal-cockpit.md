@@ -63,8 +63,9 @@ AGENT_UI_TERMINAL_LAUNCH=1 vendor/bin/agent-ui serve --root=.
 
 Every task page then offers **Execution → Coding-agent session → Open terminal**. Choose `codex`,
 `claude`, `agy` or a plain shell. The control plane starts this task's cockpit in the background on a
-free loopback port (`--port=auto`), starts the coding host in the task's tmux session if none is
-running yet, and opens the cockpit's access URL in a new tab. Pressing it again reopens the running
+free loopback port (`--port=auto`), starts the chosen coding host in the task's tmux session if none
+is running yet (an existing session keeps its own host and is attached), and opens the cockpit in a
+new tab through a short same-origin hand-off page. Pressing it again reopens the running
 cockpit. **Stop terminal transport** ends the browser transport only; the tmux session and its coding
 host keep running, and *Stop session* inside the cockpit stops those.
 
