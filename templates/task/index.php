@@ -9,9 +9,11 @@ use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
 use voku\AgentUi\Integration\AgentLoop\WorkflowSnapshot;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerSnapshot;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationSnapshot;
+use voku\AgentUi\Runtime\TerminalCockpit;
+use voku\AgentUi\Runtime\TerminalCockpitStatus;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
-/** @var array{card: CardSnapshot, workflow: WorkflowSnapshot, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, pending_attention?: ?AttentionRequest, attention_available?: bool, contract?: ?TaskContract, contract_delta?: ?ContractRevisionDelta, runner: RunnerSnapshot, context_explanation: ContextExplanationSnapshot, context_coverage: ContextCoverage, task_transparency: TaskTransparencyProjection, csrf_token: string} $model */
+/** @var array{card: CardSnapshot, workflow: WorkflowSnapshot, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, pending_attention?: ?AttentionRequest, attention_available?: bool, contract?: ?TaskContract, contract_delta?: ?ContractRevisionDelta, runner: RunnerSnapshot, terminal: TerminalCockpitStatus, context_explanation: ContextExplanationSnapshot, context_coverage: ContextCoverage, task_transparency: TaskTransparencyProjection, csrf_token: string} $model */
 $card = $model['card'];
 $taskContext = $model['task_context'];
 $workflow = $model['workflow'];
@@ -22,6 +24,7 @@ $attentionAvailable = $model['attention_available'] ?? true;
 $contract = $model['contract'] ?? null;
 $contractDelta = $model['contract_delta'] ?? null;
 $runner = $model['runner'];
+$terminal = $model['terminal'];
 $context = $model['context_explanation'];
 $contextCoverage = $model['context_coverage'];
 $transparency = $model['task_transparency'];
@@ -410,7 +413,8 @@ require __DIR__ . '/../layout/header.php';
 <?php endif; ?>
 
 <?php $runnerHasControl = $runner->installed && $runner->diagnostic === null && ($runner->allowRun || $runner->allowResume || $runner->allowCancel); ?>
-<details class="panel task-execution"<?= $runnerHasControl ? ' open' : '' ?>>
+<?php $terminalEnabled = $terminal->state !== TerminalCockpitStatus::DISABLED; ?>
+<details class="panel task-execution"<?= $runnerHasControl || $terminalEnabled ? ' open' : '' ?>>
     <summary><strong>Execution</strong> <span class="small faint">coding-agent handoff<?= $runner->installed ? ' or managed runner' : '' ?></span></summary>
     <p class="note" style="margin:12px 0 14px">The same governed workflow, two ways of doing the work.
         agent-loop owns lifecycle state and persistence in both; human approval, review acknowledgement and Learning decisions remain human authority.</p>
@@ -419,7 +423,43 @@ require __DIR__ . '/../layout/header.php';
             <h3>Coding-agent session</h3>
             <p class="small muted">A coding agent performs the host-native implementation work. agent-loop remains
                 workflow authority throughout.</p>
-            <p style="margin:14px 0 0"><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($card->id) ?>/handoff">Open governed handoff →</a></p>
+            <?php if ($terminal->state === TerminalCockpitStatus::RUNNING): ?>
+                <p class="small" style="margin:12px 0 6px"><span class="pill pill--ok">terminal running</span>
+                    <span class="faint">local observation, not workflow state</span></p>
+                <div class="btn-row">
+                    <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/terminal" target="_blank" style="margin:0">
+                        <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                        <button class="btn btn--primary" type="submit">Open terminal ↗</button>
+                    </form>
+                    <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/terminal/stop" style="margin:0">
+                        <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                        <button class="btn" type="submit">Stop terminal transport</button>
+                    </form>
+                </div>
+            <?php elseif ($terminal->state === TerminalCockpitStatus::STOPPED || $terminal->state === TerminalCockpitStatus::STARTING): ?>
+                <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/terminal" target="_blank" class="btn-row" style="margin:12px 0 0">
+                    <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                    <label class="small" for="terminal-host">Start in the task terminal</label>
+                    <select id="terminal-host" name="host">
+                        <?php foreach (TerminalCockpit::HOSTS as $hostOption): ?>
+                            <option value="<?= TemplateRenderer::escape($hostOption) ?>"><?= TemplateRenderer::escape($hostOption === 'shell' ? 'shell (any CLI)' : $hostOption) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button class="btn btn--primary" type="submit">Open terminal ↗</button>
+                </form>
+            <?php elseif ($terminal->state === TerminalCockpitStatus::UNAVAILABLE || $terminal->state === TerminalCockpitStatus::STALE): ?>
+                <p class="small muted" style="margin:12px 0 0">Terminal unavailable:
+                    <?= TemplateRenderer::escape($terminal->detail ?? ('install ' . implode(', ', $terminal->missingTools) . ' on PATH')) ?></p>
+            <?php endif; ?>
+            <?php if ($terminalEnabled): ?>
+                <p class="note">The terminal runs in this task's tmux session with <span class="mono">AGENT_LOOP_TASK_ID</span> set.
+                    The coding host continues the lifecycle with <span class="mono">agent-loop enter</span> / <span class="mono">finish</span>;
+                    this page never approves or advances anything for it.</p>
+            <?php else: ?>
+                <p class="small faint" style="margin:10px 0 0">Start the control plane with <span class="mono">AGENT_UI_TERMINAL_LAUNCH=1</span>
+                    to open a task terminal (codex, claude, agy or a shell) from here.</p>
+            <?php endif; ?>
+            <p style="margin:14px 0 0"><a class="btn<?= $terminalEnabled ? '' : ' btn--primary' ?>" href="/task/<?= TemplateRenderer::escape($card->id) ?>/handoff">Open governed handoff →</a></p>
         </div>
         <div class="mode">
             <h3>Managed runner</h3>

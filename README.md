@@ -64,8 +64,9 @@ agent-ui          = lets a developer understand and control it
 - **Tools:** the Prompt Workbench over Recall's recipes, commands, and Setup with
   only the operations the owner reports as legal.
 
-The **browser workbench and terminal cockpit** (`vendor/bin/agent-ui session …`)
-are **local-only and experimental**: they expose a full OS-user shell and need
+The **browser workbench and terminal cockpit** (`vendor/bin/agent-ui session …`,
+or **Open terminal** on a task page when the control plane runs with
+`AGENT_UI_TERMINAL_LAUNCH=1`) are **local-only and experimental**: they expose a full OS-user shell and need
 independent security review before production use. Read the
 [security model](docs/terminal-cockpit.md) first.
 

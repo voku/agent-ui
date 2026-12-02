@@ -62,7 +62,7 @@ final class RunnerSnapshotTest extends TestCase
     public function testJournalObservationOfCurrentAuthorityStaysCurrent(): void
     {
         $snapshot = RunnerSnapshot::fromObservation($this->attempt('run:TASK-1:current'))
-            ->boundTo(new ExecutionBinding('run:TASK-1:current', 1, 'sha256:plan'));
+            ->boundTo(new ExecutionBinding('run:TASK-1:current', 1, 'sha256:plan', 1));
 
         self::assertSame('process_started', $snapshot->observationStatus);
         self::assertSame('implementation', $snapshot->observationStageId);
@@ -71,9 +71,9 @@ final class RunnerSnapshotTest extends TestCase
     /** @return iterable<string, array{ExecutionBinding}> */
     public static function otherAuthority(): iterable
     {
-        yield 'other Run' => [new ExecutionBinding('run:TASK-1:replacement', 1, 'sha256:plan')];
-        yield 'revised Contract, same Run id' => [new ExecutionBinding('run:TASK-1:current', 2, 'sha256:plan')];
-        yield 'other plan' => [new ExecutionBinding('run:TASK-1:current', 1, 'sha256:other-plan')];
+        yield 'other Run' => [new ExecutionBinding('run:TASK-1:replacement', 1, 'sha256:plan', 1)];
+        yield 'revised Contract, same Run id' => [new ExecutionBinding('run:TASK-1:current', 2, 'sha256:plan', 2)];
+        yield 'other plan' => [new ExecutionBinding('run:TASK-1:current', 1, 'sha256:other-plan', 1)];
     }
 
     #[DataProvider('otherAuthority')]
@@ -134,13 +134,13 @@ final class RunnerSnapshotTest extends TestCase
     public function testClassifiesEveryRunnerAttemptStatusFromTheOwnerEnum(AttemptStatus $status, bool $running, bool $interrupted): void
     {
         $attempt = new RuntimeAttempt('TASK-1', 'run:TASK-1', 1, 'sha256:plan', 'implementation', 1, 'codex', 'sha256:workspace', 'submission-1', $status);
-        $current = RunnerSnapshot::fromObservation($attempt)->boundTo(new ExecutionBinding('run:TASK-1', 1, 'sha256:plan'));
+        $current = RunnerSnapshot::fromObservation($attempt)->boundTo(new ExecutionBinding('run:TASK-1', 1, 'sha256:plan', 1));
 
         self::assertSame($status->value, $current->observationStatus);
         self::assertSame($running, $current->processRunning());
         self::assertSame($interrupted, $current->attemptInterrupted());
 
-        foreach ([new ExecutionBinding('run:TASK-1:other', 1, 'sha256:plan'), null] as $notCurrent) {
+        foreach ([new ExecutionBinding('run:TASK-1:other', 1, 'sha256:plan', 1), null] as $notCurrent) {
             $bound = RunnerSnapshot::fromObservation($attempt)->boundTo($notCurrent);
             self::assertFalse($bound->processRunning(), 'A stale or unverified attempt is never running.');
             self::assertFalse($bound->attemptInterrupted(), 'A stale or unverified attempt is never current interruption.');

@@ -15,6 +15,7 @@ final readonly class Request
         public string $path,
         public array $query = [],
         public array $body = [],
+        public ?string $host = null,
     ) {
     }
 
@@ -35,6 +36,7 @@ final readonly class Request
             $path,
             self::stringValues($_GET),
             self::stringValues($_POST),
+            is_string($_SERVER['HTTP_HOST'] ?? null) ? $_SERVER['HTTP_HOST'] : null,
         );
     }
 
