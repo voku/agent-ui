@@ -6,6 +6,13 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-02
+
+### Changed
+
+- The Setup page asks the setup owner once for all hosts (`RepositorySetupService::reviewHosts()`, agent-loop 0.21.8) instead of four times per host. Owner planning for six hosts dropped from 1.86 s to 0.70 s on a downstream checkout, and the page renders in about 0.9 s under Xdebug. It shows the same projections, legal operations and plans as before, and install, remove and sync still re-plan through the owner before mutating.
+- Requires `voku/agent-loop ^0.21.8`.
+
 ## [0.21.1] - 2026-12-02
 
 ### Added

@@ -29,21 +29,15 @@ final readonly class SetupAction
     public function overview(): Response
     {
         $hosts = [];
-        foreach (self::HOSTS as $host) {
-            try {
-                $projection = $this->setup->overview($host);
-                $legal = $this->setup->legalOperations($host);
-                $install = $this->setup->installPlan($host);
-                $remove = $this->setup->removePlan($host);
-                $hosts[$host] = [
-                    'projection' => $projection,
-                    'legal' => $legal,
-                    'install' => $install,
-                    'remove' => $remove,
+        foreach ($this->setup->reviewHosts(self::HOSTS) as $host => $review) {
+            $hosts[$host] = $review->projection === null || $review->installPlan === null || $review->uninstallPlan === null
+                ? ['error' => $review->error ?? 'The setup owner returned no review for this host.']
+                : [
+                    'projection' => $review->projection,
+                    'legal' => $review->legalOperations,
+                    'install' => $review->installPlan,
+                    'remove' => $review->uninstallPlan,
                 ];
-            } catch (InvalidArgumentException $exception) {
-                $hosts[$host] = ['error' => $exception->getMessage()];
-            }
         }
 
         return Response::html($this->templates->render('setup/index', [

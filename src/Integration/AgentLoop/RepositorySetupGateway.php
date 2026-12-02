@@ -7,6 +7,7 @@ namespace voku\AgentUi\Integration\AgentLoop;
 use InvalidArgumentException;
 use voku\AgentLoop\Init\ManagedAssetChangePlan;
 use voku\AgentLoop\Init\ManagedAssetMutationResult;
+use voku\AgentLoop\Init\RepositorySetupHostReview;
 use voku\AgentLoop\Init\RepositorySetupOperation;
 use voku\AgentLoop\Init\RepositorySetupProjection;
 use voku\AgentLoop\Init\RepositorySetupService;
@@ -29,6 +30,19 @@ final readonly class RepositorySetupGateway
     public function legalOperations(?string $agent = null): array
     {
         return $this->service->legalOperations($agent);
+    }
+
+    /**
+     * The owner's single-pass review of each host: projection, legal operations and the reviewed
+     * install/remove plans, or its refusal for that host.
+     *
+     * @param list<string> $agents
+     *
+     * @return array<string, RepositorySetupHostReview>
+     */
+    public function reviewHosts(array $agents): array
+    {
+        return $this->service->reviewHosts($agents);
     }
 
     public function installPlan(string $agent, bool $withHooks = false): ManagedAssetChangePlan
