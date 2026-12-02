@@ -12,7 +12,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { StringDecoder } = require('node:string_decoder');
 const { ClaudeStreamActivity } = require('./claude-stream-activity.cjs');
 
-const usage = 'Usage: node tools/terminal/local-cockpit.cjs --root=PATH --task=ID (--serve | --start=shell|agy|codex|claude | --attach | --status | --stop) [--port=8090] [--format=json|text]';
+const usage = 'Usage: node tools/terminal/local-cockpit.cjs --root=PATH --task=ID (--serve | --start=shell|agy|codex|claude | --attach | --status | --stop) [--port=8090|auto] [--format=json|text]';
 const fail = (message) => { console.error(message); process.exit(1); };
 const options = {};
 for (const argument of process.argv.slice(2)) {
@@ -25,8 +25,9 @@ if (!options.root || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(options.task || '
     [options.attach, options.start, options.serve, options.status, options.stop].filter(Boolean).length !== 1 ||
     (options.start && !['shell', 'agy', 'codex', 'claude'].includes(options.start))) fail(usage);
 if (options.format && (!options.status || !['text', 'json'].includes(options.format))) fail(usage);
-const port = Number(options.port || 8090);
-if (!Number.isInteger(port) || port < 1024 || port > 65535) fail('Port must be between 1024 and 65535.');
+// `auto` lets the OS pick a free loopback port, so a launcher can open several task cockpits side by side.
+const port = options.port === 'auto' ? 0 : Number(options.port || 8090);
+if (!Number.isInteger(port) || (port !== 0 && (port < 1024 || port > 65535))) fail('Port must be between 1024 and 65535, or auto.');
 let root;
 try {
     root = fs.realpathSync(options.root);
@@ -82,8 +83,9 @@ const maxInsertBytes = 64 * 1024;
 // backend know it. It never travels in browser traffic or JSON responses.
 const internalProxySecret = crypto.randomBytes(32).toString('base64url');
 const cookieName = 'agent_ui_terminal_' + crypto.randomBytes(8).toString('hex');
-const expectedHost = '127.0.0.1:' + port;
-const expectedOrigin = 'http://' + expectedHost;
+// Fixed once the cockpit has bound its port (known up front unless --port=auto).
+let expectedHost = '127.0.0.1:' + port;
+let expectedOrigin = 'http://' + expectedHost;
 const children = [];
 let server;
 let terminalServer;
@@ -1141,6 +1143,8 @@ async function main() {
     server = http.createServer(requestHandler);
     server.on('error', () => { console.error('The local cockpit could not bind its port.'); cleanup(1); });
     await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+    expectedHost = '127.0.0.1:' + server.address().port;
+    expectedOrigin = 'http://' + expectedHost;
     terminalServer = http.createServer(terminalRequest);
     terminalServer.on('upgrade', upgrade);
     terminalServer.on('error', () => { console.error('The local terminal could not bind its port.'); cleanup(1); });
@@ -1187,7 +1191,11 @@ async function main() {
         try { if (fs.statSync(socketPath).isSocket()) { terminalAvailable = true; break; } } catch (_) { /* waiting */ }
         await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    console.log(`Open http://${expectedHost}/_local/access#${accessToken}`);
+    const accessUrl = `http://${expectedHost}/_local/access#${accessToken}`;
+    // The private lock directory (0700, removed with this transport) keeps the access URL so the
+    // same OS user's local control plane can reopen a running cockpit instead of starting a second one.
+    fs.writeFileSync(path.join(lockDir, 'access.json'), JSON.stringify({ url: accessUrl, pid: process.pid, task: options.task, root }), { mode: 0o600, flag: 'wx' });
+    console.log(`Open ${accessUrl}`);
     console.log(`Task ${options.task}; host ${host || 'not started'}; tmux session ${session}; project ${root}`);
     console.log(`Normal terminal: env -u TMUX -u TMUX_TMPDIR tmux -L agent-ui attach-session -t =${session}`);
     if (!terminalAvailable) console.log(`Terminal transport unavailable; workflow navigation remains available. ${terminalError || 'Check ttyd and restart the cockpit.'}`);

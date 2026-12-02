@@ -52,6 +52,30 @@ Do not expose the access URL or bind it to public interfaces. The terminal and
 its optional image upload require independent security review and authenticated
 host end-to-end acceptance before production deployment.
 
+## Open a task terminal from the control plane
+
+Instead of running `agent-ui session serve TASK` per task, start the regular control plane with
+launching enabled:
+
+```bash
+AGENT_UI_TERMINAL_LAUNCH=1 vendor/bin/agent-ui serve --root=.
+```
+
+Every task page then offers **Execution → Coding-agent session → Open terminal**. Choose `codex`,
+`claude`, `agy` or a plain shell. The control plane starts this task's cockpit in the background on a
+free loopback port (`--port=auto`), starts the coding host in the task's tmux session if none is
+running yet, and opens the cockpit's access URL in a new tab. Pressing it again reopens the running
+cockpit. **Stop terminal transport** ends the browser transport only; the tmux session and its coding
+host keep running, and *Stop session* inside the cockpit stops those.
+
+The cockpit and its security model are the same as below. Launching is **opt-in** because whoever can
+reach the control plane's port then gets a shell with your OS user's privileges. Only enable it on a
+single-user machine, bound to `127.0.0.1`. The launch request is POST-only and CSRF-checked, and it is
+refused unless the `Host` header is a loopback name (`127.0.0.1`, `localhost`, `[::1]`), so DNS
+rebinding cannot reach it. To let the control plane reopen a running cockpit, the cockpit writes its
+access URL to `access.json` in its private 0700 lock directory, which is removed together with the
+transport. Launch output goes to `$TMPDIR/agent-ui-cockpit-<uid>/<id>.log`.
+
 ## Experimental local terminal cockpit
 
 The optional terminal prototype puts a persistent, generic interactive shell beside

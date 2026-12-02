@@ -6,9 +6,21 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-02
+
+### Added
+
+- A task's terminal can be opened from its task page: **Execution → Coding-agent session → Open terminal**, choosing `codex`, `claude`, `agy` or a plain shell. Before, it took a separate `agent-ui session serve TASK` per task. The control plane starts the existing local cockpit for that task in the background on a free loopback port (new `--port=auto`) and redirects to its access URL. A running cockpit is reopened, not duplicated; **Stop terminal transport** ends only the browser transport, and the task's tmux session and coding host keep running. The cockpit's security model is unchanged. Launching is opt-in: start the control plane with `AGENT_UI_TERMINAL_LAUNCH=1`, because anyone who can reach it then gets a shell with your OS user's privileges. The POST is CSRF-checked and refused unless the Host header is a loopback name, so a rebound DNS name cannot use it. The cockpit records its access URL in its private 0700 lock directory, which is removed with the transport. Nothing here starts, advances or closes the agent-loop lifecycle; the coding host does that through `enter` and `finish`.
+
+### Fixed
+
+- The Knowledge page no longer times out on a large Learning root. It read the catalog 40+ times per render, and every read re-validated the whole repository, including every Recall-selection history line. On a downstream project (~12,000 lines) it exceeded PHP's 30 s limit; it now takes one `LearningCatalog::snapshot()` (agent-learning 0.23.5) per render and loads in under half a second.
+- The home page and board render about twice as fast on projects with a long Run history, thanks to agent-loop 0.21.7, which stops redoing per-task work in `projectMany()` (8.7 s → 3.9 s on a project with 236 Runs).
+
 ### Changed
 
-- Requires `voku/agent-loop` `^0.21.2` (was `^0.21.0`), the release whose `finish` can reuse a validation pass from the execution pipeline.
+- Requires `voku/agent-learning` `^0.23.5` (was `^0.23.0`) and `voku/agent-loop` `^0.21.7`.
+
 - A validation pass that agent-loop's `finish` reused from the execution pipeline instead of executing the command (voku/agent-loop#1324) is shown as reused. The owner's report row carries `reused: true`; the evidence view's Executed column says `reused, not executed · recorded <time>` and the audit timeline says "Validation reused (not executed)" instead of an execution at that time. A report row without the field is treated as executed, as before. agent-ui reads only the owner's typed report field and never interprets `recorded_by`.
 
 ## [0.21.0] - 2026-11-29

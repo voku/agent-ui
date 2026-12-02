@@ -63,6 +63,8 @@ final class RouterTest extends TestCase
         yield 'runner run' => [new Request('POST', '/task/ABC-12/runner/run'), ['route' => 'runner_run', 'task_id' => 'ABC-12']];
         yield 'runner resume' => [new Request('POST', '/task/ABC-12/runner/resume'), ['route' => 'runner_resume', 'task_id' => 'ABC-12']];
         yield 'runner cancel' => [new Request('POST', '/task/ABC-12/runner/cancel'), ['route' => 'runner_cancel', 'task_id' => 'ABC-12']];
+        yield 'terminal open' => [new Request('POST', '/task/ABC-12/terminal'), ['route' => 'terminal_open', 'task_id' => 'ABC-12']];
+        yield 'terminal stop' => [new Request('POST', '/task/ABC-12/terminal/stop'), ['route' => 'terminal_stop', 'task_id' => 'ABC-12']];
         yield 'setup install' => [new Request('POST', '/setup/codex/install'), ['route' => 'setup_install', 'agent' => 'codex']];
         yield 'setup remove' => [new Request('POST', '/setup/claude/remove'), ['route' => 'setup_remove', 'agent' => 'claude']];
         yield 'setup policy' => [new Request('POST', '/setup/opencode/sync-policy'), ['route' => 'setup_sync_policy', 'agent' => 'opencode']];

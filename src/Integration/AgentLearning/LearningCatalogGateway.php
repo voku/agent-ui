@@ -31,11 +31,24 @@ final readonly class LearningCatalogGateway
 
     private LearningNoteService $notes;
 
-    public function __construct(private string $projectRoot)
+    public function __construct(private string $projectRoot, ?LearningCatalog $catalog = null, ?string $learningRoot = null)
     {
-        $this->learningRoot = (new ProjectLayout($projectRoot))->learningRoot();
-        $this->catalog = new LearningCatalog($this->learningRoot);
+        $this->learningRoot = $learningRoot ?? (new ProjectLayout($projectRoot))->learningRoot();
+        $this->catalog = $catalog ?? new LearningCatalog($this->learningRoot);
         $this->notes = new LearningNoteService();
+    }
+
+    /**
+     * A gateway whose catalog queries all read one validation of the Learning root.
+     *
+     * The live catalog re-validates the whole repository for every query; a page
+     * that lists records and opens several of them asks dozens of questions about
+     * the same moment. The snapshot is the owner's (LearningCatalog::snapshot());
+     * take one per rendered page, never keep it across requests.
+     */
+    public function snapshot(): self
+    {
+        return new self($this->projectRoot, $this->catalog->snapshot(), $this->learningRoot);
     }
 
     /**

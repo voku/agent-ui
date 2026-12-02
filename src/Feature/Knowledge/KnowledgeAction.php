@@ -28,29 +28,31 @@ final readonly class KnowledgeAction
 
     public function overview(?Request $request = null): Response
     {
-        $overview = $this->learning->overview();
+        // One page, one moment: every query below reads the same Learning validation.
+        $learning = $this->learning->snapshot();
+        $overview = $learning->overview();
         $tab = $request?->query['tab'] ?? 'overview';
         $status = $request?->query['status'] ?? null;
 
         $findings = [];
         foreach ($overview->recentFindingIds as $findingId) {
-            $finding = $this->learning->finding($findingId);
+            $finding = $learning->finding($findingId);
             if ($finding instanceof FindingProjection) {
                 $findings[] = $finding;
             }
         }
         $proposals = [];
         foreach ($overview->recentProposalIds as $proposalId) {
-            $proposal = $this->learning->proposal($proposalId);
+            $proposal = $learning->proposal($proposalId);
             if ($proposal instanceof ProposalProjection) {
                 $proposals[] = $proposal;
             }
         }
 
-        $allFindings = $this->learning->findings($status);
-        $allProposals = $this->learning->proposals($status);
-        $memoryRules = $this->learning->memoryRules();
-        $archivedTasks = $this->learning->archivedTasks();
+        $allFindings = $learning->findings($status);
+        $allProposals = $learning->proposals($status);
+        $memoryRules = $learning->memoryRules();
+        $archivedTasks = $learning->archivedTasks();
 
         return Response::html($this->templates->render('knowledge/index', [
             'overview' => $overview,
@@ -62,8 +64,8 @@ final readonly class KnowledgeAction
             'archived_tasks' => $archivedTasks,
             'current_tab' => $tab,
             'current_status' => $status,
-            'promotion_candidates' => $this->learning->promotionCandidates(),
-            'corpus_analytics' => $this->learning->corpusAnalytics(),
+            'promotion_candidates' => $learning->promotionCandidates(),
+            'corpus_analytics' => $learning->corpusAnalytics(),
             'project_label' => $this->projectPrefix(),
         ]));
     }
