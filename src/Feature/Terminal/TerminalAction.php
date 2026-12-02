@@ -68,7 +68,7 @@ final readonly class TerminalAction
         return new Response(
             '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
             . '<meta http-equiv="refresh" content="0;url=' . $url . '"><title>Opening task terminal</title></head>'
-            . '<body><p>Opening the task terminal… <a href="' . $url . '" rel="noreferrer">Continue to the terminal cockpit →</a></p></body></html>',
+            . '<body><main><h1>Opening task terminal</h1><p><a href="' . $url . '" rel="noreferrer">Continue to the terminal cockpit →</a></p></main></body></html>',
             200,
             ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store', 'Referrer-Policy' => 'no-referrer'],
         );
