@@ -7,6 +7,7 @@ namespace voku\AgentUi\Application;
 use InvalidArgumentException;
 use Throwable;
 use voku\AgentKanban\Exception\ConfigurationException as BoardConfigurationException;
+use voku\AgentLearning\ValidationException as LearningValidationException;
 use voku\AgentUi\Feature\Board\BoardAction;
 use voku\AgentUi\Feature\Commands\CommandsAction;
 use voku\AgentUi\Feature\Context\ContextAction;
@@ -245,6 +246,16 @@ final readonly class Application
                 'Board not configured',
                 $exception->getMessage(),
                 'Reported by agent-kanban for this project. Nothing was changed. Configure the board, or open Setup to see what this project has installed.',
+            );
+        } catch (LearningValidationException $exception) {
+            // agent-learning validates its repository as a whole and refuses to project an invalid
+            // one. The UI never writes Learning records, so this is always the repository's state,
+            // and its message names the record and the repair. Show it instead of a bare 500.
+            return $this->errorPage(
+                503,
+                'Learning repository is invalid',
+                $exception->getMessage(),
+                'Reported by agent-learning while reading the Learning repository. Nothing was changed. Durable guidance files such as MEMORY.md are bound to their applied proposals, so edit them through a proposal or repair the record as the message says.',
             );
         } catch (InvalidArgumentException $exception) {
             return $request->method === 'POST'

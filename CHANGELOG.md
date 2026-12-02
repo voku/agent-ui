@@ -6,6 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.21.3] - 2026-12-02
+
+### Fixed
+
+- A Learning repository that agent-learning refuses to validate no longer turns the Knowledge pages into a bare "Something went wrong" 500. The page now returns 503 with agent-learning's own message, which names the record and the repair, and says that nothing was changed. One way to cause this is editing a durable guidance file such as `MEMORY.md` directly: an applied proposal pins the file's content hash, so the edit makes that proposal invalid.
+
 ## [0.21.2] - 2026-12-02
 
 ### Changed
