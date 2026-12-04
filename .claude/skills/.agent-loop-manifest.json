@@ -202,8 +202,8 @@
             "semantic_owner": "voku/agent-loop",
             "source_path": null,
             "source_reference": "resources/skills/agent-loop-task-start",
-            "source_sha256": "sha256:8a9549f6f72e7aa7f8206cf9623298cb36e69ab8044981a3b85769b3ac10967e",
-            "representation_sha256": "sha256:8a9549f6f72e7aa7f8206cf9623298cb36e69ab8044981a3b85769b3ac10967e",
+            "source_sha256": "sha256:84ddb9ea8fb19b555545fa08e8fdf93359d4ee2c194d2d00f11395493fb597ce",
+            "representation_sha256": "sha256:84ddb9ea8fb19b555545fa08e8fdf93359d4ee2c194d2d00f11395493fb597ce",
             "adopted": false
         },
         {
@@ -234,6 +234,106 @@
             "source_reference": "resources/skills/agent-skill-promotion",
             "source_sha256": "sha256:08ab9b18efb0ac484b2dbe26d1b049ec8ce622405712e3a530c3415cd095d165",
             "representation_sha256": "sha256:08ab9b18efb0ac484b2dbe26d1b049ec8ce622405712e3a530c3415cd095d165",
+            "adopted": false
+        },
+        {
+            "target": "code-review-architecture",
+            "source_id": "voku/agent-skills:skill:code-review-architecture",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/code-review-architecture",
+            "source_sha256": "sha256:c2402b2e1e96316b7cbe2a38f896a0a6ad43e1684accde0f30b0f42c109d127e",
+            "representation_sha256": "sha256:c2402b2e1e96316b7cbe2a38f896a0a6ad43e1684accde0f30b0f42c109d127e",
+            "adopted": false
+        },
+        {
+            "target": "code-review-error-handling",
+            "source_id": "voku/agent-skills:skill:code-review-error-handling",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/code-review-error-handling",
+            "source_sha256": "sha256:20db4b1c5e42cb06c22c60ada657171b8fad638f89e6132b4eb22c7d01cb30ba",
+            "representation_sha256": "sha256:20db4b1c5e42cb06c22c60ada657171b8fad638f89e6132b4eb22c7d01cb30ba",
+            "adopted": false
+        },
+        {
+            "target": "code-review-performance",
+            "source_id": "voku/agent-skills:skill:code-review-performance",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/code-review-performance",
+            "source_sha256": "sha256:87472c1ac140b9fae2efeb1467c4b08f5d2c129b3beedcb6203180fd6b4cff59",
+            "representation_sha256": "sha256:87472c1ac140b9fae2efeb1467c4b08f5d2c129b3beedcb6203180fd6b4cff59",
+            "adopted": false
+        },
+        {
+            "target": "code-review-security",
+            "source_id": "voku/agent-skills:skill:code-review-security",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/code-review-security",
+            "source_sha256": "sha256:9d80ecaa0995fb751fdfc11717b58ff3a7e55b461db89d1bbac1348d97f66869",
+            "representation_sha256": "sha256:9d80ecaa0995fb751fdfc11717b58ff3a7e55b461db89d1bbac1348d97f66869",
+            "adopted": false
+        },
+        {
+            "target": "code-review-simplicity",
+            "source_id": "voku/agent-skills:skill:code-review-simplicity",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/code-review-simplicity",
+            "source_sha256": "sha256:3c57befb0cb4a557797ed8bd6a940e7164c33502d5bf3f282c8c017f18481a4b",
+            "representation_sha256": "sha256:3c57befb0cb4a557797ed8bd6a940e7164c33502d5bf3f282c8c017f18481a4b",
+            "adopted": false
+        },
+        {
+            "target": "code-review-type-safety",
+            "source_id": "voku/agent-skills:skill:code-review-type-safety",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/code-review-type-safety",
+            "source_sha256": "sha256:22373bbfc9bd1a2d0d4ac8b0dfce06df02c0b96b5e19d2d787f5a48cc4993fcf",
+            "representation_sha256": "sha256:22373bbfc9bd1a2d0d4ac8b0dfce06df02c0b96b5e19d2d787f5a48cc4993fcf",
+            "adopted": false
+        },
+        {
+            "target": "coding-simplicity",
+            "source_id": "voku/agent-skills:skill:coding-simplicity",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/coding-simplicity",
+            "source_sha256": "sha256:b23be9bdac88a74670c0d139f1f8d532a415d75c59d1956c3a6eb4dbf6ac00e3",
+            "representation_sha256": "sha256:b23be9bdac88a74670c0d139f1f8d532a415d75c59d1956c3a6eb4dbf6ac00e3",
+            "adopted": false
+        },
+        {
+            "target": "developer-communication",
+            "source_id": "voku/agent-skills:skill:developer-communication",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/developer-communication",
+            "source_sha256": "sha256:1265243839b5cd24494e30a0deb4d928a6238daae008ee57c98e07d37bf6b497",
+            "representation_sha256": "sha256:1265243839b5cd24494e30a0deb4d928a6238daae008ee57c98e07d37bf6b497",
+            "adopted": false
+        },
+        {
+            "target": "engineering-codelight",
+            "source_id": "voku/agent-skills:skill:engineering-codelight",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/engineering-codelight",
+            "source_sha256": "sha256:a18015ff869781f862248741fd3a10c8cc37de9450e4129b0413550dee9f1e62",
+            "representation_sha256": "sha256:a18015ff869781f862248741fd3a10c8cc37de9450e4129b0413550dee9f1e62",
+            "adopted": false
+        },
+        {
+            "target": "requirements-interview",
+            "source_id": "voku/agent-skills:skill:requirements-interview",
+            "semantic_owner": "voku/agent-skills",
+            "source_path": null,
+            "source_reference": "skills/requirements-interview",
+            "source_sha256": "sha256:5ee480194681bfbc6727ca5d410bfde9bae5b5a9d4b726269b542978d371e881",
+            "representation_sha256": "sha256:5ee480194681bfbc6727ca5d410bfde9bae5b5a9d4b726269b542978d371e881",
             "adopted": false
         }
     ]
