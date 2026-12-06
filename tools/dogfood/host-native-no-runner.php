@@ -41,11 +41,12 @@ function runCommand(array $command, string $directory, array $acceptedExitCodes 
 }
 
 /**
+ * @param list<int> $acceptedExitCodes
  * @return array<string, mixed>
  */
-function loopAction(string $binary, string $root, string $verb): array
+function loopAction(string $binary, string $root, string $verb, array $acceptedExitCodes = [0, 1]): array
 {
-    $payload = json_decode(runCommand([PHP_BINARY, $binary, $verb, 'UI-36', '--format=json'], $root, [0, 1]), true, 512, JSON_THROW_ON_ERROR);
+    $payload = json_decode(runCommand([PHP_BINARY, $binary, $verb, 'UI-36', '--format=json'], $root, $acceptedExitCodes), true, 512, JSON_THROW_ON_ERROR);
     if (!is_array($payload) || !is_string($payload['next_action_kind'] ?? null)
         || ($verb === 'enter' && !is_bool($payload['mutation_ready'] ?? null))
         || ($verb === 'finish' && !is_bool($payload['complete'] ?? null))) {
@@ -91,9 +92,10 @@ requireCondition($beforePlan['next_action_kind'] !== 'none', 'Unplanned task une
     'ci-planner',
     acceptanceCriteria: ['Approval precedes implementation.'],
 );
-$beforeApproval = loopAction($loopBinary, $root, 'enter');
+// A pending human decision exits 1 up to agent-loop 0.21.11 and 2 from voku/agent-loop#1526 on.
+$beforeApproval = loopAction($loopBinary, $root, 'enter', [1, 2]);
 requireCondition($beforeApproval['mutation_ready'] === false, 'Candidate Contract unexpectedly authorizes implementation.');
-requireCondition($beforeApproval['next_action_kind'] !== 'none', 'Candidate Contract unexpectedly has no action.');
+requireCondition($beforeApproval['next_action_kind'] === 'decision_required', 'Candidate Contract must await a human decision.');
 
 $_SESSION = [];
 $application = new Application($root, $package . '/templates');
