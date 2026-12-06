@@ -20,9 +20,10 @@ use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjector;
  * Parsing is deliberately strict. A schema major version or a field shape this
  * UI does not understand yields no card at all instead of a partial one that
  * could misstate the decision. The one exception is the owner-defined subject
- * map: scalar facts are shown, a null fact is shown as "none", and nested
- * structures (such as blockers, which Loop restates as `why_now` lines) are left
- * to the owner views that present them.
+ * map: scalar facts are shown, a null fact is shown as "none", the declared
+ * `surfaces` list is shown as a list, and other nested structures (such as
+ * blockers, which Loop restates as `why_now` lines) are left to the owner views
+ * that present them.
  */
 final readonly class DecisionCardSnapshot
 {
@@ -34,6 +35,7 @@ final readonly class DecisionCardSnapshot
      * @param list<string> $plannedValidation
      * @param list<array{id: string, label: string, effect: string, command: ?string}> $choices
      * @param list<string> $unknown
+     * @param list<string> $surfaces the owner's subject.surfaces, verbatim; empty when it sends none
      */
     public function __construct(
         public string $type,
@@ -54,6 +56,7 @@ final readonly class DecisionCardSnapshot
         public ?string $reviewDetail,
         public array $choices,
         public array $unknown,
+        public array $surfaces = [],
     ) {
     }
 
@@ -144,6 +147,12 @@ final readonly class DecisionCardSnapshot
             ];
         }
 
+        // Declared surfaces are a list the owner names; absent means none were declared.
+        $surfaces = array_key_exists('surfaces', $subjectRaw) ? self::strings($subjectRaw['surfaces']) : [];
+        if ($surfaces === null) {
+            return null;
+        }
+
         // The subject is an owner-defined map; only scalar facts are shown, in
         // owner order, and the key is shown as the owner wrote it.
         $subject = [];
@@ -177,6 +186,7 @@ final readonly class DecisionCardSnapshot
             reviewDetail: $reviewDetail,
             choices: $choices,
             unknown: $unknown,
+            surfaces: $surfaces,
         );
     }
 

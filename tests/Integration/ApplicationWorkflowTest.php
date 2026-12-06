@@ -98,6 +98,36 @@ final class ApplicationWorkflowTest extends TestCase
         self::assertSame(\voku\AgentLoop\Workflow\TaskContract::CANDIDATE, $replanned->status);
     }
 
+    public function testRevisingAContractInTheUiKeepsItsDeclaredSurfaces(): void
+    {
+        $app = new Application($this->root, $this->templates);
+        $csrf = (new CsrfTokenManager())->token();
+        self::assertSame(303, $app->handle(new Request('POST', '/board/new', body: [
+            '_csrf' => $csrf, 'card_id' => 'APP-1', 'title' => 'Build login', 'lane' => 'BACKLOG', 'status' => 'todo',
+            'summary' => 'Login', 'task_brief' => 'Brief.', 'validation' => 'composer test', 'priority' => '2', 'assignee' => 'dev',
+        ]))->status);
+        $contracts = new \voku\AgentLoop\Workflow\TaskContractStore($this->root);
+        $declared = $contracts->create(
+            taskId: 'APP-1',
+            goal: 'Implement login',
+            scope: ['src/Auth/'],
+            nonGoals: [],
+            validation: ['composer test'],
+            plannedBy: 'architect',
+            surfaces: ['cli', 'ui'],
+        );
+        self::assertSame(303, $app->handle(new Request('POST', '/task/APP-1/reject', body: [
+            '_csrf' => $csrf, 'actor' => 'lead', 'revision' => '1', 'kind' => 'change_request', 'reason' => 'Narrower.',
+        ]))->status);
+
+        self::assertSame(303, $this->reviseContract($app, $csrf, [])->status);
+
+        $revised = $contracts->load('APP-1');
+        self::assertSame(2, $revised->revision);
+        self::assertNotSame([], $declared->surfaces);
+        self::assertSame($declared->surfaces, $revised->surfaces, 'The UI does not edit surfaces, so a revision keeps them.');
+    }
+
     /** @param array<string, string> $extra */
     private function reviseContract(Application $app, string $csrf, array $extra): \voku\AgentUi\Http\Response
     {

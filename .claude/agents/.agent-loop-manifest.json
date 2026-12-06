@@ -32,8 +32,8 @@
             "semantic_owner": "voku/agent-loop",
             "source_path": null,
             "source_reference": "resources/subagents/agent-loop-investigator.md",
-            "source_sha256": "sha256:fe725e1db876b3712eba476fcb912294dddea541860931e2665a50e21405345c",
-            "representation_sha256": "sha256:0f3b1d6cdf72188af705ac8d95b998fe8e5a16b99180f08336e61b907715b1e5",
+            "source_sha256": "sha256:a1a9176be0d97e02b05b8c476d5d23584a8e0d7e2f51477d8bed98e24884c178",
+            "representation_sha256": "sha256:66d464a1fcd4dd04adac1fcf7cac2dbfc8690913cf64215b01e4c7d8b9405db3",
             "adopted": false
         },
         {
