@@ -23,11 +23,14 @@ use voku\AgentUi\View\TemplateRenderer;
         <p class="small note">agent-loop wrote this card in <code><?= TemplateRenderer::escape($decisionCard->language) ?></code>; <code><?= TemplateRenderer::escape($decisionCard->requestedLanguage) ?></code> was requested. The text is shown as the owner wrote it.</p>
     <?php endif; ?>
 
-    <?php if ($decisionCard->subject !== []): ?>
+    <?php if ($decisionCard->subject !== [] || $decisionCard->surfaces !== []): ?>
         <dl class="decision-facts">
             <?php foreach ($decisionCard->subject as $fact): ?>
                 <div><dt><?= TemplateRenderer::escape($fact['label']) ?></dt><dd><?= TemplateRenderer::escape($fact['value']) ?></dd></div>
             <?php endforeach; ?>
+            <?php if ($decisionCard->surfaces !== []): ?>
+                <div><dt>surfaces</dt><dd><?php foreach ($decisionCard->surfaces as $surface): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($surface) ?></code><?php endforeach; ?></dd></div>
+            <?php endif; ?>
         </dl>
     <?php endif; ?>
 

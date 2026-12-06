@@ -81,6 +81,7 @@ final readonly class HumanDecisionGateway
     ): TaskContract {
         // agent-loop enforces the rejection gate; the UI only forwards the human's
         // explicit decision to re-plan exactly this rejected revision (agent-loop#1241).
+        // The UI does not edit declared surfaces, so a revision keeps the current ones.
         return $this->contractStore->revise(
             taskId: $taskId,
             goal: $goal,
@@ -90,6 +91,7 @@ final readonly class HumanDecisionGateway
             plannedBy: $plannedBy,
             acceptanceCriteria: $acceptanceCriteria,
             replanRejectedRevision: $replanRejectedRevision,
+            surfaces: $this->contractStore->load($taskId)->surfaces,
         );
     }
 

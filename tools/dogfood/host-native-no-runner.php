@@ -92,8 +92,8 @@ requireCondition($beforePlan['next_action_kind'] !== 'none', 'Unplanned task une
     'ci-planner',
     acceptanceCriteria: ['Approval precedes implementation.'],
 );
-// A pending human decision exits 1 up to agent-loop 0.21.11 and 2 from voku/agent-loop#1526 on.
-$beforeApproval = loopAction($loopBinary, $root, 'enter', [1, 2]);
+// From agent-loop 0.21.12 (voku/agent-loop#1526) a pending human decision exits 2.
+$beforeApproval = loopAction($loopBinary, $root, 'enter', [2]);
 requireCondition($beforeApproval['mutation_ready'] === false, 'Candidate Contract unexpectedly authorizes implementation.');
 requireCondition($beforeApproval['next_action_kind'] === 'decision_required', 'Candidate Contract must await a human decision.');
 

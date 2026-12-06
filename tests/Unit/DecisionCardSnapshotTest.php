@@ -47,6 +47,54 @@ final class DecisionCardSnapshotTest extends TestCase
         ], $card->subject);
     }
 
+    public function testDeclaredSurfacesAreReadVerbatimAndAbsentSurfacesAreNone(): void
+    {
+        $raw = self::card();
+        $raw['subject']['surfaces'] = ['cli', 'ui', 'future-surface'];
+
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+
+        self::assertNotNull($card);
+        self::assertSame(['cli', 'ui', 'future-surface'], $card->surfaces);
+        self::assertSame([
+            ['label' => 'task_id', 'value' => 'APP-1'],
+            ['label' => 'contract_revision', 'value' => '2'],
+        ], $card->subject);
+
+        $without = DecisionCardSnapshot::fromOwnerArray(self::card());
+        self::assertNotNull($without);
+        self::assertSame([], $without->surfaces);
+    }
+
+    public function testTheCardShowsEachDeclaredSurfaceVerbatimAndNoSurfacesLineWithoutThem(): void
+    {
+        $raw = self::card();
+        $raw['subject']['surfaces'] = ['cli', 'future-<surface>'];
+        $with = DecisionCardSnapshot::fromOwnerArray($raw);
+        $without = DecisionCardSnapshot::fromOwnerArray(self::card());
+        self::assertNotNull($with);
+        self::assertNotNull($without);
+
+        $html = self::renderCard($with);
+        self::assertStringContainsString('<dt>surfaces</dt>', $html);
+        self::assertStringContainsString('<code class="decision-facts__chip">cli</code>', $html);
+        self::assertStringContainsString('<code class="decision-facts__chip">future-&lt;surface&gt;</code>', $html);
+        self::assertStringNotContainsString('<dt>surfaces</dt>', self::renderCard($without));
+    }
+
+    private static function renderCard(DecisionCardSnapshot $decisionCard): string
+    {
+        $decisionCardDomId = 'card-test';
+        ob_start();
+        try {
+            require dirname(__DIR__, 2) . '/templates/task/_decision-card.php';
+
+            return (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+    }
+
     public function testLanguagesAreKeptSoAMismatchCanBeShown(): void
     {
         $raw = self::card();
@@ -97,6 +145,18 @@ final class DecisionCardSnapshotTest extends TestCase
         $c = self::card();
         $c['proof']['review']['detail'] = 1;
         yield 'non-string review detail' => [$c];
+
+        $c = self::card();
+        $c['subject']['surfaces'] = 'cli';
+        yield 'surfaces not a list' => [$c];
+
+        $c = self::card();
+        $c['subject']['surfaces'] = ['cli', 1];
+        yield 'non-string surface' => [$c];
+
+        $c = self::card();
+        $c['subject']['surfaces'] = null;
+        yield 'null surfaces' => [$c];
     }
 
     /** @param array<string, mixed> $card */
