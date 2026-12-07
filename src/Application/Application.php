@@ -209,6 +209,7 @@ final readonly class Application
                 'task_progress' => ($this->progress)($route['task_id'] ?? ''),
                 'task_progress_json' => $this->progress->json($route['task_id'] ?? ''),
                 'task_review_html' => $this->progress->reviewHtml($route['task_id'] ?? ''),
+                'task_explanation_html' => $this->progress->explanationHtml($route['task_id'] ?? ''),
                 'task_edit' => $this->task->edit($route['task_id'] ?? ''),
                 'task_update' => $this->task->update($route['task_id'] ?? '', $request),
                 'task_move' => $this->task->move($route['task_id'] ?? '', $request),

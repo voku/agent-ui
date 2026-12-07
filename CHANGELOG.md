@@ -10,6 +10,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 - A read-only Coordination page (`GET /coordination`, under More → Tools) shows agent-loop's workspace-wide coordination view, the projection behind `agent-loop workflow status --all` (agent-loop #1406). Tasks appear in the owner's groups and order (human decision required, runnable or repairable, blocked, completed, unknown; a group it only counts is listed too, and a count it does not report says so) with the owner's counts, next action, claim, Sessions, blockers and the title of a pending decision; a task links to its task page, where the full decision card is shown, when that page opens: agent-kanban holds its card, active or archived, and the task route accepts its id. Any other task (one known only by its Contract, Run or Session, or an id such as `UI-COORD`) is marked as having no task page instead of linking to one that would not open. Unreadable sources and the owner's note are shown, and host runtime is reported as unknown, as agent-loop reports it. The page has no actions and derives nothing itself; a coordination schema other than 1.0 is refused instead of rendered.
 
+## [0.23.0] - 2026-12-07
+
+### Added
+
+- The progress page shows the decision explanation an agent saved with agent-loop's `workflow explain <task-id> --from <file> --save` (agent-loop 0.21.17, `DecisionExplanationSurface`): its title, agent-loop's binding status (`current`, `stale` or `unbound`, with the owner's reason when it is not current) and agent-loop's own offline page, Mermaid diagrams included, at `/task/<id>/explanation.html`. The page is served under the same CSP sandbox as the review page (an opaque origin with no network, forms or navigation) and is a reading aid, not authority. When agent-loop cannot read the saved document, the page shows its error instead. Requires `voku/agent-loop ^0.21.17`.
+
 ### Changed
 
 - The decision card leads with agent-loop's decision-first facts (agent-loop#1185): the decision as one question, the Contract goal and what is blocked, then what approval authorizes and the choices, and the rest of the owner's card under Details, in the order of Loop's own text output. The text stays verbatim. An owner that sends none of the three shows no lead block, and a value of another type yields no card.

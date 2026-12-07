@@ -26,6 +26,13 @@ final readonly class WorkflowProgressAction
     private const int MAXIMUM_STEPS = 100;
     private const int MAXIMUM_REFRESH_BYTES = 262144;
 
+    /**
+     * The CSP sandbox for owner-rendered pages: an opaque origin with no network,
+     * forms or navigation, so the owner's own inline scripts can run but cannot
+     * read this control plane's session or act on its behalf.
+     */
+    private const string OWNER_PAGE_POLICY = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+
     public function __construct(
         private BoardProjectionGateway $board,
         private WorkflowProgressGateway $progress,
@@ -79,7 +86,28 @@ final readonly class WorkflowProgressAction
         return new Response($html, 200, [
             'Content-Type' => 'text/html; charset=utf-8',
             'Cache-Control' => 'no-store',
-            'Content-Security-Policy' => "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+            'Content-Security-Policy' => self::OWNER_PAGE_POLICY,
+        ]);
+    }
+
+    /**
+     * The agent-written decision explanation agent-loop saved for the task, as
+     * the owner renders it (Mermaid diagrams included), served as an isolated
+     * document like the review page. A stale or unlinked explanation is marked
+     * by agent-loop on the page itself.
+     */
+    public function explanationHtml(string $taskId): Response
+    {
+        $card = $this->board->card($taskId);
+        $html = $this->decisions->explanationHtml($card->id);
+        if ($html === null) {
+            throw new InvalidArgumentException('agent-loop has no saved decision explanation for this task.');
+        }
+
+        return new Response($html, 200, [
+            'Content-Type' => 'text/html; charset=utf-8',
+            'Cache-Control' => 'no-store',
+            'Content-Security-Policy' => self::OWNER_PAGE_POLICY,
         ]);
     }
 
@@ -187,6 +215,7 @@ final readonly class WorkflowProgressAction
             'card' => $card,
             'human_decisions' => $decisions,
             'decision_card' => $progress->decisionCard,
+            'decision_explanation' => $this->decisions->explanation($card->id),
             'contract' => $contract,
             'pending_attention' => $pendingAttention,
             'attention_decision' => $pendingAttention === null ? null : $this->decisions->attentionDecision($card->id),
