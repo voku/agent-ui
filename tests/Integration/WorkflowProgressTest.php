@@ -13,10 +13,14 @@ use voku\AgentUi\Feature\Task\TaskContextComposer;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway;
+use voku\AgentUi\Integration\AgentLoop\TaskTransparencyGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressSnapshot;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressStepSnapshot;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway;
+use voku\AgentUi\Integration\AgentLoopRunner\RunnerGateway;
+use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationGateway;
+use voku\AgentUi\Runtime\TerminalCockpitStatus;
 use voku\AgentUi\View\TemplateRenderer;
 
 final class WorkflowProgressTest extends TestCase
@@ -206,6 +210,60 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringContainsString('name="decision" value="follow_up_required"', $learning);
         self::assertStringContainsString('name="follow_up_ref"', $learning);
         self::assertStringNotContainsString('action="/task/UI-36/approve"', $learning);
+    }
+
+    public function testARejectOnlyContractDecisionRendersOnlyThePlainRejectFormOnTheProgressPanel(): void
+    {
+        $contract = $this->candidateContract();
+        $html = $this->renderProgressDecision([WorkflowHumanDecisionProjection::REJECT_CONTRACT], $contract);
+
+        self::assertStringContainsString('Human decision required', $html);
+        self::assertStringContainsString('Reject revision 1', $html);
+        self::assertStringContainsString('action="/task/UI-36/reject"', $html);
+        self::assertStringContainsString('name="_csrf" value="test-csrf"', $html);
+        self::assertStringContainsString('<details class="decision-reject" open>', $html);
+        self::assertStringContainsString('<input type="hidden" name="kind" value="rejection">', $html);
+        self::assertStringNotContainsString('value="change_request"', $html);
+        self::assertStringNotContainsString('action="/task/UI-36/approve"', $html);
+        self::assertStringNotContainsString('Approve Contract</button>', $html);
+    }
+
+    public function testAnApprovableContractDecisionStillOffersApprovalAndBothRejectKinds(): void
+    {
+        $contract = $this->candidateContract();
+        $html = $this->renderProgressDecision(
+            [WorkflowHumanDecisionProjection::APPROVE_CONTRACT, WorkflowHumanDecisionProjection::REJECT_CONTRACT],
+            $contract,
+        );
+
+        self::assertStringContainsString('<span class="pill pill--attention">Contract approval</span>', $html);
+        self::assertStringContainsString('Approve revision 1', $html);
+        self::assertStringContainsString('Approve Contract</button>', $html);
+        self::assertStringContainsString('<details class="decision-reject">', $html);
+        self::assertStringContainsString('<summary>Request changes or reject this revision instead</summary>', $html);
+        self::assertStringContainsString('name="kind" value="change_request" checked', $html);
+        self::assertStringContainsString('name="kind" value="rejection"', $html);
+        self::assertStringNotContainsString('<input type="hidden" name="kind" value="rejection">', $html);
+    }
+
+    public function testARejectOnlyContractDecisionRendersThePlainRejectFormOnTheTaskPage(): void
+    {
+        $contract = $this->candidateContract();
+        $html = $this->renderTaskPage([WorkflowHumanDecisionProjection::REJECT_CONTRACT], $contract);
+
+        self::assertStringContainsString('Reject Contract revision 1', $html);
+        self::assertStringContainsString('action="/task/UI-36/reject"', $html);
+        self::assertStringContainsString('<input type="hidden" name="kind" value="rejection">', $html);
+        self::assertStringContainsString('name="revision" value="1"', $html);
+        self::assertStringNotContainsString('value="change_request"', $html);
+        self::assertStringNotContainsString('action="/task/UI-36/approve"', $html);
+
+        $approvable = $this->renderTaskPage(
+            [WorkflowHumanDecisionProjection::APPROVE_CONTRACT, WorkflowHumanDecisionProjection::REJECT_CONTRACT],
+            $contract,
+        );
+        self::assertStringContainsString('action="/task/UI-36/approve"', $approvable);
+        self::assertStringNotContainsString('action="/task/UI-36/reject"', $approvable);
     }
 
     public function testAReviewStageTheUiDoesNotKnowRendersVerbatimWithANeutralTone(): void
@@ -434,6 +492,59 @@ final class WorkflowProgressTest extends TestCase
 
         self::assertSame(303, $response->status);
         self::assertSame('/task/UI-36', $response->headers['Location'] ?? null);
+    }
+
+    private function candidateContract(): TaskContract
+    {
+        $contracts = new TaskContractStore($this->root);
+        $contracts->create('UI-36', 'Original goal.', ['src'], [], ['composer ci'], 'planner');
+
+        return $contracts->load('UI-36');
+    }
+
+    /** @param list<WorkflowHumanDecisionProjection::*> $actions */
+    private function renderProgressDecision(array $actions, TaskContract $contract): string
+    {
+        return (new TemplateRenderer(dirname(__DIR__, 2) . '/templates'))->render('task/_progress-decision', [
+            'card' => (new BoardProjectionGateway($this->root))->card('UI-36'),
+            'human_decisions' => new WorkflowHumanDecisionProjection('UI-36', $actions, null),
+            'contract' => $contract,
+            'csrf_token' => 'test-csrf',
+        ]);
+    }
+
+    /**
+     * The task page as TaskAction renders it, with the owner's decision projection replaced: a reject-only
+     * projection needs a board that no longer wants the task, and then the page has no card to render.
+     *
+     * @param list<WorkflowHumanDecisionProjection::*> $actions
+     */
+    private function renderTaskPage(array $actions, TaskContract $contract): string
+    {
+        $board = new BoardProjectionGateway($this->root);
+        $card = $board->card('UI-36');
+        $workflow = (new WorkflowProjectionGateway($this->root))->task('UI-36');
+        $decisions = new WorkflowHumanDecisionProjection('UI-36', $actions, null);
+        $transparency = (new TaskTransparencyGateway($this->root))->task('UI-36');
+        $composer = new TaskContextComposer($board, new WorkflowProjectionGateway($this->root), new HumanDecisionGateway($this->root));
+
+        return (new TemplateRenderer(dirname(__DIR__, 2) . '/templates'))->render('task/index', [
+            'card' => $card,
+            'workflow' => $workflow,
+            'human_decisions' => $decisions,
+            'decision_card' => null,
+            'pending_attention' => null,
+            'attention_available' => true,
+            'contract' => $contract,
+            'contract_delta' => null,
+            'runner' => (new RunnerGateway($this->root))->observeStatus('UI-36'),
+            'terminal' => new TerminalCockpitStatus(TerminalCockpitStatus::DISABLED),
+            'context_explanation' => (new ContextExplanationGateway($this->root))->task('UI-36'),
+            'context_coverage' => $transparency->context,
+            'task_transparency' => $transparency,
+            'csrf_token' => 'test-csrf',
+            'task_context' => $composer->fromOwnerSnapshots($card, $workflow, $decisions, null),
+        ]);
     }
 
     private function writeCard(string $id, string $title): void
