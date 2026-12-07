@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-07
+
 ### Added
 
 - The Setup page has a Review policy panel (#243). It shows agent-loop's committed review section (the one plans read), the working tree's, and the three review questions with their owner facts. Answers use the owner's own actions (keep, recommended, skip, change to a value) and are previewed through `InitWizardCommand::inspect()`: the page shows the owner's proposed values, the `init.json` fragment and the instruction, or the owner's refusal verbatim. Nothing is written; you apply the fragment and commit it.
