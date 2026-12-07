@@ -10,6 +10,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 - The decision card leads with agent-loop's decision-first facts (agent-loop#1185): the decision as one question, the Contract goal and what is blocked, then what approval authorizes and the choices, and the rest of the owner's card under Details, in the order of Loop's own text output. The text stays verbatim. An owner that sends none of the three shows no lead block, and a value of another type yields no card.
 
+## [0.22.0] - 2026-12-07
+
 ### Added
 
 - The Setup page has a Review policy panel (#243). It shows agent-loop's committed review section (the one plans read), the working tree's, and the three review questions with their owner facts. Answers use the owner's own actions (keep, recommended, skip, change to a value) and are previewed through `InitWizardCommand::inspect()`: the page shows the owner's proposed values, the `init.json` fragment and the instruction, or the owner's refusal verbatim. Nothing is written; you apply the fragment and commit it.
