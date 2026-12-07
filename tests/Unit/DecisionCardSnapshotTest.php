@@ -113,14 +113,33 @@ final class DecisionCardSnapshotTest extends TestCase
     public function testAnInvalidReviewPolicyShowsTheOwnersMessage(): void
     {
         $raw = self::card();
-        $raw['subject']['review_budget'] = ['error' => 'review.<x> is not allowed', 'attention_every_changes_required' => null] + self::reviewBudget();
+        $raw['subject']['review_budget'] = ['error' => 'review.<x> is not allowed', 'attention_every_changes_required' => null, 'reviewers' => null] + self::reviewBudget();
 
         $card = DecisionCardSnapshot::fromOwnerArray($raw);
 
         self::assertNotNull($card);
         $html = self::renderCard($card);
         self::assertStringContainsString('review.&lt;x&gt; is not allowed', $html);
-        self::assertStringContainsString('<dt>attention_every_changes_required</dt><dd>none', $html);
+        self::assertStringContainsString('<dt>attention_every_changes_required</dt><dd>unavailable', $html);
+        self::assertStringContainsString('<dt>reviewers</dt><dd>unavailable', $html);
+        self::assertStringContainsString('<dt>required_reviewers</dt><dd>unavailable', $html);
+        self::assertStringNotContainsString('preset', $html);
+        self::assertStringNotContainsString('<dd>none', $html);
+    }
+
+    public function testAnUnsetReviewerListIsTheOwnersPresetAndNoRequiredReviewersIsNone(): void
+    {
+        $raw = self::card();
+        $raw['subject']['review_budget'] = ['reviewers' => null, 'reviewers_source' => 'default'] + self::reviewBudget();
+
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+
+        self::assertNotNull($card);
+        $html = self::renderCard($card);
+        self::assertStringContainsString('<dt>reviewers</dt><dd>preset <span class="faint">(each profile keeps its own reviewers)</span>', $html);
+        self::assertStringContainsString('<dt>required_reviewers</dt><dd>none', $html);
+        self::assertStringContainsString('<dt>attention_every_changes_required</dt><dd>3', $html);
+        self::assertStringNotContainsString('unavailable', $html);
     }
 
     public function testAnAbsentOrMalformedReviewBudgetDropsOnlyThatBlock(): void

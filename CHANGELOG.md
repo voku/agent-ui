@@ -9,7 +9,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 ### Added
 
 - The Setup page has a Review policy panel (#243). It shows agent-loop's committed review section (the one plans read), the working tree's, and the three review questions with their owner facts. Answers use the owner's own actions (keep, recommended, skip, change to a value) and are previewed through `InitWizardCommand::inspect()`: the page shows the owner's proposed values, the `init.json` fragment and the instruction, or the owner's refusal verbatim. Nothing is written; you apply the fragment and commit it.
-- The Contract decision card shows the owner's `subject.review_budget` (agent-loop#1511): the attention budget, reviewers and required reviewers, each with its source and the profiles it applies to, the allowed range, and the owner's error when the policy is invalid. An absent or unreadable budget drops only that block, not the card.
+- The Contract decision card shows the owner's `subject.review_budget` (agent-loop#1511): the attention budget, reviewers and required reviewers, each with its source and the profiles it applies to, the allowed range, and the owner's error when the policy is invalid. An absent or unreadable budget drops only that block, not the card. An unset reviewer list is shown as the owner's `preset` (each profile keeps its own reviewers), not as "none", and when the owner reports an invalid policy every unset value is shown as unavailable.
 - The task page shows the owner's advisory developer hints for the current Contract (#241, `ContractSurface::developerHintsForManifest()`): each declared surface with its activity and entry points, verbatim. When the owner cannot read them the page says so instead of showing none.
 
 ### Changed
