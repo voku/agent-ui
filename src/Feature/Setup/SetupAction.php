@@ -10,6 +10,7 @@ use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentLoop\RepositorySetupGateway;
+use voku\AgentUi\Integration\AgentLoop\ReviewPolicyGateway;
 use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\TemplateRenderer;
 
@@ -23,10 +24,11 @@ final readonly class SetupAction
         private CsrfTokenManager $csrf,
         private TemplateRenderer $templates,
         private FlashNotice $notice = new FlashNotice(),
+        private ?ReviewPolicyGateway $reviewPolicy = null,
     ) {
     }
 
-    public function overview(): Response
+    public function overview(?Request $request = null): Response
     {
         $hosts = [];
         foreach ($this->setup->reviewHosts(self::HOSTS) as $host => $review) {
@@ -42,6 +44,7 @@ final readonly class SetupAction
 
         return Response::html($this->templates->render('setup/index', [
             'hosts' => $hosts,
+            'reviewPolicy' => $this->reviewPolicy?->inspect($request->query ?? []),
             'csrf' => $this->csrf->token(),
         ]));
     }

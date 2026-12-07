@@ -325,6 +325,26 @@ require __DIR__ . '/../layout/header.php';
         <p class="note" data-task-archived-note style="margin-top:12px">agent-kanban holds this card in its archive. The card is read-only here: no lane move, claim or edit applies. Its Contract, workflow, evidence and history remain readable from agent-loop.</p>
     <?php endif; ?>
 
+    <?php if ($workflow->developerHints === null): ?>
+        <p class="note small" data-developer-hints-unavailable style="margin-top:12px">agent-loop could not read this task's Contract, so its advisory developer hints are unavailable.</p>
+    <?php elseif ($workflow->developerHints !== []): ?>
+        <div data-developer-hints style="margin-top:12px">
+            <p class="small" style="margin:0 0 6px"><strong>Developer hints</strong> <span class="pill pill--neutral">advisory</span>
+                <span class="faint">from agent-loop, for the Contract's declared surfaces. They change no gate, routing or reviewer.</span></p>
+            <ul class="small" style="margin:0;padding-left:18px">
+                <?php foreach ($workflow->developerHints as $hint): ?>
+                    <li>
+                        <code class="mono"><?= TemplateRenderer::escape($hint['surface']) ?></code>: <?= TemplateRenderer::escape($hint['activity']) ?>
+                        <?php if ($hint['entry_points'] !== []): ?>
+                            <span class="faint">· entry points:</span>
+                            <?php foreach ($hint['entry_points'] as $entryPoint): ?><code class="mono"><?= TemplateRenderer::escape($entryPoint) ?></code> <?php endforeach; ?>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
     <p class="note">The canonical next action for this task is at the top of every one of its views,
         rendered from agent-loop. agent-ui does not calculate the next lifecycle step.</p>
 </section>

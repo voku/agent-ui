@@ -15,6 +15,7 @@ Targeted performance review lens for query shape, algorithmic complexity, memory
 | `perf-memory-streaming` | HIGH | Streaming, chunking, bounded memory |
 | `perf-caching-invalidation` | HIGH | TTLs, cache-key versioning, stampede protection |
 | `perf-network-batching` | HIGH | Remote-call batching and over-fetching |
+| `perf-empirical-scaling` | HIGH | Measured scaling and regressions against expected behaviour |
 
 ## Usage
 

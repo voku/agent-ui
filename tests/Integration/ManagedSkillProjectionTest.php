@@ -4,29 +4,46 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use voku\AgentLoop\Init\ManagedAssetDriftProjection;
 use voku\AgentLoop\Init\ManagedAssetKind;
 use voku\AgentLoop\Init\RepositorySetupService;
 
+/**
+ * Every managed asset set this repository commits must match the owner sources of
+ * the agent-loop version it requires, so a dependency bump cannot leave one host's
+ * skills or subagents behind.
+ */
 final class ManagedSkillProjectionTest extends TestCase
 {
-    public function testCheckedInClaudeSkillsMatchTheInstalledOwnerSources(): void
+    /** @return iterable<string, array{string, ManagedAssetKind}> */
+    public static function committedAssetSets(): iterable
+    {
+        foreach (['claude', 'codex'] as $host) {
+            foreach ([ManagedAssetKind::SKILLS, ManagedAssetKind::SUBAGENTS] as $kind) {
+                yield $host . ' ' . $kind->value => [$host, $kind];
+            }
+        }
+    }
+
+    #[DataProvider('committedAssetSets')]
+    public function testCheckedInManagedAssetsMatchTheInstalledOwnerSources(string $host, ManagedAssetKind $kind): void
     {
         $root = dirname(__DIR__, 2);
-        $skillProjections = array_values(array_filter(
+        $projections = array_values(array_filter(
             (new RepositorySetupService($root))->managedAssetDrift(),
-            static fn(ManagedAssetDriftProjection $projection): bool => $projection->target->host === 'claude'
-                && $projection->target->kind === ManagedAssetKind::SKILLS,
+            static fn(ManagedAssetDriftProjection $projection): bool => $projection->target->host === $host
+                && $projection->target->kind === $kind,
         ));
 
-        self::assertCount(1, $skillProjections, 'Expected exactly one Claude skill projection.');
+        self::assertCount(1, $projections, sprintf('Expected exactly one %s %s projection.', $host, $kind->value));
 
-        $projection = $skillProjections[0];
+        $projection = $projections[0];
         self::assertSame(ManagedAssetDriftProjection::MANIFEST_PRESENT, $projection->manifestState, $projection->failure ?? '');
 
         $desired = $projection->target->desiredEntries();
-        self::assertNotNull($desired, 'The owner could not resolve the desired Claude skill set.');
+        self::assertNotNull($desired, sprintf('The owner could not resolve the desired %s %s set.', $host, $kind->value));
         sort($desired, SORT_STRING);
 
         self::assertSame(
@@ -39,7 +56,7 @@ final class ManagedSkillProjectionTest extends TestCase
                 'unverifiable' => [],
             ],
             $projection->buckets(),
-            'Committed Claude skills differ from current owner sources. Use the agent-loop init sync-skills/install-assets commands, then review and commit their generated diff.',
+            sprintf('Committed %s %s differ from current owner sources. Use the agent-loop setup install-assets command, then review and commit its generated diff.', $host, $kind->value),
         );
     }
 }

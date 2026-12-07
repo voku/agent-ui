@@ -1,8 +1,8 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "skill": {
     "name": "code-review-security",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "Security-focused review lens for identifying injection risks, auth flaws, secret exposure, unsafe configuration, and missing validation during code review.",
     "author": "Agent Skills Team",
     "license": "MIT"
@@ -15,7 +15,8 @@
     {"id":"sec-auth-fail-closed","name":"Auth & Authorization","priority":"critical","rule_count":1},
     {"id":"sec-sink-appropriate-escaping","name":"Context Escaping","priority":"high","rule_count":1},
     {"id":"sec-input-revalidation","name":"Input Re-validation","priority":"high","rule_count":1},
-    {"id":"sec-secrets-configuration","name":"Secrets & Config","priority":"high","rule_count":1}
+    {"id":"sec-secrets-configuration","name":"Secrets & Config","priority":"high","rule_count":1},
+    {"id":"sec-adversarial-verification","name":"Adversarial Verification","priority":"high","rule_count":1}
   ],
   "references": [
     {"title":"OWASP Top 10","url":"https://owasp.org/www-project-top-ten/","type":"reference"},
@@ -23,8 +24,8 @@
   ],
   "meta": {
     "created": "2026-05-26",
-    "last_updated": "2026-09-14",
-    "rule_count": 5,
+    "last_updated": "2026-12-06",
+    "rule_count": 6,
     "structure_version": "2.0",
     "canonical_sources": ["SKILL.md", "rules/"],
     "compatibility": {"platforms":["GitHub Copilot","Codex","Claude Code","Cursor","Gemini CLI"]}

@@ -15,6 +15,7 @@ Targeted security review lens for vulnerabilities, input validation, data protec
 | `sec-sink-appropriate-escaping` | HIGH | Context-aware escaping at output sinks |
 | `sec-input-revalidation` | HIGH | Server-side re-validation and assignment boundaries |
 | `sec-secrets-configuration` | HIGH | Secret injection, password hashing, secure configuration |
+| `sec-adversarial-verification` | HIGH | Isolated executable counterexamples and result classification |
 
 ## Usage
 

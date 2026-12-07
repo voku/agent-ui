@@ -3,9 +3,29 @@ use voku\AgentLoop\Init\ManagedAssetChangePlan;
 use voku\AgentLoop\Init\RepositorySetupOperation;
 use voku\AgentLoop\Init\RepositorySetupProjection;
 use voku\AgentUi\View\Presentation;
+use voku\AgentUi\Integration\AgentLoop\ReviewPolicyGateway;
+use voku\AgentUi\Integration\AgentLoop\ReviewPolicySnapshot;
 use voku\AgentUi\View\TemplateRenderer;
-/** @var array{hosts: array<string, array{projection?: RepositorySetupProjection, legal?: list<RepositorySetupOperation>, install?: ManagedAssetChangePlan, remove?: ManagedAssetChangePlan, error?: string}>, csrf: string} $model */
+/** @var array{hosts: array<string, array{projection?: RepositorySetupProjection, legal?: list<RepositorySetupOperation>, install?: ManagedAssetChangePlan, remove?: ManagedAssetChangePlan, error?: string}>, reviewPolicy?: ?ReviewPolicySnapshot, csrf: string} $model */
 $hosts = $model['hosts'];
+$reviewPolicy = $model['reviewPolicy'] ?? null;
+$renderFacts = static function (array $facts): void {
+    /** @var list<array{label: string, value: string|list<string>}> $facts */
+    foreach ($facts as $fact) {
+        echo '<div><dt>', TemplateRenderer::escape($fact['label']), '</dt><dd>';
+        if (is_array($fact['value'])) {
+            echo $fact['value'] === [] ? '<span class="faint">[]</span>' : '';
+            foreach ($fact['value'] as $item) {
+                echo '<code class="decision-facts__chip">', TemplateRenderer::escape($item), '</code>';
+            }
+        } elseif (str_contains($fact['value'], "\n")) {
+            echo '<pre class="small">', TemplateRenderer::escape($fact['value']), '</pre>';
+        } else {
+            echo TemplateRenderer::escape($fact['value']);
+        }
+        echo '</dd></div>';
+    }
+};
 $csrf = $model['csrf'];
 $title = 'Setup · agent-ui';
 $nav = 'setup';
@@ -111,6 +131,71 @@ require __DIR__ . '/../layout/header.php';
     </section>
 <?php endforeach; ?>
 </div>
+
+<?php if ($reviewPolicy !== null): ?>
+<p class="eyebrow">Review policy</p>
+<section class="panel" id="review-policy" data-review-policy>
+    <h2>Review policy</h2>
+    <p class="muted">Read from <code>agent-loop</code>'s init wizard, read-only. The UI never writes <code>.agent-loop/init.json</code>: apply a proposed fragment yourself and commit it.</p>
+    <?php if ($reviewPolicy->error !== null): ?>
+        <p><span class="pill pill--attention">Unavailable</span></p>
+        <p class="small muted"><?= TemplateRenderer::escape($reviewPolicy->error) ?></p>
+    <?php else: ?>
+        <?php if ($reviewPolicy->note !== ''): ?><p class="note small"><?= TemplateRenderer::escape($reviewPolicy->note) ?></p><?php endif; ?>
+        <div class="grid">
+            <div data-review-policy-committed>
+                <h3>Committed (plans read this)</h3>
+                <dl class="decision-facts"><?php $renderFacts($reviewPolicy->committed); ?></dl>
+            </div>
+            <div data-review-policy-working-tree>
+                <h3>Working tree</h3>
+                <dl class="decision-facts"><?php $renderFacts($reviewPolicy->workingTree); ?></dl>
+            </div>
+        </div>
+
+        <form method="get" action="/setup#review-policy" data-review-policy-form>
+            <?php foreach ($reviewPolicy->questions as $question): ?>
+                <?php $field = ReviewPolicyGateway::field($question['id']); $answer = $reviewPolicy->answers[$question['id']] ?? ['action' => '', 'value' => '']; ?>
+                <fieldset>
+                    <legend><code><?= TemplateRenderer::escape($question['id']) ?></code> <span class="pill pill--neutral"><?= TemplateRenderer::escape($question['kind']) ?></span><?php if ($question['required']): ?> <span class="faint">required</span><?php endif; ?></legend>
+                    <p class="small"><?= TemplateRenderer::escape($question['prompt']) ?></p>
+                    <details><summary class="small">Owner facts</summary><dl class="decision-facts small"><?php $renderFacts($question['facts']); ?></dl></details>
+                    <label>Answer
+                        <select name="<?= TemplateRenderer::escape($field) ?>__action">
+                            <?php foreach (['' => 'no answer', 'keep' => 'keep', 'recommended' => 'recommended', 'skip' => 'skip', 'change' => 'change to'] as $action => $label): ?>
+                                <option value="<?= TemplateRenderer::escape($action) ?>"<?= $answer['action'] === $action ? ' selected' : '' ?>><?= TemplateRenderer::escape($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label>Value <input type="text" name="<?= TemplateRenderer::escape($field) ?>__value" value="<?= TemplateRenderer::escape($answer['value']) ?>" placeholder="comma-separated for reviewer lists"></label>
+                </fieldset>
+            <?php endforeach; ?>
+            <button class="btn" type="submit">Preview with the owner</button>
+        </form>
+
+        <?php if ($reviewPolicy->answerError !== null): ?>
+            <p class="note" data-review-policy-refused><span class="pill pill--attention">refused</span> <?= TemplateRenderer::escape($reviewPolicy->answerError) ?></p>
+        <?php endif; ?>
+        <?php foreach ($reviewPolicy->prerequisites as $prerequisite): ?>
+            <p class="note" data-review-policy-prerequisite><span class="pill pill--attention">prerequisite</span> <?= TemplateRenderer::escape($prerequisite) ?></p>
+        <?php endforeach; ?>
+        <?php if ($reviewPolicy->proposed !== []): ?>
+            <div data-review-policy-proposed>
+                <h3>Proposed</h3>
+                <dl class="decision-facts"><?php $renderFacts($reviewPolicy->proposed); ?></dl>
+            </div>
+        <?php endif; ?>
+        <?php foreach ($reviewPolicy->changes as $change): ?>
+            <div data-review-policy-change>
+                <p class="small"><strong>Answers:</strong> <?php foreach ($change['ids'] as $id): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($id) ?></code><?php endforeach; ?></p>
+                <?php if ($change['instruction'] !== ''): ?><p class="note"><?= TemplateRenderer::escape($change['instruction']) ?></p><?php endif; ?>
+                <pre><code><?= TemplateRenderer::escape($change['fragment']) ?></code></pre>
+                <?php if ($change['takes_effect'] !== ''): ?><p class="small muted"><?= TemplateRenderer::escape($change['takes_effect']) ?></p><?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <?php
 $canSyncGit = false;
