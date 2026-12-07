@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-07
+
 ### Added
 
 - The progress page shows the decision explanation an agent saved with agent-loop's `workflow explain <task-id> --from <file> --save` (agent-loop 0.21.17, `DecisionExplanationSurface`): its title, agent-loop's binding status (`current`, `stale` or `unbound`, with the owner's reason when it is not current) and agent-loop's own offline page, Mermaid diagrams included, at `/task/<id>/explanation.html`. The page is served under the same CSP sandbox as the review page (an opaque origin with no network, forms or navigation) and is a reading aid, not authority. When agent-loop cannot read the saved document, the page shows its error instead. Requires `voku/agent-loop ^0.21.17`.
