@@ -8,7 +8,9 @@ use voku\AgentUi\View\TemplateRenderer;
  * agent-loop's decision card, printed as Loop wrote it, ahead of the decision forms.
  *
  * Every sentence below comes from the owner. agent-ui adds headings and layout
- * only: it does not shorten, reorder or reinterpret the subject, and a choice's
+ * only. It follows Loop's decision-first order (question, goal, what is
+ * blocked, then the choices, then the rest as details) and does not shorten
+ * or reinterpret the subject, and a choice's
  * command is shown exactly, including its placeholders. The forms underneath
  * remain the only way this page records anything.
  *
@@ -23,6 +25,42 @@ use voku\AgentUi\View\TemplateRenderer;
         <p class="small note">agent-loop wrote this card in <code><?= TemplateRenderer::escape($decisionCard->language) ?></code>; <code><?= TemplateRenderer::escape($decisionCard->requestedLanguage) ?></code> was requested. The text is shown as the owner wrote it.</p>
     <?php endif; ?>
 
+    <?php if ($decisionCard->question !== null || $decisionCard->goal !== null || $decisionCard->blocked !== null): ?>
+        <dl class="decision-card__lead" lang="<?= TemplateRenderer::escape($decisionCard->language) ?>" data-decision-first>
+            <?php if ($decisionCard->question !== null): ?>
+                <div class="decision-card__question"><dt>Decision</dt><dd><?= TemplateRenderer::escape($decisionCard->question) ?></dd></div>
+            <?php endif; ?>
+            <?php if ($decisionCard->goal !== null): ?>
+                <div><dt>Goal</dt><dd><?= TemplateRenderer::escape($decisionCard->goal) ?></dd></div>
+            <?php endif; ?>
+            <?php if ($decisionCard->blocked !== null): ?>
+                <div><dt>Blocked</dt><dd><?= TemplateRenderer::escape($decisionCard->blocked) ?></dd></div>
+            <?php endif; ?>
+        </dl>
+    <?php endif; ?>
+
+    <p class="decision-card__authorizes"><strong><?= TemplateRenderer::escape($decisionCard->authorizes) ?></strong></p>
+
+    <?php if ($decisionCard->choices !== []): ?>
+        <h4>Choices</h4>
+        <ul class="decision-card__choices">
+            <?php foreach ($decisionCard->choices as $index => $choice): ?>
+                <li>
+                    <strong><?= TemplateRenderer::escape($choice['label']) ?></strong>
+                    <span class="small"><?= TemplateRenderer::escape($choice['effect']) ?></span>
+                    <?php if ($choice['command'] !== null): ?>
+                        <?php $choiceDomId = $decisionCardDomId . '-choice-' . $index; ?>
+                        <div class="codeblock">
+                            <pre id="<?= TemplateRenderer::escape($choiceDomId) ?>"><?= TemplateRenderer::escape($choice['command']) ?></pre>
+                            <button type="button" class="copy" hidden data-copy-target="<?= TemplateRenderer::escape($choiceDomId) ?>">Copy</button>
+                        </div>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
+    <h4 class="decision-card__details-heading">Details</h4>
     <?php if ($decisionCard->subject !== [] || $decisionCard->surfaces !== []): ?>
         <dl class="decision-facts">
             <?php foreach ($decisionCard->subject as $fact): ?>
@@ -96,26 +134,7 @@ use voku\AgentUi\View\TemplateRenderer;
         </section>
     </div>
 
-    <p class="decision-card__authorizes"><strong><?= TemplateRenderer::escape($decisionCard->authorizes) ?></strong></p>
 
-    <?php if ($decisionCard->choices !== []): ?>
-        <h4>Choices</h4>
-        <ul class="decision-card__choices">
-            <?php foreach ($decisionCard->choices as $index => $choice): ?>
-                <li>
-                    <strong><?= TemplateRenderer::escape($choice['label']) ?></strong>
-                    <span class="small"><?= TemplateRenderer::escape($choice['effect']) ?></span>
-                    <?php if ($choice['command'] !== null): ?>
-                        <?php $choiceDomId = $decisionCardDomId . '-choice-' . $index; ?>
-                        <div class="codeblock">
-                            <pre id="<?= TemplateRenderer::escape($choiceDomId) ?>"><?= TemplateRenderer::escape($choice['command']) ?></pre>
-                            <button type="button" class="copy" hidden data-copy-target="<?= TemplateRenderer::escape($choiceDomId) ?>">Copy</button>
-                        </div>
-                    <?php endif; ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-    <?php endif; ?>
 
     <?php if ($decisionCard->unknown !== []): ?>
         <h4>Not known to agent-loop</h4>

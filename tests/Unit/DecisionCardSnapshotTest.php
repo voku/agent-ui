@@ -197,6 +197,50 @@ final class DecisionCardSnapshotTest extends TestCase
         }
     }
 
+    public function testTheDecisionFirstFactsAreReadAndShownBeforeChoicesAndDetails(): void
+    {
+        $card = DecisionCardSnapshot::fromOwnerArray(self::card());
+        self::assertNotNull($card);
+        self::assertSame('Approve Contract revision 2 of APP-1?', $card->question);
+        self::assertSame('Show the <owner> goal first.', $card->goal);
+        self::assertSame('Implementation of APP-1 waits on this decision.', $card->blocked);
+
+        $html = self::renderCard($card);
+        $question = strpos($html, 'Approve Contract revision 2 of APP-1?');
+        $goal = strpos($html, 'Show the &lt;owner&gt; goal first.');
+        $blocked = strpos($html, 'Implementation of APP-1 waits on this decision.');
+        $choices = strpos($html, '<h4>Choices</h4>');
+        $details = strpos($html, 'Details</h4>');
+        $facts = strpos($html, '<dt>task_id</dt>');
+        self::assertNotFalse($question);
+        self::assertNotFalse($goal);
+        self::assertNotFalse($blocked);
+        self::assertNotFalse($choices);
+        self::assertNotFalse($details);
+        self::assertNotFalse($facts);
+        self::assertTrue($question < $goal && $goal < $blocked && $blocked < $choices && $choices < $details && $details < $facts);
+    }
+
+    public function testACardWithoutDecisionFirstFactsHasNoLeadBlock(): void
+    {
+        $raw = self::card();
+        unset($raw['question'], $raw['goal'], $raw['blocked']);
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+        self::assertNotNull($card);
+        self::assertNull($card->question);
+        self::assertNull($card->goal);
+        self::assertNull($card->blocked);
+        self::assertStringNotContainsString('data-decision-first', self::renderCard($card));
+
+        $raw = self::card();
+        $raw['goal'] = null;
+        $withoutGoal = DecisionCardSnapshot::fromOwnerArray($raw);
+        self::assertNotNull($withoutGoal);
+        $html = self::renderCard($withoutGoal);
+        self::assertStringContainsString('data-decision-first', $html);
+        self::assertStringNotContainsString('<dt>Goal</dt>', $html);
+    }
+
     public function testLanguagesAreKeptSoAMismatchCanBeShown(): void
     {
         $raw = self::card();
@@ -259,6 +303,14 @@ final class DecisionCardSnapshotTest extends TestCase
         $c = self::card();
         $c['subject']['surfaces'] = null;
         yield 'null surfaces' => [$c];
+
+        $c = self::card();
+        $c['question'] = ['Approve?'];
+        yield 'non-string question' => [$c];
+
+        $c = self::card();
+        $c['blocked'] = 1;
+        yield 'non-string blocked' => [$c];
     }
 
     /** @param array<string, mixed> $card */
@@ -271,6 +323,7 @@ final class DecisionCardSnapshotTest extends TestCase
     /**
      * @return array{
      *     schema_version: string, type: string, language: string, requested_language: string, title: string,
+     *     question: string, goal: ?string, blocked: string,
      *     subject: array<string, mixed>, why_now: array<string, mixed>, may_change: list<string>, out_of_scope: list<string>,
      *     proof: array{validation: array<string, mixed>, review: array<string, mixed>},
      *     authorizes: string, choices: list<array<string, mixed>>, unknown: list<string>
@@ -284,6 +337,9 @@ final class DecisionCardSnapshotTest extends TestCase
             'language' => 'en',
             'requested_language' => 'en',
             'title' => 'Decision required: Contract approval',
+            'question' => 'Approve Contract revision 2 of APP-1?',
+            'goal' => 'Show the <owner> goal first.',
+            'blocked' => 'Implementation of APP-1 waits on this decision.',
             'subject' => ['task_id' => 'APP-1', 'contract_revision' => 2],
             'why_now' => ['kind' => 'first_revision', 'summary' => 'Revision 1 is the first revision.', 'changes' => []],
             'may_change' => ['src'],

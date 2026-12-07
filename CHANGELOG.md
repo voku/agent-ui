@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- The decision card leads with agent-loop's decision-first facts (agent-loop#1185): the decision as one question, the Contract goal and what is blocked, then what approval authorizes and the choices, and the rest of the owner's card under Details, in the order of Loop's own text output. The text stays verbatim. An owner that sends none of the three shows no lead block, and a value of another type yields no card.
+
 ## [0.22.0] - 2026-12-07
 
 ### Added
