@@ -14,6 +14,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- Refreshed the checked-in Claude and Codex skills and the AGENTS.md router with `agent-loop setup install-assets`: the agent-learning 0.25 skills (`agent-hard-constraint-author`, `agent-learning-consumer`, `agent-learning-note`, `agent-skill-promotion`), agent-loop 0.21.16's `agent-loop-workflow` (the question first for every goal length when relaying an owner's printed decision, agent-loop#1577, for the finding on #247) and the router's rule for answering a host or hook that asks for a commit or push during a governed task, from `pipeline status`'s `commit_authority` (agent-loop#1481). Requires `voku/agent-loop ^0.21.16` and `voku/agent-learning ^0.25.0`; agent-loop 0.21.16 needs `voku/agent-map ^0.26.5`.
 - Revising a Contract from the UI uses agent-loop's `TaskContractStore::reviseKeeping()` (agent-loop#1546). Fields the form does not edit (tags, behaviour anchors, pre-review validation, surfaces, operating prompts, base commit and still-matching observations) are kept by the owner under its lock instead of being dropped.
 - The managed-asset drift test covers Claude and Codex skills and subagents, not only Claude skills.
 - Refreshed the checked-in Claude and Codex skills from agent-loop 0.21.13 with `agent-loop setup install-assets`: adds `simulated-user-testing` and the `perf-empirical-scaling` and `sec-adversarial-verification` review rules.
