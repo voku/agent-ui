@@ -216,6 +216,20 @@ require __DIR__ . '/../layout/header.php';
                     <a class="btn" href="/task/<?= TemplateRenderer::escape($card->id) ?>/contract">Revise before approving</a>
                 </div>
             </form>
+        <?php elseif ($decisions->allows(WorkflowHumanDecisionProjection::REJECT_CONTRACT) && $contract !== null): ?>
+            <?php /* agent-loop projects a reject-only decision while the task itself is blocked: neither approval nor a change request is legal, only the rejection that gives the task up. */ ?>
+            <form class="form" method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/reject">
+                <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
+                <input type="hidden" name="kind" value="rejection">
+                <h3>Reject Contract revision <?= (int) $contract->revision ?></h3>
+                <p class="note" style="margin:0 0 10px">agent-loop offers neither approval nor a change request for this revision now, because the task itself is blocked; only rejecting it is legal, which gives the task up. The rejection records who decided and why, and the revision never authorizes work.</p>
+                <label class="field field--wide"><span>Reason</span><textarea required maxlength="4000" rows="3" name="reason"></textarea></label>
+                <div class="form__row">
+                    <label class="field"><span>Decided by</span><input required maxlength="200" name="actor" autocomplete="name"></label>
+                    <button class="btn btn--danger" type="submit">Reject revision <?= (int) $contract->revision ?></button>
+                </div>
+            </form>
         <?php endif; ?>
 
         <?php if ($decisions->allows(WorkflowHumanDecisionProjection::ACKNOWLEDGE_REVIEW) && $decisions->reviewReportSha256 !== null): ?>

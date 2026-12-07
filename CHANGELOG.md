@@ -23,6 +23,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 - Allows `voku/agent-kanban ^0.5.0`, which agent-loop needs once it observes issue status through kanban (voku/agent-loop#1479). Kanban 0.5.0 only adds API, so `^0.4.9` stays allowed.
 - Refreshed the checked-in Claude skills and subagents from agent-loop 0.21.9 (`agent-loop-code-review`, `agent-loop-workflow`, `agent-loop-blindspot-reviewer`, `agent-loop-code-reviewer`) with `agent-loop init install-assets --agent=claude`.
 
+### Fixed
+
+- A Contract decision that agent-loop projects as reject-only is now reachable (#242). While the board no longer wants a task, agent-loop allows only the plain rejection that gives it up, without approval or a change request. Before, the progress panel and the task page showed a Contract decision only when approval was allowed, so the reject form never appeared. Now both render a reject form posting to the existing CSRF-protected reject action, with kind `rejection` only and no approve button. With approval allowed, the controls are unchanged.
+
 ## [0.21.3] - 2026-12-02
 
 ### Fixed

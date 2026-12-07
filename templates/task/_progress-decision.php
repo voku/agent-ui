@@ -77,21 +77,26 @@ $reviewUrl = '/task/' . rawurlencode($card->id) . '/review.html';
         <p class="note">agent-loop does not currently project a resolvable decision for this Attention, for example because the Contract revision changed since the stage paused. Nothing can be recorded here; follow the canonical next action instead.</p>
         <?php endif; ?>
     </section>
-<?php elseif ($decisions->allows(WorkflowHumanDecisionProjection::APPROVE_CONTRACT) && $contract !== null): ?>
+<?php elseif (($decisions->allows(WorkflowHumanDecisionProjection::APPROVE_CONTRACT) || $decisions->allows(WorkflowHumanDecisionProjection::REJECT_CONTRACT)) && $contract !== null): ?>
+    <?php $approveAllowed = $decisions->allows(WorkflowHumanDecisionProjection::APPROVE_CONTRACT); ?>
     <h2 class="eyebrow">Human decision required</h2>
     <section class="panel panel--attention">
         <div class="action__head">
             <div>
-                <span class="pill pill--attention">Contract approval</span>
-                <strong style="margin-left:8px">Approve revision <?= (int) $contract->revision ?></strong>
+                <span class="pill pill--attention"><?= $approveAllowed ? 'Contract approval' : 'Contract decision' ?></span>
+                <strong style="margin-left:8px"><?= $approveAllowed ? 'Approve' : 'Reject' ?> revision <?= (int) $contract->revision ?></strong>
             </div>
             <span class="small faint">planned by <?= TemplateRenderer::escape($contract->plannedBy) ?></span>
         </div>
 
         <div class="workflow-brief__next" style="margin-top:12px">
             <strong>What this decision means</strong>
+            <?php if (!$approveAllowed): ?>
+            <p class="small" style="margin:5px 0 0">agent-loop offers neither approval nor a change request for this revision now, because the task itself is blocked; only rejecting it is legal, which gives the task up. The rejection records who decided and why, and the revision never authorizes work.</p>
+            <?php else: ?>
             <p class="small" style="margin:5px 0 0">Approving gives the coding agent authority to work only within this exact Contract revision and its listed scope. Validation, evidence, review and closeout remain separate gates. Nothing here claims that the work or tests are done.</p>
             <p class="small" style="margin:5px 0 0">To change the goal, allowed paths or acceptance criteria, revise the Contract instead of approving it. The agent must then follow the next owner-projected action.</p>
+            <?php endif; ?>
         </div>
 
         <p style="margin:14px 0 8px"><strong>Goal:</strong> <?= TemplateRenderer::escape($contract->goal) ?></p>
@@ -124,6 +129,7 @@ $reviewUrl = '/task/' . rawurlencode($card->id) . '/review.html';
             </div>
         <?php endif; ?>
 
+        <?php if ($approveAllowed): ?>
         <form class="form" method="post" data-workflow-approval-form data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/approve" style="margin-top:16px">
             <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
             <input type="hidden" name="return_to" value="progress">
@@ -137,21 +143,26 @@ $reviewUrl = '/task/' . rawurlencode($card->id) . '/review.html';
             </div>
             <p class="small note" data-workflow-approval-status aria-live="polite" hidden></p>
         </form>
+        <?php endif; ?>
         <?php if ($decisions->allows(WorkflowHumanDecisionProjection::REJECT_CONTRACT)): ?>
-        <details class="decision-reject">
-            <summary>Request changes or reject this revision instead</summary>
+        <details class="decision-reject"<?= $approveAllowed ? '' : ' open' ?>>
+            <summary><?= $approveAllowed ? 'Request changes or reject this revision instead' : 'Reject this revision' ?></summary>
             <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/reject" style="margin-top:10px">
                 <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
                 <input type="hidden" name="return_to" value="progress">
                 <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
                 <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
+                <?php if ($approveAllowed): ?>
                 <p class="note" style="margin:0 0 10px">Either way, agent-loop records who decided on revision <?= (int) $contract->revision ?> and why, and the revision never authorizes work. After a change request the agent is routed to propose a new revision that addresses your reason; after a rejection the task stays blocked until a human decides to re-plan it.</p>
                 <fieldset class="decision-kind">
                     <legend class="small">Decision</legend>
                     <label><input type="radio" name="kind" value="change_request" checked> Request changes <span class="small faint">· the task is right, this revision is not yet</span></label>
                     <label><input type="radio" name="kind" value="rejection"> Reject <span class="small faint">· a refusal of this revision</span></label>
                 </fieldset>
-                <label class="field field--wide"><span>Reason · tells the agent what to change</span><textarea required maxlength="4000" rows="3" name="reason"></textarea></label>
+                <?php else: ?>
+                <input type="hidden" name="kind" value="rejection">
+                <?php endif; ?>
+                <label class="field field--wide"><span><?= $approveAllowed ? 'Reason · tells the agent what to change' : 'Reason' ?></span><textarea required maxlength="4000" rows="3" name="reason"></textarea></label>
                 <div class="form__row">
                     <label class="field"><span>Decided by</span><input required maxlength="200" name="actor" autocomplete="name" data-remember-actor></label>
                     <button class="btn btn--danger" type="submit">Record decision on revision <?= (int) $contract->revision ?></button>
