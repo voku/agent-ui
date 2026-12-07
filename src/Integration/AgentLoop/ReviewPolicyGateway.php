@@ -91,6 +91,26 @@ final readonly class ReviewPolicyGateway
     }
 
     /**
+     * The answer actions to offer for one question: the owner's `allowed_actions`, in its
+     * order, limited to the actions this form can submit. An owner without the field
+     * (before voku/agent-loop 0.21.14) gets every action, and the owner still refuses
+     * an answer it does not accept.
+     *
+     * @return list<string>
+     */
+    public static function offeredActions(mixed $allowed): array
+    {
+        if (!is_array($allowed)) {
+            return self::ACTIONS;
+        }
+
+        return array_values(array_unique(array_filter(
+            $allowed,
+            static fn(mixed $action): bool => is_string($action) && in_array($action, self::ACTIONS, true),
+        )));
+    }
+
+    /**
      * The form value as the type the owner's question declares; anything else is passed
      * as text so the owner, not the UI, decides it is wrong.
      *
@@ -110,7 +130,7 @@ final readonly class ReviewPolicyGateway
     }
 
     /**
-     * @return list<array{id: string, kind: string, prompt: string, required: bool, facts: list<array{label: string, value: string|list<string>}>}>
+     * @return list<array{id: string, kind: string, prompt: string, required: bool, facts: list<array{label: string, value: string|list<string>}>, actions: list<string>}>
      */
     private static function reviewQuestions(mixed $questions): array
     {
@@ -124,7 +144,8 @@ final readonly class ReviewPolicyGateway
                 'kind' => is_string($question['kind'] ?? null) ? $question['kind'] : '',
                 'prompt' => is_string($question['prompt'] ?? null) ? $question['prompt'] : '',
                 'required' => ($question['required'] ?? false) === true,
-                'facts' => ReviewPolicySnapshot::facts(array_diff_key($question, array_flip(['order', 'id', 'kind', 'prompt', 'required', 'applies_to']))),
+                'facts' => ReviewPolicySnapshot::facts(array_diff_key($question, array_flip(['order', 'id', 'kind', 'prompt', 'required', 'applies_to', 'allowed_actions']))),
+                'actions' => self::offeredActions($question['allowed_actions'] ?? null),
             ];
         }
 

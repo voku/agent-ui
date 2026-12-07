@@ -18,6 +18,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 - The managed-asset drift test covers Claude and Codex skills and subagents, not only Claude skills.
 - Refreshed the checked-in Claude and Codex skills from agent-loop 0.21.13 with `agent-loop setup install-assets`: adds `simulated-user-testing` and the `perf-empirical-scaling` and `sec-adversarial-verification` review rules.
 - Requires `voku/agent-loop ^0.21.13` (for `reviseKeeping()`). `voku/agent-map ^0.26.0` stays allowed, which agent-loop needs since 0.21.9.
+- The Review policy panel offers, per review question, only the answer actions agent-loop allows for it (`allowed_actions`, agent-loop#1531), in the owner's order: a required question has no `skip`, and one without a current value has no `keep`. The owner still decides every refusal, and the field is no longer repeated under Owner facts. Without the field (an older agent-loop) every action is offered as before. Requires `voku/agent-loop ^0.21.14`.
+- Refreshed the checked-in Claude and Codex `agent-loop-workflow` skill and the AGENTS.md router from agent-loop 0.21.14 with `agent-loop setup install-assets`: decisions are presented decision first (agent-loop#1185).
 - Allows `voku/agent-kanban ^0.5.0`, which agent-loop needs once it observes issue status through kanban (voku/agent-loop#1479). Kanban 0.5.0 only adds API, so `^0.4.9` stays allowed.
 - Refreshed the checked-in Claude skills and subagents from agent-loop 0.21.9 (`agent-loop-code-review`, `agent-loop-workflow`, `agent-loop-blindspot-reviewer`, `agent-loop-code-reviewer`) with `agent-loop init install-assets --agent=claude`.
 
