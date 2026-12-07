@@ -8,10 +8,11 @@ use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
-/** @var array{card: CardSnapshot, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, contract: ?TaskContract, csrf_token: string, pending_attention?: ?AttentionRequest, attention_decision?: ?WorkflowAttentionProjection, attention_history?: list<AttentionResolution>, head_commit?: ?string} $model */
+/** @var array{card: CardSnapshot, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, decision_explanation?: ?\voku\AgentUi\Integration\AgentLoop\DecisionExplanationSnapshot, contract: ?TaskContract, csrf_token: string, pending_attention?: ?AttentionRequest, attention_decision?: ?WorkflowAttentionProjection, attention_history?: list<AttentionResolution>, head_commit?: ?string} $model */
 $card = $model['card'];
 $decisions = $model['human_decisions'];
 $decisionCard = $model['decision_card'] ?? null;
+$explanation = $model['decision_explanation'] ?? null;
 $contract = $model['contract'];
 $csrf = $model['csrf_token'];
 $pendingAttention = $model['pending_attention'] ?? null;
@@ -19,11 +20,34 @@ $attentionDecision = $model['attention_decision'] ?? null;
 $attentionHistory = $model['attention_history'] ?? [];
 $headCommit = $model['head_commit'] ?? null;
 $reviewUrl = '/task/' . rawurlencode($card->id) . '/review.html';
+$explanationUrl = '/task/' . rawurlencode($card->id) . '/explanation.html';
 ?>
 <?php if ($decisionCard !== null): ?>
     <h2 class="eyebrow">Decision agent-loop is waiting for</h2>
     <section class="panel panel--attention">
         <?php $decisionCardDomId = 'progress-decision-card'; require __DIR__ . '/_decision-card.php'; ?>
+    </section>
+<?php endif; ?>
+<?php if ($explanation !== null): ?>
+    <h2 class="eyebrow">Agent's explanation of this decision</h2>
+    <section class="panel" data-decision-explanation="<?= TemplateRenderer::escape($explanation->status) ?>">
+        <?php if ($explanation->error !== null): ?>
+            <p class="small note"><span class="pill pill--attention">unreadable</span> agent-loop could not read the saved explanation: <?= TemplateRenderer::escape($explanation->error) ?></p>
+        <?php else: ?>
+            <div class="action__head">
+                <strong><?= TemplateRenderer::escape($explanation->title ?? '') ?></strong>
+                <span class="pill pill--<?= TemplateRenderer::escape($explanation->status === 'current' ? 'ok' : 'attention') ?>"><?= TemplateRenderer::escape($explanation->status) ?></span>
+            </div>
+            <?php if ($explanation->status !== 'current' && $explanation->reason !== null): ?>
+                <p class="small note"><?= TemplateRenderer::escape($explanation->reason) ?></p>
+            <?php endif; ?>
+            <details class="review-frame"<?= $explanation->status === 'current' ? ' open' : '' ?>>
+                <summary>agent-loop explanation page</summary>
+                <p class="small" style="margin:6px 0 0"><a href="<?= TemplateRenderer::escape($explanationUrl) ?>" target="_blank" rel="noopener">Open the explanation in a new tab ↗</a></p>
+                <iframe title="agent-loop decision explanation" src="<?= TemplateRenderer::escape($explanationUrl) ?>" sandbox="allow-scripts" loading="lazy"></iframe>
+                <p class="small faint">Written by an agent and rendered by agent-loop in an isolated sandbox, diagrams included. It is a reading aid, not authority; only the decision forms record a decision.</p>
+            </details>
+        <?php endif; ?>
     </section>
 <?php endif; ?>
 <?php if ($pendingAttention !== null): ?>

@@ -195,6 +195,21 @@ final readonly class HumanDecisionGateway
         }
     }
 
+    /** The explanation agent-loop saved for the task, or null when none is saved. */
+    public function explanation(string $taskId): ?DecisionExplanationSnapshot
+    {
+        return DecisionExplanationSnapshot::forTask($this->projectRoot, $taskId);
+    }
+
+    /**
+     * The owner-rendered explanation page, or null when none is saved or
+     * agent-loop cannot render it. The HTML is a reading aid, never authority.
+     */
+    public function explanationHtml(string $taskId): ?string
+    {
+        return DecisionExplanationSnapshot::html($this->projectRoot, $taskId);
+    }
+
     public function acknowledgeReview(string $taskId, string $reportSha256, string $actor): void
     {
         $this->service->acknowledgeReview($taskId, $reportSha256, $actor);
