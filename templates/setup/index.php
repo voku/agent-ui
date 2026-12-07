@@ -162,8 +162,8 @@ require __DIR__ . '/../layout/header.php';
                     <details><summary class="small">Owner facts</summary><dl class="decision-facts small"><?php $renderFacts($question['facts']); ?></dl></details>
                     <label>Answer
                         <select name="<?= TemplateRenderer::escape($field) ?>__action">
-                            <?php foreach (['' => 'no answer', 'keep' => 'keep', 'recommended' => 'recommended', 'skip' => 'skip', 'change' => 'change to'] as $action => $label): ?>
-                                <option value="<?= TemplateRenderer::escape($action) ?>"<?= $answer['action'] === $action ? ' selected' : '' ?>><?= TemplateRenderer::escape($label) ?></option>
+                            <?php foreach (['', ...$question['actions']] as $action): ?>
+                                <option value="<?= TemplateRenderer::escape($action) ?>"<?= $answer['action'] === $action ? ' selected' : '' ?>><?= TemplateRenderer::escape(match ($action) { '' => 'no answer', 'change' => 'change to', default => $action }) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>

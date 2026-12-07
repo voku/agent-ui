@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Integration\AgentLoop\ReviewPolicyGateway;
 
 /**
  * The setup page's review policy panel (agent-ui#243) shows agent-loop's own projection
@@ -111,6 +112,33 @@ final class ReviewPolicyPageTest extends TestCase
 
         self::assertStringNotContainsString('data-review-policy-refused', $html);
         self::assertStringNotContainsString('data-review-policy-change', $html);
+    }
+
+    public function testEachQuestionOffersOnlyTheActionsTheOwnerAllows(): void
+    {
+        $html = $this->setupPage([]);
+
+        // Required questions with a current value: no skip. The unset optional one: no keep.
+        self::assertSame(['', 'keep', 'recommended', 'change'], $this->offeredOptions($html, 'review_attention_every_changes_required'));
+        self::assertSame(['', 'keep', 'recommended', 'change'], $this->offeredOptions($html, 'review_reviewers'));
+        self::assertSame(['', 'recommended', 'change', 'skip'], $this->offeredOptions($html, 'review_required_reviewers'));
+        self::assertStringNotContainsString('<dt>allowed_actions</dt>', $html, 'the actions are offered, not repeated as an owner fact');
+    }
+
+    public function testOfferedActionsFollowTheOwnerAndFallBackToEveryActionWithoutIt(): void
+    {
+        self::assertSame(['keep', 'recommended', 'skip', 'change'], ReviewPolicyGateway::offeredActions(null), 'an older owner without allowed_actions');
+        self::assertSame(['change', 'skip'], ReviewPolicyGateway::offeredActions(['change', 'approve', 7, 'skip', 'change']), 'owner order, unknown ids dropped');
+        self::assertSame([], ReviewPolicyGateway::offeredActions([]));
+    }
+
+    /** @return list<string> the option values of one question's action select */
+    private function offeredOptions(string $html, string $field): array
+    {
+        self::assertSame(1, preg_match('#<select name="' . $field . '__action">(.*?)</select>#s', $html, $select));
+        preg_match_all('#<option value="([^"]*)"#', $select[1], $values);
+
+        return $values[1];
     }
 
     /** @param array<string, string> $query */
