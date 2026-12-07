@@ -1,0 +1,256 @@
+<?php
+
+declare(strict_types=1);
+
+namespace voku\AgentUi\Tests\Integration;
+
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use voku\AgentKanban\Repository\BoardConfigurationWriter;
+use voku\AgentKanban\Repository\BoardContextResolver;
+use voku\AgentUi\Application\Application;
+use voku\AgentUi\Feature\Coordination\CoordinationAction;
+use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\Router;
+use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
+use voku\AgentUi\Integration\AgentLoop\WorkflowCoordinationGateway;
+use voku\AgentUi\Security\CsrfTokenManager;
+use voku\AgentUi\View\TemplateRenderer;
+
+/** GET /coordination renders agent-loop's `workflow status --all` view read-only, with all owner text escaped. */
+final class CoordinationPageTest extends TestCase
+{
+    private string $root;
+    private Application $app;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/agent-ui-coordination-page-' . bin2hex(random_bytes(6));
+        if (!mkdir($this->root . '/.agent-loop/todo/cards', 0o775, true)) {
+            throw new RuntimeException('Unable to create board fixture root.');
+        }
+        file_put_contents($this->root . '/.agent-loop/todo/board.md', "# Board Metadata\n\n- **Project prefix:** APP\n");
+        $this->app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+        $response = $this->app->handle(new Request('POST', '/board/new', body: [
+            '_csrf' => (new CsrfTokenManager())->token(),
+            'card_id' => 'APP-1',
+            'title' => 'Card APP-1',
+            'lane' => 'BACKLOG',
+            'status' => 'todo',
+        ]));
+        self::assertSame(303, $response->status);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeDirectory($this->root);
+    }
+
+    public function testThePageRendersEveryOwnerGroupAndTheTask(): void
+    {
+        $response = $this->app->handle(new Request('GET', '/coordination'));
+
+        self::assertSame(200, $response->status);
+        foreach (['Human decision required', 'Runnable or repairable', 'Blocked', 'Completed', 'Unknown'] as $label) {
+            self::assertStringContainsString($label, $response->body);
+        }
+        self::assertStringContainsString('href="/task/APP-1"', $response->body);
+        self::assertStringContainsString('Host runtime: <strong>unknown</strong>', $response->body);
+        self::assertStringContainsString('grants no authority', $response->body);
+        self::assertStringNotContainsString('<form', $this->main($response->body), 'the view offers no action');
+    }
+
+    public function testOwnerTextIsEscaped(): void
+    {
+        $view = WorkflowCoordinationGateway::fromOwnerArray([
+            'schema_version' => '1.0',
+            'note' => '<script>note</script>',
+            'host_runtime' => 'unknown',
+            'counts' => ['human_decision' => 1],
+            'groups' => ['human_decision' => [[
+                'task_id' => 'APP-<b>2',
+                'next_action_kind' => 'decision_required',
+                'next_action' => 'agent-loop workflow approve "<x>"',
+                'human_decision' => ['card' => ['title' => '<img src=x>']],
+            ]]],
+            'unreadable_sources' => [['source' => 'board', 'error' => '<i>bad</i>']],
+        ]);
+
+        $html = (new TemplateRenderer(dirname(__DIR__, 2) . '/templates'))->render('coordination/index', ['view' => $view, 'taskPages' => ['APP-<b>2' => false]]);
+
+        self::assertStringNotContainsString('<script>note', $html);
+        self::assertStringContainsString('&lt;script&gt;note&lt;/script&gt;', $html);
+        self::assertStringNotContainsString('<img src=x>', $html);
+        self::assertStringNotContainsString('<i>bad</i>', $html);
+        self::assertStringContainsString('&lt;i&gt;bad&lt;/i&gt;', $html);
+        self::assertStringContainsString('agent-loop workflow approve &quot;&lt;x&gt;&quot;', $html);
+        self::assertStringContainsString('&lt;img src=x&gt;', $html);
+        self::assertStringContainsString('<strong>APP-&lt;b&gt;2</strong> (no task page in agent-ui)', $html);
+        self::assertStringNotContainsString('href="/task/', $html, 'an id the task route cannot open gets no link');
+    }
+
+    public function testEveryOwnerFactRendersInTheOwnersGroupOrder(): void
+    {
+        $view = WorkflowCoordinationGateway::fromOwnerArray([
+            'schema_version' => '1.0',
+            'observed_at' => '2026-12-07T12:00:00+00:00',
+            'host_runtime' => 'unknown',
+            'note' => 'Owner note.',
+            'counts' => ['blocked' => 1, 'future_group' => 1, 'human_decision' => 0, 'counted_only' => 2],
+            'groups' => [
+                'blocked' => [[
+                    'task_id' => 'APP-7',
+                    'state' => 'blocked',
+                    'contract_revision' => 4,
+                    'board' => ['card_id' => 'APP-7', 'lane' => 'DOING'],
+                    'claim' => ['actor' => 'alice', 'expires_at' => '2026-12-08T00:00:00+00:00', 'expired' => true],
+                    'sessions' => [['session_id' => 's-1', 'status' => 'open', 'claimed_by' => 'bob']],
+                    'next_action_kind' => 'command',
+                    'next_action' => 'agent-loop enter APP-7',
+                    'blockers' => [['code' => 'x', 'owner' => 'agent-kanban', 'message' => 'Card is blocked.']],
+                    'error' => 'Owner error text.',
+                ]],
+                'future_group' => [['task_id' => 'APP-8']],
+                'human_decision' => [],
+            ],
+            'unreadable_sources' => [['source' => 'board:main', 'error' => 'broken card']],
+        ]);
+
+        $html = (new TemplateRenderer(dirname(__DIR__, 2) . '/templates'))->render('coordination/index', [
+            'view' => $view,
+            'taskPages' => ['APP-7' => '/task/APP-7', 'APP-8' => false],
+        ]);
+
+        foreach ([
+            'Owner note.',
+            'observed 2026-12-07T12:00:00+00:00',
+            '· blocked',
+            '· revision 4',
+            '· DOING',
+            'Next (command): <code>agent-loop enter APP-7</code>',
+            'Claim: alice (expired), expires 2026-12-08T00:00:00+00:00',
+            'Session s-1: open (bob)',
+            'Blocked by agent-kanban: Card is blocked.',
+            'Error: Owner error text.',
+            'Unreadable sources',
+            'board:main: broken card',
+            '<a href="/task/APP-7"><strong>APP-7</strong></a>',
+            '<strong>APP-8</strong> (no task page in agent-ui)',
+        ] as $fact) {
+            self::assertStringContainsString($fact, $html);
+        }
+        $order = [];
+        foreach (['Blocked <span', 'future group <span', 'Human decision required <span', 'counted only <span'] as $heading) {
+            $position = strpos($html, $heading);
+            self::assertIsInt($position, $heading . ' is rendered');
+            $order[] = $position;
+        }
+        $sorted = $order;
+        sort($sorted);
+        self::assertSame($sorted, $order, 'groups render in the owner order, counted-only groups last');
+        self::assertStringContainsString('counted only <span class="board-switcher__count">2</span>', $html);
+        self::assertStringContainsString('Human decision required <span class="board-switcher__count">0</span>', $html);
+    }
+
+    public function testTheTaskPathAcceptsOnlyIdsTheTaskRouteOpensUnchanged(): void
+    {
+        $router = new Router();
+        foreach (['APP-1', 'UI-21'] as $taskId) {
+            $path = Router::taskPath($taskId);
+            self::assertNotNull($path);
+            self::assertSame(['route' => 'task', 'task_id' => $taskId], $router->match(new Request('GET', $path)));
+        }
+        foreach (['UI-COORD', '123', 'app-1', 'APP-1.2', 'GH-1487-WS'] as $taskId) {
+            self::assertNull(Router::taskPath($taskId), $taskId);
+        }
+    }
+
+    public function testATaskIsLinkedExactlyWhenItsTaskPageOpens(): void
+    {
+        $root = sys_get_temp_dir() . '/agent-ui-coordination-links-' . bin2hex(random_bytes(6));
+        try {
+            if (!mkdir($root . '/.agent-loop/todo', 0o775, true)) {
+                throw new RuntimeException('Unable to create board fixture root.');
+            }
+            (new BoardConfigurationWriter())->bootstrapConventional($root . '/.agent-loop', 'APP');
+            $app = new Application($root, dirname(__DIR__, 2) . '/templates');
+            foreach (['APP-1', 'APP-2'] as $cardId) {
+                $created = $app->handle(new Request('POST', '/board/new', body: [
+                    '_csrf' => (new CsrfTokenManager())->token(),
+                    'card_id' => $cardId,
+                    'title' => 'Card ' . $cardId,
+                    'lane' => 'BACKLOG',
+                    'status' => 'todo',
+                ]));
+                self::assertSame(303, $created->status);
+            }
+            // APP-2 is archived, as agent-loop's close archives a completed card; the owner's board fact then reads null.
+            $context = (new BoardContextResolver())->resolve($root . '/.agent-loop');
+            $archived = glob($root . '/.agent-loop/' . $context->config->cardDirectory . '/APP-2*.md') ?: [];
+            self::assertCount(1, $archived);
+            rename($archived[0], $root . '/.agent-loop/' . $context->config->archiveDirectory . '/' . basename($archived[0]));
+            foreach (['APP-2', 'APP-5', 'UI-COORD'] as $contractOnly) {
+                mkdir($root . '/.agent-loop/contracts/' . $contractOnly, 0o775, true);
+            }
+
+            $body = $app->handle(new Request('GET', '/coordination'))->body;
+
+            preg_match_all('#href="(/task/[^"]+)"#', $body, $matches);
+            $linked = array_values(array_unique($matches[1]));
+            sort($linked);
+            self::assertSame(['/task/APP-1', '/task/APP-2'], $linked, 'the active and the archived card are linked');
+            foreach ($linked as $path) {
+                self::assertSame(200, $app->handle(new Request('GET', $path))->status, $path . ' opens');
+            }
+            self::assertStringContainsString('<strong>APP-5</strong> (no task page in agent-ui)', $body);
+            self::assertStringContainsString('<strong>UI-COORD</strong> (no task page in agent-ui)', $body);
+            self::assertSame(404, $app->handle(new Request('GET', '/task/APP-5'))->status, 'the unlinked card-style id really has no page');
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
+    public function testAMissingOwnerCountIsShownAsNotReportedInsteadOfComputed(): void
+    {
+        $view = WorkflowCoordinationGateway::fromOwnerArray([
+            'schema_version' => '1.0',
+            'groups' => ['blocked' => [['task_id' => 'APP-9']]],
+        ]);
+
+        $html = (new TemplateRenderer(dirname(__DIR__, 2) . '/templates'))->render('coordination/index', ['view' => $view]);
+
+        self::assertStringContainsString('Blocked <span class="board-switcher__count">count not reported</span>', $html);
+    }
+
+    public function testAnUnsupportedSchemaShowsTheReasonInsteadOfAGenericFailure(): void
+    {
+        $gateway = new WorkflowCoordinationGateway($this->root, static fn(): array => ['schema_version' => '2.0', 'groups' => []]);
+        $response = (new CoordinationAction($gateway, new BoardProjectionGateway($this->root), new TemplateRenderer(dirname(__DIR__, 2) . '/templates')))();
+
+        self::assertSame(503, $response->status);
+        self::assertStringContainsString('schema 2.0 is not supported', $response->body);
+        self::assertStringContainsString('was read but not rendered', $response->body);
+    }
+
+    private function main(string $body): string
+    {
+        $start = strpos($body, '<div class="page-head">');
+
+        return $start === false ? $body : substr($body, $start);
+    }
+
+    private function removeDirectory(string $path): void
+    {
+        if (!is_dir($path)) {
+            return;
+        }
+        foreach (scandir($path) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $full = $path . '/' . $entry;
+            is_dir($full) ? $this->removeDirectory($full) : unlink($full);
+        }
+        rmdir($path);
+    }
+}

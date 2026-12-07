@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Added
+
+- A read-only Coordination page (`GET /coordination`, under More → Tools) shows agent-loop's workspace-wide coordination view, the projection behind `agent-loop workflow status --all` (agent-loop #1406). Tasks appear in the owner's groups and order (human decision required, runnable or repairable, blocked, completed, unknown; a group it only counts is listed too, and a count it does not report says so) with the owner's counts, next action, claim, Sessions, blockers and the title of a pending decision; a task links to its task page, where the full decision card is shown, when that page opens: agent-kanban holds its card, active or archived, and the task route accepts its id. Any other task (one known only by its Contract, Run or Session, or an id such as `UI-COORD`) is marked as having no task page instead of linking to one that would not open. Unreadable sources and the owner's note are shown, and host runtime is reported as unknown, as agent-loop reports it. The page has no actions and derives nothing itself; a coordination schema other than 1.0 is refused instead of rendered.
+
 ## [0.23.0] - 2026-12-07
 
 ### Added

@@ -11,6 +11,7 @@ use voku\AgentLearning\ValidationException as LearningValidationException;
 use voku\AgentUi\Feature\Board\BoardAction;
 use voku\AgentUi\Feature\Commands\CommandsAction;
 use voku\AgentUi\Feature\Context\ContextAction;
+use voku\AgentUi\Feature\Coordination\CoordinationAction;
 use voku\AgentUi\Feature\Evidence\EvidenceAction;
 use voku\AgentUi\Feature\History\HistoryAction;
 use voku\AgentUi\Feature\History\TaskActivityComposer;
@@ -45,6 +46,7 @@ use voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway;
 use voku\AgentUi\Integration\AgentLoop\RepositorySetupGateway;
 use voku\AgentUi\Integration\AgentLoop\ReviewPolicyGateway;
 use voku\AgentUi\Integration\AgentLoop\TaskTransparencyGateway;
+use voku\AgentUi\Integration\AgentLoop\WorkflowCoordinationGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowPromptGateway;
@@ -66,6 +68,7 @@ final readonly class Application
     private HomeAction $home;
     private SetupAction $setup;
     private CommandsAction $commands;
+    private CoordinationAction $coordination;
     private BoardAction $board;
     private KnowledgeAction $knowledge;
     private DreamAction $dream;
@@ -116,6 +119,7 @@ final readonly class Application
         $this->home = new HomeAction($board, $workflow, $setup, $learning, $map, $runner, $templates);
         $this->setup = new SetupAction($setup, $csrf, $templates, reviewPolicy: new ReviewPolicyGateway($projectRoot));
         $this->commands = new CommandsAction($commandCatalog, $templates);
+        $this->coordination = new CoordinationAction(new WorkflowCoordinationGateway($projectRoot), $board, $templates);
         $this->board = new BoardAction($board, $mutation, $workflow, $decisions, $csrf, $templates, $runner);
         $this->knowledge = new KnowledgeAction($learning, $taskContext, new DeliveredPrecedentComposer($context, $learning), $templates, $board);
         $this->dream = new DreamAction(new DreamGateway($projectRoot), $csrf, $templates, board: $board);
@@ -184,6 +188,7 @@ final readonly class Application
                 'setup' => $this->setup->overview($request),
                 'prompts' => $this->prompts->newTask($request),
                 'commands' => ($this->commands)($request),
+                'coordination' => ($this->coordination)(),
                 'board' => ($this->board)($request),
                 'board_new' => $this->board->newCard($request),
                 'board_create' => $this->board->createCard($request),
