@@ -21,7 +21,8 @@ use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjector;
  * UI does not understand yields no card at all instead of a partial one that
  * could misstate the decision. The one exception is the owner-defined subject
  * map: scalar facts are shown, a null fact is shown as "none", the declared
- * `surfaces` list is shown as a list, and other nested structures (such as
+ * `surfaces` list is shown as a list, the `review_budget` map is shown as its
+ * own block (and dropped alone when unreadable), and other nested structures (such as
  * blockers, which Loop restates as `why_now` lines) are left to the owner views
  * that present them.
  */
@@ -36,6 +37,8 @@ final readonly class DecisionCardSnapshot
      * @param list<array{id: string, label: string, effect: string, command: ?string}> $choices
      * @param list<string> $unknown
      * @param list<string> $surfaces the owner's subject.surfaces, verbatim; empty when it sends none
+     * @param ?array{attention_every_changes_required: ?int, source: string, allowed_min: ?int, allowed_max: ?int, applies_to_profiles: list<string>, reviewers: ?list<string>, reviewers_source: string, reviewers_apply_to_profiles: list<string>, required_reviewers: ?list<string>, required_reviewers_source: string, required_reviewers_apply_to_profiles: list<string>, available_reviewers: list<string>, error: ?string} $reviewBudget
+     *        the owner's subject.review_budget; null when it sends none or a shape this UI does not understand
      */
     public function __construct(
         public string $type,
@@ -57,6 +60,7 @@ final readonly class DecisionCardSnapshot
         public array $choices,
         public array $unknown,
         public array $surfaces = [],
+        public ?array $reviewBudget = null,
     ) {
     }
 
@@ -153,6 +157,10 @@ final readonly class DecisionCardSnapshot
             return null;
         }
 
+        // The review policy the plan will freeze (agent-loop#1511). Unlike the rest of the
+        // card it is optional: an absent or unreadable one drops only this block.
+        $reviewBudget = self::reviewBudget($subjectRaw['review_budget'] ?? null);
+
         // The subject is an owner-defined map; only scalar facts are shown, in
         // owner order, and the key is shown as the owner wrote it.
         $subject = [];
@@ -187,7 +195,57 @@ final readonly class DecisionCardSnapshot
             choices: $choices,
             unknown: $unknown,
             surfaces: $surfaces,
+            reviewBudget: $reviewBudget,
         );
+    }
+
+    /**
+     * @return ?array{attention_every_changes_required: ?int, source: string, allowed_min: ?int, allowed_max: ?int, applies_to_profiles: list<string>, reviewers: ?list<string>, reviewers_source: string, reviewers_apply_to_profiles: list<string>, required_reviewers: ?list<string>, required_reviewers_source: string, required_reviewers_apply_to_profiles: list<string>, available_reviewers: list<string>, error: ?string}
+     */
+    private static function reviewBudget(mixed $raw): ?array
+    {
+        if (!is_array($raw)) {
+            return null;
+        }
+        $every = $raw['attention_every_changes_required'] ?? null;
+        $allowed = $raw['allowed'] ?? null;
+        $min = is_array($allowed) ? ($allowed['min'] ?? null) : null;
+        $max = is_array($allowed) ? ($allowed['max'] ?? null) : null;
+        $source = $raw['source'] ?? null;
+        $reviewersSource = $raw['reviewers_source'] ?? null;
+        $requiredSource = $raw['required_reviewers_source'] ?? null;
+        $error = self::optionalString($raw['error'] ?? null);
+        $profiles = self::strings($raw['applies_to_profiles'] ?? []);
+        $available = self::strings($raw['available_reviewers'] ?? []);
+        $reviewersProfiles = self::strings($raw['reviewers_apply_to_profiles'] ?? []);
+        $requiredProfiles = self::strings($raw['required_reviewers_apply_to_profiles'] ?? []);
+        $reviewers = ($raw['reviewers'] ?? null) === null ? null : self::strings($raw['reviewers']);
+        $required = ($raw['required_reviewers'] ?? null) === null ? null : self::strings($raw['required_reviewers']);
+        if (
+            !($every === null || is_int($every)) || !($min === null || is_int($min)) || !($max === null || is_int($max))
+            || !is_string($source) || !is_string($reviewersSource) || !is_string($requiredSource) || $error === false
+            || $profiles === null || $available === null || $reviewersProfiles === null || $requiredProfiles === null
+            || (($raw['reviewers'] ?? null) !== null && $reviewers === null)
+            || (($raw['required_reviewers'] ?? null) !== null && $required === null)
+        ) {
+            return null;
+        }
+
+        return [
+            'attention_every_changes_required' => $every,
+            'source' => $source,
+            'allowed_min' => $min,
+            'allowed_max' => $max,
+            'applies_to_profiles' => $profiles,
+            'reviewers' => $reviewers,
+            'reviewers_source' => $reviewersSource,
+            'reviewers_apply_to_profiles' => $reviewersProfiles,
+            'required_reviewers' => $required,
+            'required_reviewers_source' => $requiredSource,
+            'required_reviewers_apply_to_profiles' => $requiredProfiles,
+            'available_reviewers' => $available,
+            'error' => $error,
+        ];
     }
 
     /** @return list<string>|null */

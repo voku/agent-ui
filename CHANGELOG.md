@@ -6,9 +6,18 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Added
+
+- The Setup page has a Review policy panel (#243). It shows agent-loop's committed review section (the one plans read), the working tree's, and the three review questions with their owner facts. Answers use the owner's own actions (keep, recommended, skip, change to a value) and are previewed through `InitWizardCommand::inspect()`: the page shows the owner's proposed values, the `init.json` fragment and the instruction, or the owner's refusal verbatim. Nothing is written; you apply the fragment and commit it.
+- The Contract decision card shows the owner's `subject.review_budget` (agent-loop#1511): the attention budget, reviewers and required reviewers, each with its source and the profiles it applies to, the allowed range, and the owner's error when the policy is invalid. An absent or unreadable budget drops only that block, not the card.
+- The task page shows the owner's advisory developer hints for the current Contract (#241, `ContractSurface::developerHintsForManifest()`): each declared surface with its activity and entry points, verbatim. When the owner cannot read them the page says so instead of showing none.
+
 ### Changed
 
-- Requires `voku/agent-loop ^0.21.9` and allows `voku/agent-map ^0.26.0`, which agent-loop 0.21.9 needs.
+- Revising a Contract from the UI uses agent-loop's `TaskContractStore::reviseKeeping()` (agent-loop#1546). Fields the form does not edit (tags, behaviour anchors, pre-review validation, surfaces, operating prompts, base commit and still-matching observations) are kept by the owner under its lock instead of being dropped.
+- The managed-asset drift test covers Claude and Codex skills and subagents, not only Claude skills.
+- Refreshed the checked-in Claude and Codex skills from agent-loop 0.21.13 with `agent-loop setup install-assets`: adds `simulated-user-testing` and the `perf-empirical-scaling` and `sec-adversarial-verification` review rules.
+- Requires `voku/agent-loop ^0.21.13` (for `reviseKeeping()`). `voku/agent-map ^0.26.0` stays allowed, which agent-loop needs since 0.21.9.
 - Allows `voku/agent-kanban ^0.5.0`, which agent-loop needs once it observes issue status through kanban (voku/agent-loop#1479). Kanban 0.5.0 only adds API, so `^0.4.9` stays allowed.
 - Refreshed the checked-in Claude skills and subagents from agent-loop 0.21.9 (`agent-loop-code-review`, `agent-loop-workflow`, `agent-loop-blindspot-reviewer`, `agent-loop-code-reviewer`) with `agent-loop init install-assets --agent=claude`.
 

@@ -81,17 +81,19 @@ final readonly class HumanDecisionGateway
     ): TaskContract {
         // agent-loop enforces the rejection gate; the UI only forwards the human's
         // explicit decision to re-plan exactly this rejected revision (agent-loop#1241).
-        // The UI does not edit declared surfaces, so a revision keeps the current ones.
-        return $this->contractStore->revise(
+        // The form restates only these fields. agent-loop keeps everything else the
+        // current revision declares (tags, surfaces, anchors, operating prompts, base
+        // commit, pre-review list, still-valid observations), read and written under
+        // its own lock (agent-loop#1546).
+        return $this->contractStore->reviseKeeping(
             taskId: $taskId,
             goal: $goal,
             scope: $scope,
-            nonGoals: $nonGoals,
             validation: $validation,
             plannedBy: $plannedBy,
+            nonGoals: $nonGoals,
             acceptanceCriteria: $acceptanceCriteria,
             replanRejectedRevision: $replanRejectedRevision,
-            surfaces: $this->contractStore->load($taskId)->surfaces,
         );
     }
 

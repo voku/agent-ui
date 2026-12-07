@@ -34,6 +34,27 @@ use voku\AgentUi\View\TemplateRenderer;
         </dl>
     <?php endif; ?>
 
+    <?php if ($decisionCard->reviewBudget !== null): ?>
+        <?php $budget = $decisionCard->reviewBudget; ?>
+        <section class="decision-card__review-policy" data-review-budget>
+            <h4>Review policy</h4>
+            <?php if ($budget['error'] !== null): ?>
+                <p class="small note"><span class="pill pill--attention">invalid</span> <?= TemplateRenderer::escape($budget['error']) ?></p>
+            <?php endif; ?>
+            <dl class="decision-facts">
+                <div><dt>attention_every_changes_required</dt><dd><?= TemplateRenderer::escape($budget['attention_every_changes_required'] === null ? 'none' : (string) $budget['attention_every_changes_required']) ?>
+                    <span class="faint">· source <?= TemplateRenderer::escape($budget['source']) ?><?php if ($budget['allowed_min'] !== null && $budget['allowed_max'] !== null): ?> · allowed <?= (int) $budget['allowed_min'] ?>–<?= (int) $budget['allowed_max'] ?><?php endif; ?><?php if ($budget['applies_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['applies_to_profiles'])) ?><?php endif; ?></span></dd></div>
+                <div><dt>reviewers</dt><dd><?php if ($budget['reviewers'] === null): ?>none<?php else: ?><?php foreach ($budget['reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?><?php endif; ?>
+                    <span class="faint">· source <?= TemplateRenderer::escape($budget['reviewers_source']) ?><?php if ($budget['reviewers_apply_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['reviewers_apply_to_profiles'])) ?><?php endif; ?></span></dd></div>
+                <div><dt>required_reviewers</dt><dd><?php if ($budget['required_reviewers'] === null): ?>none<?php else: ?><?php foreach ($budget['required_reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?><?php endif; ?>
+                    <span class="faint">· source <?= TemplateRenderer::escape($budget['required_reviewers_source']) ?><?php if ($budget['required_reviewers_apply_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['required_reviewers_apply_to_profiles'])) ?><?php endif; ?></span></dd></div>
+                <?php if ($budget['available_reviewers'] !== []): ?>
+                    <div><dt>available_reviewers</dt><dd><?php foreach ($budget['available_reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?></dd></div>
+                <?php endif; ?>
+            </dl>
+        </section>
+    <?php endif; ?>
+
     <div class="decision-card__grid">
         <section>
             <h4>Why now <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($decisionCard->whyNowKind)) ?>"><?= TemplateRenderer::escape(Presentation::label($decisionCard->whyNowKind)) ?></span></h4>

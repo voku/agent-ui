@@ -9,9 +9,14 @@ use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjection;
 use voku\AgentUi\Application\Application;
+use voku\AgentUi\Feature\Task\TaskContextComposer;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
+use voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressGateway;
+use voku\AgentUi\Integration\AgentLoop\WorkflowProgressSnapshot;
+use voku\AgentUi\Integration\AgentLoop\WorkflowProgressStepSnapshot;
+use voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway;
 use voku\AgentUi\View\TemplateRenderer;
 
 final class WorkflowProgressTest extends TestCase
@@ -201,6 +206,38 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringContainsString('name="decision" value="follow_up_required"', $learning);
         self::assertStringContainsString('name="follow_up_ref"', $learning);
         self::assertStringNotContainsString('action="/task/UI-36/approve"', $learning);
+    }
+
+    public function testAReviewStageTheUiDoesNotKnowRendersVerbatimWithANeutralTone(): void
+    {
+        $templates = new TemplateRenderer(dirname(__DIR__, 2) . '/templates');
+        $board = new BoardProjectionGateway($this->root);
+        $card = $board->card('UI-36');
+        $progress = new WorkflowProgressSnapshot(
+            taskId: 'UI-36',
+            state: 'awaiting_quorum',
+            nextAction: 'wait for the <quorum> stage',
+            nextActionKind: 'host_work',
+            steps: [
+                new WorkflowProgressStepSnapshot('correctness-review', 'Correctness review', 'done', 'agent-loop', null),
+                new WorkflowProgressStepSnapshot('future-<review>', 'Future <review> stage', 'awaiting_quorum', 'agent-loop', 'needs 2 of 3'),
+            ],
+        );
+        $composer = new TaskContextComposer($board, new WorkflowProjectionGateway($this->root), new HumanDecisionGateway($this->root));
+
+        $html = $templates->render('task/progress', [
+            'card' => $card,
+            'task_context' => $composer->forCard($card),
+            'progress' => $progress,
+            'decision_html' => '',
+            'brief_html' => '',
+        ]);
+
+        self::assertStringContainsString('<strong>Future &lt;review&gt; stage</strong>', $html);
+        self::assertStringContainsString('<span class="pill pill--neutral">awaiting quorum</span>', $html);
+        self::assertStringContainsString('needs 2 of 3', $html);
+        self::assertStringNotContainsString('<review>', $html);
+        self::assertStringNotContainsString('<quorum>', $html);
     }
 
     public function testRefreshOfUnknownTaskIsAnUncacheableJsonError(): void

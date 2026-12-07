@@ -82,6 +82,89 @@ final class DecisionCardSnapshotTest extends TestCase
         self::assertStringNotContainsString('<dt>surfaces</dt>', self::renderCard($without));
     }
 
+    public function testTheOwnersReviewBudgetIsReadAndShownVerbatimWithItsSources(): void
+    {
+        $raw = self::card();
+        $raw['subject']['review_budget'] = self::reviewBudget();
+
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+
+        self::assertNotNull($card);
+        $budget = $card->reviewBudget;
+        self::assertNotNull($budget);
+        self::assertSame(3, $budget['attention_every_changes_required']);
+        self::assertSame(['correctness-review', 'future-<stage>'], $budget['reviewers']);
+        self::assertNull($budget['required_reviewers']);
+        self::assertSame('default', $budget['required_reviewers_source']);
+        self::assertSame([
+            ['label' => 'task_id', 'value' => 'APP-1'],
+            ['label' => 'contract_revision', 'value' => '2'],
+        ], $card->subject);
+
+        $html = self::renderCard($card);
+        self::assertStringContainsString('data-review-budget', $html);
+        self::assertStringContainsString('source committed', $html);
+        self::assertStringContainsString('allowed 1–10 · profiles standard, hardened', $html);
+        self::assertStringContainsString('source committed · profiles standard</span>', $html, 'reviewers keep their own profile scope');
+        self::assertStringContainsString('future-&lt;stage&gt;', $html);
+        self::assertStringNotContainsString('invalid', $html);
+    }
+
+    public function testAnInvalidReviewPolicyShowsTheOwnersMessage(): void
+    {
+        $raw = self::card();
+        $raw['subject']['review_budget'] = ['error' => 'review.<x> is not allowed', 'attention_every_changes_required' => null] + self::reviewBudget();
+
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+
+        self::assertNotNull($card);
+        $html = self::renderCard($card);
+        self::assertStringContainsString('review.&lt;x&gt; is not allowed', $html);
+        self::assertStringContainsString('<dt>attention_every_changes_required</dt><dd>none', $html);
+    }
+
+    public function testAnAbsentOrMalformedReviewBudgetDropsOnlyThatBlock(): void
+    {
+        $without = DecisionCardSnapshot::fromOwnerArray(self::card());
+        self::assertNotNull($without);
+        self::assertNull($without->reviewBudget);
+        self::assertStringNotContainsString('data-review-budget', self::renderCard($without));
+
+        foreach ([
+            'not a map' => 'three',
+            'budget not an int' => ['attention_every_changes_required' => '3'] + self::reviewBudget(),
+            'source missing' => array_diff_key(self::reviewBudget(), ['source' => true]),
+            'reviewers not strings' => ['reviewers' => [1]] + self::reviewBudget(),
+            'error not a string' => ['error' => 7] + self::reviewBudget(),
+        ] as $case => $budget) {
+            $raw = self::card();
+            $raw['subject']['review_budget'] = $budget;
+            $card = DecisionCardSnapshot::fromOwnerArray($raw);
+            self::assertNotNull($card, $case);
+            self::assertNull($card->reviewBudget, $case);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function reviewBudget(): array
+    {
+        return [
+            'attention_every_changes_required' => 3,
+            'source' => 'committed',
+            'allowed' => ['min' => 1, 'max' => 10],
+            'default' => 3,
+            'applies_to_profiles' => ['standard', 'hardened'],
+            'reviewers' => ['correctness-review', 'future-<stage>'],
+            'reviewers_source' => 'committed',
+            'reviewers_apply_to_profiles' => ['standard'],
+            'required_reviewers' => null,
+            'required_reviewers_source' => 'default',
+            'required_reviewers_apply_to_profiles' => [],
+            'available_reviewers' => ['correctness-review'],
+            'error' => null,
+        ];
+    }
+
     private static function renderCard(DecisionCardSnapshot $decisionCard): string
     {
         $decisionCardDomId = 'card-test';

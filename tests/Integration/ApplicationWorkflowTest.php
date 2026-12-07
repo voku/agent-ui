@@ -98,7 +98,7 @@ final class ApplicationWorkflowTest extends TestCase
         self::assertSame(\voku\AgentLoop\Workflow\TaskContract::CANDIDATE, $replanned->status);
     }
 
-    public function testRevisingAContractInTheUiKeepsItsDeclaredSurfaces(): void
+    public function testRevisingAContractInTheUiKeepsWhatTheFormDoesNotEdit(): void
     {
         $app = new Application($this->root, $this->templates);
         $csrf = (new CsrfTokenManager())->token();
@@ -114,6 +114,9 @@ final class ApplicationWorkflowTest extends TestCase
             nonGoals: [],
             validation: ['composer test'],
             plannedBy: 'architect',
+            tags: ['security'],
+            behaviorAnchors: ['Existing sessions stay valid'],
+            preReviewValidation: ['composer test'],
             surfaces: ['cli', 'ui'],
         );
         self::assertSame(303, $app->handle(new Request('POST', '/task/APP-1/reject', body: [
@@ -125,7 +128,96 @@ final class ApplicationWorkflowTest extends TestCase
         $revised = $contracts->load('APP-1');
         self::assertSame(2, $revised->revision);
         self::assertNotSame([], $declared->surfaces);
+        self::assertSame('Another approach', $revised->goal);
         self::assertSame($declared->surfaces, $revised->surfaces, 'The UI does not edit surfaces, so a revision keeps them.');
+        self::assertSame(['security'], $revised->tags);
+        self::assertSame(['Existing sessions stay valid'], $revised->behaviorAnchors);
+        self::assertSame(['composer test'], $revised->preReviewValidation);
+    }
+
+    /**
+     * voku/agent-ui#241: the owner's developer hints are advisory text. The UI shows them as
+     * agent-loop projects them, escaped and labelled advisory; a real, incomplete Run gets none;
+     * hints the owner could not read show as unavailable instead of hiding the task page.
+     */
+    public function testTaskPageShowsTheOwnersAdvisoryDeveloperHintsVerbatim(): void
+    {
+        $app = new Application($this->root, $this->templates);
+        $csrf = (new CsrfTokenManager())->token();
+        self::assertSame(303, $app->handle(new Request('POST', '/board/new', body: [
+            '_csrf' => $csrf, 'card_id' => 'APP-1', 'title' => 'Build login', 'lane' => 'BACKLOG', 'status' => 'todo',
+            'summary' => 'Login', 'task_brief' => 'Brief.', 'validation' => 'composer test', 'priority' => '2', 'assignee' => 'dev',
+        ]))->status);
+        (new \voku\AgentLoop\Workflow\TaskContractStore($this->root))->create(
+            taskId: 'APP-1',
+            goal: 'Implement login',
+            scope: ['src/Auth/'],
+            nonGoals: [],
+            validation: ['composer test'],
+            plannedBy: 'architect',
+            surfaces: ['ui'],
+        );
+
+        $owner = (new \voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway($this->root))->task('APP-1');
+        self::assertSame([], $owner->developerHints, 'agent-loop offers hints only for a complete Run.');
+        self::assertStringNotContainsString('data-developer-hints', $app->handle(new Request('GET', '/task/APP-1'))->body);
+
+        $hints = [[
+            'surface' => 'ui<script>',
+            'activity' => 'simulated-user & accessibility checks',
+            'entry_points' => ['src/Auth/', 'composer test'],
+            'authority' => 'advisory',
+        ]];
+        $body = $this->taskPage($this->withHints($owner, $hints))->body;
+        self::assertStringContainsString('data-developer-hints', $body);
+        self::assertStringContainsString('advisory', $body);
+        self::assertStringContainsString('ui&lt;script&gt;', $body);
+        self::assertStringNotContainsString('ui<script>', $body);
+        self::assertStringContainsString('simulated-user &amp; accessibility checks', $body);
+        self::assertStringContainsString('<code class="mono">composer test</code>', $body);
+
+        $body = $this->taskPage($this->withHints($owner, null))->body;
+        self::assertStringContainsString('data-developer-hints-unavailable', $body);
+        self::assertStringNotContainsString('data-developer-hints>', $body);
+    }
+
+    /** @param ?list<array{surface: string, activity: string, entry_points: list<string>, authority: string}> $hints */
+    private function withHints(\voku\AgentUi\Integration\AgentLoop\WorkflowSnapshot $owner, ?array $hints): \voku\AgentUi\Integration\AgentLoop\WorkflowSnapshot
+    {
+        return new \voku\AgentUi\Integration\AgentLoop\WorkflowSnapshot(
+            taskId: $owner->taskId,
+            runId: $owner->runId,
+            mode: $owner->mode,
+            state: $owner->state,
+            references: $owner->references,
+            disagreements: $owner->disagreements,
+            nextAction: $owner->nextAction,
+            nextActionKind: $owner->nextActionKind,
+            decisionCard: $owner->decisionCard,
+            developerHints: $hints,
+        );
+    }
+
+    private function taskPage(\voku\AgentUi\Integration\AgentLoop\WorkflowSnapshot $snapshot): \voku\AgentUi\Http\Response
+    {
+        $workflow = $this->createStub(\voku\AgentUi\Integration\AgentLoop\WorkflowProjectionReader::class);
+        $workflow->method('task')->willReturn($snapshot);
+        $board = new \voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway($this->root);
+        $decisions = new \voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway($this->root);
+
+        return (new \voku\AgentUi\Feature\Task\TaskAction(
+            $board,
+            $workflow,
+            $decisions,
+            new \voku\AgentUi\Integration\AgentLoopRunner\RunnerGateway($this->root),
+            new \voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationGateway($this->root),
+            new \voku\AgentUi\Integration\AgentLoop\TaskTransparencyGateway($this->root),
+            new \voku\AgentUi\Integration\AgentKanban\CardMutationGateway($this->root),
+            new \voku\AgentUi\Integration\AgentMap\MapProjectionGateway($this->root),
+            new \voku\AgentUi\Feature\Task\TaskContextComposer($board, new \voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway($this->root), $decisions),
+            new CsrfTokenManager(),
+            new \voku\AgentUi\View\TemplateRenderer($this->templates),
+        ))('APP-1');
     }
 
     /** @param array<string, string> $extra */

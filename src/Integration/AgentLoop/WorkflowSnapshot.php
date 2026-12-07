@@ -27,6 +27,13 @@ final readonly class WorkflowSnapshot
         public string $nextActionKind,
         /** agent-loop's decision card, read only for single-task projections. */
         public ?DecisionCardSnapshot $decisionCard = null,
+        /**
+         * agent-loop's advisory developer hints (ContractSurface), read only for single-task
+         * projections: empty when the owner offers none, null when it could not be read.
+         *
+         * @var ?list<array{surface: string, activity: string, entry_points: list<string>, authority: string}>
+         */
+        public ?array $developerHints = [],
     ) {
     }
 }

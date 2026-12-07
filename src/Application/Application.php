@@ -43,6 +43,7 @@ use voku\AgentUi\Integration\AgentLoop\CommandCatalogGateway;
 use voku\AgentUi\Integration\AgentLoop\DreamGateway;
 use voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway;
 use voku\AgentUi\Integration\AgentLoop\RepositorySetupGateway;
+use voku\AgentUi\Integration\AgentLoop\ReviewPolicyGateway;
 use voku\AgentUi\Integration\AgentLoop\TaskTransparencyGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway;
@@ -113,7 +114,7 @@ final readonly class Application
 
         $this->router = new Router();
         $this->home = new HomeAction($board, $workflow, $setup, $learning, $map, $runner, $templates);
-        $this->setup = new SetupAction($setup, $csrf, $templates);
+        $this->setup = new SetupAction($setup, $csrf, $templates, reviewPolicy: new ReviewPolicyGateway($projectRoot));
         $this->commands = new CommandsAction($commandCatalog, $templates);
         $this->board = new BoardAction($board, $mutation, $workflow, $decisions, $csrf, $templates, $runner);
         $this->knowledge = new KnowledgeAction($learning, $taskContext, new DeliveredPrecedentComposer($context, $learning), $templates, $board);
@@ -180,7 +181,7 @@ final readonly class Application
             return match ($route['route']) {
                 'health' => Response::json($this->identity->payload()),
                 'home' => ($this->home)(),
-                'setup' => $this->setup->overview(),
+                'setup' => $this->setup->overview($request),
                 'prompts' => $this->prompts->newTask($request),
                 'commands' => ($this->commands)($request),
                 'board' => ($this->board)($request),

@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use RuntimeException;
 use voku\AgentLoop\Run\RunManifest;
 use voku\AgentLoop\Run\RunManifestProjector;
+use voku\AgentLoop\Workflow\ContractSurface;
 use voku\AgentLoop\Workflow\WorkflowTaskId;
 
 final readonly class WorkflowProjectionGateway implements WorkflowProjectionReader
@@ -22,8 +23,28 @@ final readonly class WorkflowProjectionGateway implements WorkflowProjectionRead
 
         $manifest = (new RunManifestProjector($this->projectRoot))->project($validated->value);
 
-        // Only the single-task read builds the card; list pages never show it.
-        return $this->snapshot($manifest, DecisionCardSnapshot::fromManifest($this->projectRoot, $manifest));
+        // Only the single-task read builds the card and the hints; list pages never show them.
+        return $this->snapshot(
+            $manifest,
+            DecisionCardSnapshot::fromManifest($this->projectRoot, $manifest),
+            $this->developerHints($manifest),
+        );
+    }
+
+    /**
+     * The owner's advisory hints for a complete Run, none in any other state. agent-loop throws
+     * when the Contract exists but cannot be read; the hints are advisory, so that reads as
+     * "unavailable" (null) and never hides the rest of the task.
+     *
+     * @return ?list<array{surface: string, activity: string, entry_points: list<string>, authority: string}>
+     */
+    private function developerHints(RunManifest $manifest): ?array
+    {
+        try {
+            return ContractSurface::developerHintsForManifest($this->projectRoot, $manifest);
+        } catch (RuntimeException) {
+            return null;
+        }
     }
 
     /**
@@ -77,7 +98,8 @@ final readonly class WorkflowProjectionGateway implements WorkflowProjectionRead
         return $snapshots;
     }
 
-    private function snapshot(RunManifest $manifest, ?DecisionCardSnapshot $decisionCard = null): WorkflowSnapshot
+    /** @param ?list<array{surface: string, activity: string, entry_points: list<string>, authority: string}> $developerHints */
+    private function snapshot(RunManifest $manifest, ?DecisionCardSnapshot $decisionCard = null, ?array $developerHints = []): WorkflowSnapshot
     {
         return new WorkflowSnapshot(
             taskId: $manifest->taskId,
@@ -89,6 +111,7 @@ final readonly class WorkflowProjectionGateway implements WorkflowProjectionRead
             nextAction: $manifest->nextAction,
             nextActionKind: $manifest->nextActionKind,
             decisionCard: $decisionCard,
+            developerHints: $developerHints,
         );
     }
 }

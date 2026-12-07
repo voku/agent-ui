@@ -4,7 +4,7 @@ description: Performance-focused review lens for identifying inefficiencies, hig
 license: MIT
 metadata:
   author: Agent Skills Team
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Code Review Performance
@@ -20,6 +20,7 @@ Targeted performance review lens for query shape, algorithmic complexity, memory
 | **Memory Management** | HIGH | [`perf-memory-streaming`](rules/perf-memory-streaming.md) | Generators (`yield`), chunked iteration, constant memory streaming for files/data |
 | **Caching Strategy** | HIGH | [`perf-caching-invalidation`](rules/perf-caching-invalidation.md) | Explicit TTLs, versioned cache keys, stampede / thundering-herd lock guards |
 | **Network I/O & Batching** | HIGH | [`perf-network-batching`](rules/perf-network-batching.md) | Batching remote API / LDAP calls, avoiding over-fetching with narrow selects |
+| **Empirical Scaling** | HIGH | [`perf-empirical-scaling`](rules/perf-empirical-scaling.md) | Operation counts across input sizes against expected behaviour and a negative control; measured regressions against the base |
 
 ---
 
@@ -41,7 +42,9 @@ When another concern becomes dominant, emit **at most one** focused handoff with
 ## Evidence Discipline
 
 - Tie each finding to an observed cost path, query shape, allocation pattern, network call, or concurrency boundary.
-- When the changed path can amplify work with input size, construct one credible worst-case input and estimate the relevant CPU/query/memory/network growth. Do not block unrelated changes merely because no synthetic worst case exists.
+- When the changed path can amplify work with input size, construct one credible worst-case input. Where it can be exercised safely, measure it per [`perf-empirical-scaling`](rules/perf-empirical-scaling.md): deterministic operation counts across increasing synthetic sizes, compared with the expected behaviour and a negative control, in an authorized isolated environment, without changing the reviewed candidate. Otherwise estimate the growth and report it as reasoned. Do not block unrelated changes merely because no synthetic worst case exists.
+- Observed scaling over a few sizes is evidence, not proof of a Big-O class. A regression must be material and repeatable. `not reproduced` stays in the investigation evidence and `inconclusive` is never a confirmed defect. Measurement is never a gate and never sets severity on its own.
+- Drop micro-optimizations that show no measurable difference at a realistic input size.
 - Prefer removing work over adding caches or concurrency machinery when deletion solves the measured problem.
 - If the claimed regression depends on unavailable runtime/query evidence, return `blocked` instead of guessing.
 
@@ -49,7 +52,7 @@ When another concern becomes dominant, emit **at most one** focused handoff with
 
 ```text
 STATUS: findings
-<path>:<line>: <CRITICAL|HIGH|MEDIUM|LOW> <problem>. <concrete fix>.
+<path>:<line>: <CRITICAL|HIGH|MEDIUM|LOW> <problem>. <concrete fix>. Proof: <measured regression|demonstrated growth|reasoned> <sanitized evidence>.
 HANDOFF: <code-review-* lens> <path>:<line> <why this concern is dominant>   # optional, at most one
 ```
 
@@ -62,6 +65,8 @@ STATUS: blocked
 UNKNOWN: <exact missing evidence>.
 ```
 
+The `Proof:` clause is part of the finding text, so the line keeps the shared `<path>:<line>: <severity> <problem>. <fix>.` shape.
+
 `STATUS` is this lens' judgment only. The caller owns merge, dedupe, precedence, approval, persistence, and workflow progression.
 
 ## Severity
@@ -69,7 +74,7 @@ UNKNOWN: <exact missing evidence>.
 - **CRITICAL**: N+1 queries in high-traffic endpoints, quadratic O(N^2) loops on unbounded collections, or memory exhaustion.
 - **HIGH**: missing cache TTLs causing stale data drift, chatty remote API calls in loops, or missing database indexes on join keys.
 - **MEDIUM**: over-fetching unused columns or missing chunking on moderate batch operations.
-- **LOW**: minor local collection allocation efficiency.
+- **LOW**: minor local collection allocation efficiency with a measurable difference at a realistic input size.
 
 ## References
 

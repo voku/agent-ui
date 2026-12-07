@@ -33,3 +33,8 @@
 - **Impact:** HIGH
 - **Rules:** `sec-secrets-configuration`
 - **Description:** Environment-injected credentials, modern password hashing (Argon2id), and secure cookie flags (HttpOnly, Secure, SameSite).
+
+### 6. Adversarial Verification (`verification`)
+- **Impact:** HIGH
+- **Rules:** `sec-adversarial-verification`
+- **Description:** Optional executable counterexamples in authorized isolated environments with synthetic data and negative controls; results are classified as reproduced, not reproduced, inconclusive or reasoned, and never gate a finding or set its severity.

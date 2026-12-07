@@ -33,3 +33,8 @@
 - **Impact:** HIGH
 - **Rules:** `perf-network-batching`
 - **Description:** Batching chatty remote calls; targeted column selection over `SELECT *` payload bloat.
+
+### 6. Empirical Scaling (`measurement`)
+- **Impact:** HIGH
+- **Rules:** `perf-empirical-scaling`
+- **Description:** Optional measurement in authorized isolated environments: operation counts across synthetic input sizes against the expected behaviour and a negative control, and material, repeatable regressions against the base. Results are measured regression, demonstrated growth, reasoned, inconclusive or not reproduced; measurement never gates a finding or sets its severity.
