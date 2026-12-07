@@ -14,7 +14,9 @@ use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjector;
  * The card is Loop's presentation of the decision subject: what is being
  * decided, why now, what may change, what proof exists and which choices exist.
  * agent-ui shows it verbatim before any decision form so a human reads the
- * owner's statement, not a UI paraphrase. It is never authority: the typed
+ * owner's statement, not a UI paraphrase. The owner's decision-first facts
+ * (question, goal, blocked) lead, followed by the choices; the rest of the card
+ * follows as details, as in Loop's own text output. It is never authority: the typed
  * decision forms still revalidate everything through agent-loop.
  *
  * Parsing is deliberately strict. A schema major version or a field shape this
@@ -39,6 +41,9 @@ final readonly class DecisionCardSnapshot
      * @param list<string> $surfaces the owner's subject.surfaces, verbatim; empty when it sends none
      * @param ?array{attention_every_changes_required: ?int, source: string, allowed_min: ?int, allowed_max: ?int, applies_to_profiles: list<string>, reviewers: ?list<string>, reviewers_source: string, reviewers_apply_to_profiles: list<string>, required_reviewers: ?list<string>, required_reviewers_source: string, required_reviewers_apply_to_profiles: list<string>, available_reviewers: list<string>, error: ?string} $reviewBudget
      *        the owner's subject.review_budget; null when it sends none or a shape this UI does not understand
+     * @param ?string $question the decision in one line (agent-loop#1185); null when the owner sends none
+     * @param ?string $goal the Contract goal; null without a Contract
+     * @param ?string $blocked what waits on the answer; null when the owner sends none
      */
     public function __construct(
         public string $type,
@@ -61,6 +66,9 @@ final readonly class DecisionCardSnapshot
         public array $unknown,
         public array $surfaces = [],
         public ?array $reviewBudget = null,
+        public ?string $question = null,
+        public ?string $goal = null,
+        public ?string $blocked = null,
     ) {
     }
 
@@ -122,6 +130,14 @@ final readonly class DecisionCardSnapshot
             || !is_array($validation) || !is_array($review)
             || !is_string($validation['state'] ?? null) || !is_string($review['state'] ?? null)
         ) {
+            return null;
+        }
+        // Decision-first owner facts (agent-loop#1185). Absent means an owner that does not send
+        // them; a present value of another type is a shape this UI does not understand.
+        $question = self::optionalString($card['question'] ?? null);
+        $goal = self::optionalString($card['goal'] ?? null);
+        $blocked = self::optionalString($card['blocked'] ?? null);
+        if ($question === false || $goal === false || $blocked === false) {
             return null;
         }
         $planned = self::strings($validation['planned'] ?? []);
@@ -196,6 +212,9 @@ final readonly class DecisionCardSnapshot
             unknown: $unknown,
             surfaces: $surfaces,
             reviewBudget: $reviewBudget,
+            question: $question,
+            goal: $goal,
+            blocked: $blocked,
         );
     }
 

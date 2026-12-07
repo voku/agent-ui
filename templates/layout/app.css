@@ -1503,6 +1503,12 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .decision-card + * { margin-top: 18px; }
 .decision-card__title { margin: 4px 0 6px; font-size: 17px; }
 .decision-card h4 { margin: 0 0 6px; font-size: 12.5px; letter-spacing: .02em; color: var(--ink-soft); }
+.decision-card__lead { display: grid; gap: 8px; margin: 10px 0 12px; }
+.decision-card__lead > div { min-width: 0; }
+.decision-card__lead dt { color: var(--ink-faint); font-size: 11.5px; }
+.decision-card__lead dd { margin: 2px 0 0; overflow-wrap: anywhere; font-size: 13.5px; }
+.decision-card__question dd { font-size: 15px; font-weight: 600; color: var(--ink); }
+.decision-card__details-heading { margin-top: 16px !important; padding-top: 12px; border-top: 1px solid var(--rule); }
 .decision-card__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px 20px; margin: 12px 0; }
 .decision-card__grid p, .decision-card__grid ul { margin: 0 0 6px; }
 .decision-card__authorizes { margin: 10px 0 14px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); font-size: 13px; }
