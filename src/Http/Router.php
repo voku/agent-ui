@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 final readonly class Router
 {
-    /** @return array{route: 'health'|'home'|'board'|'board_new'|'board_create'|'setup'|'prompts'|'commands'|'knowledge'|'knowledge_dream'|'knowledge_dream_write'|'knowledge_finding'|'knowledge_proposal'|'knowledge_guidance'|'map'|'map_graph'|'map_symbol'|'map_context'|'map_source'|'map_impact'|'search'|'task'|'task_progress'|'task_progress_json'|'task_edit'|'task_update'|'task_move'|'task_claim'|'task_release'|'task_contract'|'task_contract_propose'|'task_prompts'|'task_learning'|'context'|'work'|'evidence'|'history'|'handoff'|'task_review_html'|'approve'|'reject'|'review_ack'|'learning'|'attention'|'runner_run'|'runner_resume'|'runner_cancel'|'terminal_open'|'terminal_stop'|'setup_install'|'setup_remove'|'setup_sync_policy'|'setup_sync_git', task_id?: string, knowledge_id?: string, agent?: string} */
+    /** @return array{route: 'health'|'home'|'board'|'board_new'|'board_create'|'setup'|'prompts'|'commands'|'coordination'|'knowledge'|'knowledge_dream'|'knowledge_dream_write'|'knowledge_finding'|'knowledge_proposal'|'knowledge_guidance'|'map'|'map_graph'|'map_symbol'|'map_context'|'map_source'|'map_impact'|'search'|'task'|'task_progress'|'task_progress_json'|'task_edit'|'task_update'|'task_move'|'task_claim'|'task_release'|'task_contract'|'task_contract_propose'|'task_prompts'|'task_learning'|'context'|'work'|'evidence'|'history'|'handoff'|'task_review_html'|'approve'|'reject'|'review_ack'|'learning'|'attention'|'runner_run'|'runner_resume'|'runner_cancel'|'terminal_open'|'terminal_stop'|'setup_install'|'setup_remove'|'setup_sync_policy'|'setup_sync_git', task_id?: string, knowledge_id?: string, agent?: string} */
     public function match(Request $request): array
     {
         if ($request->method === 'GET' || $request->method === 'HEAD') {
@@ -26,6 +26,9 @@ final readonly class Router
             }
             if ($request->path === '/commands') {
                 return ['route' => 'commands'];
+            }
+            if ($request->path === '/coordination') {
+                return ['route' => 'coordination'];
             }
             if ($request->path === '/board') {
                 return ['route' => 'board'];
@@ -162,6 +165,19 @@ final readonly class Router
         }
 
         throw new InvalidArgumentException('Route not found.');
+    }
+
+    /**
+     * The task page path for an owner task id, or null when the task route would not open that exact id:
+     * the route accepts only card-style ids and upper-cases them, so any other id would 404 or open another task.
+     */
+    public static function taskPath(string $taskId): ?string
+    {
+        if (preg_match('#^[A-Za-z][A-Za-z0-9]*-[0-9]+$#', $taskId) !== 1 || strtoupper($taskId) !== $taskId) {
+            return null;
+        }
+
+        return '/task/' . $taskId;
     }
 
     private function taskId(string $path, string $pattern): ?string
