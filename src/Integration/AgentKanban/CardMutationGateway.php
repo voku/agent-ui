@@ -227,6 +227,34 @@ final readonly class CardMutationGateway
         return $this->snapshot($result->card, $context->config->id ?? $context->config->projectPrefix, []);
     }
 
+    /**
+     * Bring an archived card back to the board in a named human's name: agent-kanban records
+     * `Restored by` and `Restored at`, and refuses when a live card with the id already exists.
+     */
+    public function restore(string $taskId, string $restoredBy, ?string $expectedRevision = null): CardSnapshot
+    {
+        $cardId = CardId::fromString($taskId);
+        $context = null;
+        foreach ($this->allContexts() as $candidate) {
+            if ($candidate->repository->findArchived($cardId) !== null) {
+                $context = $candidate;
+
+                break;
+            }
+        }
+        $context ??= $this->context();
+        $service = new CardMutationService($context->rootPath, $context->config, $context->repository);
+
+        $revision = $expectedRevision !== null && trim($expectedRevision) !== ''
+            ? CardRevision::fromHex($expectedRevision)
+            : null;
+
+        $result = $service->restore($cardId, expectedRevision: $revision, restoredBy: $restoredBy);
+        $policy = new TransitionPolicy($context->config);
+
+        return $this->snapshot($result->card, $context->config->id ?? $context->config->projectPrefix, $policy->allowedTargets($result->card->lane));
+    }
+
     public function claim(
         string $taskId,
         string $actor,

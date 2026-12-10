@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use voku\AgentKanban\Domain\ArchiveDisposition;
 use voku\AgentKanban\Domain\CardMove;
+use voku\AgentKanban\Domain\CardRestore;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Security\CsrfTokenManager;
@@ -169,6 +170,84 @@ final class NamedBoardMutationTest extends TestCase
         self::assertSame(400, $response->status);
         self::assertSame($before, hash_file('sha256', $live));
         self::assertFileDoesNotExist($this->root . '/.agent-loop/todo/archive/NAM-1.md');
+    }
+
+    public function testANamedRestoreBringsTheCardBackAndRecordsTheRestorer(): void
+    {
+        $this->archiveAsLars();
+
+        $response = $this->app()->handle(new Request('POST', '/task/NAM-1/restore', body: [
+            '_csrf' => (new CsrfTokenManager())->token(),
+            'actor' => 'Maria <QA>',
+        ]));
+
+        self::assertSame(303, $response->status);
+        self::assertSame('/task/NAM-1', $response->headers['Location']);
+        self::assertFileDoesNotExist($this->root . '/.agent-loop/todo/archive/NAM-1.md');
+        $card = (string) file_get_contents($this->root . '/.agent-loop/todo/cards/NAM-1.md');
+        self::assertStringContainsString('- **' . CardRestore::RESTORED_BY_LABEL . ':** Maria <QA>', $card);
+        self::assertStringContainsString('- **' . CardRestore::RESTORED_AT_LABEL . ':** ', $card);
+        self::assertStringNotContainsString(ArchiveDisposition::ARCHIVED_BY_LABEL, $card, 'the archive fields no longer apply');
+
+        $page = $this->app()->handle(new Request('GET', '/task/NAM-1'));
+        self::assertSame(200, $page->status);
+        self::assertStringContainsString('Restored from the archive by <strong>Maria &lt;QA&gt;</strong> at ', $page->body);
+        self::assertStringNotContainsString('<details data-task-restore', $page->body);
+        self::assertStringContainsString('action="/task/NAM-1/archive"', $page->body, 'the live card can be archived again');
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function refusedRestores(): iterable
+    {
+        yield 'no name' => [[]];
+        yield 'blank name' => [['actor' => '   ']];
+        yield 'a name of two lines' => [['actor' => "Lars\nsomeone else"]];
+        yield 'a stale revision' => [['actor' => 'Lars', 'expected_revision' => str_repeat('0', 64)]];
+    }
+
+    /**
+     * @param array<string, string> $fields
+     */
+    #[DataProvider('refusedRestores')]
+    public function testARestoreWithoutANameOrFromAStalePageIsRefusedAndChangesNothing(array $fields): void
+    {
+        $this->archiveAsLars();
+        $archive = $this->root . '/.agent-loop/todo/archive/NAM-1.md';
+        $before = hash_file('sha256', $archive);
+
+        $response = $this->app()->handle(new Request('POST', '/task/NAM-1/restore', body: [
+            '_csrf' => (new CsrfTokenManager())->token(),
+            ...$fields,
+        ]));
+
+        self::assertContains($response->status, [400, 409]);
+        self::assertSame($before, hash_file('sha256', $archive));
+        self::assertFileDoesNotExist($this->root . '/.agent-loop/todo/cards/NAM-1.md');
+    }
+
+    public function testTheArchivedTaskPageOffersANamedRestoreWithItsRevision(): void
+    {
+        $this->archiveAsLars();
+
+        $page = $this->app()->handle(new Request('GET', '/task/NAM-1'));
+
+        self::assertSame(200, $page->status);
+        self::assertStringContainsString('<details data-task-restore', $page->body);
+        self::assertStringContainsString('action="/task/NAM-1/restore"', $page->body);
+        self::assertMatchesRegularExpression('/action="\/task\/NAM-1\/restore".*?name="expected_revision" value="[0-9a-f]{64}"/s', $page->body);
+        self::assertStringNotContainsString('data-task-restored', $page->body);
+    }
+
+    private function archiveAsLars(): void
+    {
+        $response = $this->app()->handle(new Request('POST', '/task/NAM-1/archive', body: [
+            '_csrf' => (new CsrfTokenManager())->token(),
+            'disposition' => 'completed',
+            'actor' => 'Lars',
+        ]));
+        self::assertSame(303, $response->status);
     }
 
     public function testABoardWithoutAnArchiveOffersNoArchive(): void

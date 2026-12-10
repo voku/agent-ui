@@ -217,6 +217,7 @@ final readonly class Application
                 'task_update' => $this->task->update($route['task_id'] ?? '', $request),
                 'task_move' => $this->task->move($route['task_id'] ?? '', $request),
                 'task_archive' => $this->task->archive($route['task_id'] ?? '', $request),
+                'task_restore' => $this->task->restore($route['task_id'] ?? '', $request),
                 'task_claim' => $this->task->claim($route['task_id'] ?? '', $request),
                 'task_release' => $this->task->release($route['task_id'] ?? '', $request),
                 'task_contract' => $this->task->contractView($route['task_id'] ?? ''),

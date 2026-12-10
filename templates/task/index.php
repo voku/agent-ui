@@ -353,6 +353,18 @@ require __DIR__ . '/../layout/header.php';
 
     <?php if ($card->archived): ?>
         <p class="note" data-task-archived-note style="margin-top:12px">agent-kanban holds this card in its archive. The card is read-only here: no lane move, claim or edit applies. Its Contract, workflow, evidence and history remain readable from agent-loop.</p>
+        <details data-task-restore style="margin-top:12px">
+            <summary>Restore this card to the board</summary>
+            <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/restore" style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                <input type="hidden" name="expected_revision" value="<?= TemplateRenderer::escape($card->revision) ?>">
+                <label class="small">Restored by <input required maxlength="200" name="actor" autocomplete="name" placeholder="who is restoring" data-remember-actor></label>
+                <button class="btn" type="submit">Restore card</button>
+            </form>
+            <p class="small faint" style="margin:4px 0 0">agent-kanban brings the card back and records your name and the time. agent-loop leaves a card that a named human restored after the task's Run closed; a later Run of the task archives it as usual. A restore in the same second as the close is archived again by that close: restore it once more. The task's workflow status shows how agent-loop reads this restore.</p>
+        </details>
+    <?php elseif ($card->restoredBy !== null): ?>
+        <p class="small" data-task-restored style="margin-top:12px">Restored from the archive by <strong><?= TemplateRenderer::escape($card->restoredBy) ?></strong><?php if ($card->restoredAt !== null): ?> at <?= TemplateRenderer::escape($card->restoredAt) ?><?php endif; ?> <span class="faint">(agent-kanban)</span></p>
     <?php endif; ?>
 
     <?php if ($workflow->developerHints === null): ?>

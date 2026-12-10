@@ -43,6 +43,13 @@ final readonly class CardSnapshot
          * The card's board has an archive directory, so agent-kanban can archive this live card.
          */
         public bool $archivable = false,
+        /**
+         * The named human who last restored this card from the archive, as agent-kanban records it
+         * (`Restored by`); null for a card no named human restored since its last archive.
+         */
+        public ?string $restoredBy = null,
+        /** When that restore happened (`Restored at`, UTC), or null when agent-kanban records none it can read. */
+        public ?string $restoredAt = null,
     ) {
     }
 }

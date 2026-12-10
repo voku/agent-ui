@@ -93,6 +93,19 @@ allow from the card's lane are offered.
   `archiveDirectory`. Archiving needs a name and a disposition, `completed` or
   `dropped`. `agent-kanban` records both on the card (`Archived by`,
   `Archive disposition`).
+- **Restore.** An archived card's task page offers **Restore this card to the
+  board**. A restore needs a name. `agent-kanban` brings the card back, removes
+  the archive fields, and records `Restored by` and `Restored at`. The task page
+  then shows who restored it and when. A restore is refused with `409` when
+  the archive changed since the page was shown, or when a live card with the
+  same id exists.
+
+  `agent-loop` leaves a card that a named human restored after the task's Run
+  closed; a later Run of the task archives it again as usual. A restore in the
+  same second as the close, or one made in `agent-loop`'s own name or a
+  `standing:` name, is not such a decision. `agent-loop`'s close archives that
+  card again. Archiving only moves the card into the archive, so nothing is
+  lost: restore it again, once the close has finished.
 
 ### Pausing and resuming governed work
 
