@@ -14,9 +14,20 @@ use voku\AgentKanban\Exception\NotFoundException;
 use voku\AgentKanban\Transition\TransitionPolicy;
 use voku\AgentLoop\ProjectLayout;
 
-final readonly class BoardProjectionGateway
+final class BoardProjectionGateway
 {
-    private ProjectLayout $layout;
+    private readonly ProjectLayout $layout;
+
+    /**
+     * agent-loop's board root, resolved once for this gateway.
+     *
+     * Resolving it walks the whole board tree, archive included, to refuse a
+     * symbolic link. One request builds one gateway, so the walk now runs once
+     * per request instead of once per card: the coordination page looks up a
+     * card for every governed task, and with a thousand card files each walk
+     * cost more than a millisecond.
+     */
+    private ?string $boardRoot = null;
 
     public function __construct(string $projectRoot)
     {
@@ -26,7 +37,7 @@ final readonly class BoardProjectionGateway
     public function board(?string $boardId = null): BoardSnapshot
     {
         $factory = new BoardContextFactory();
-        $allContexts = $factory->createAll($this->layout->boardRoot());
+        $allContexts = $factory->createAll($this->boardRoot());
 
         $activeContext = $this->context($boardId);
         $activeKey = $activeContext->config->id ?? $activeContext->config->projectPrefix;
@@ -63,7 +74,7 @@ final readonly class BoardProjectionGateway
     public function card(string $taskId): CardSnapshot
     {
         $factory = new BoardContextFactory();
-        $allContexts = $factory->createAll($this->layout->boardRoot());
+        $allContexts = $factory->createAll($this->boardRoot());
         $cardId = CardId::fromString($taskId);
 
         foreach ($allContexts as $context) {
@@ -109,9 +120,14 @@ final readonly class BoardProjectionGateway
         return $this->snapshot($loaded, $boardKey, $transitions, archivable: $context->config->archiveDirectory !== null);
     }
 
+    private function boardRoot(): string
+    {
+        return $this->boardRoot ??= $this->layout->boardRoot();
+    }
+
     private function context(?string $boardId = null): BoardContext
     {
-        return (new BoardContextFactory())->create($this->layout->boardRoot(), null, null, $boardId);
+        return (new BoardContextFactory())->create($this->boardRoot(), null, null, $boardId);
     }
 
     /**
