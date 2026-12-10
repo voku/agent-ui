@@ -104,7 +104,8 @@ allow from the card's lane are offered.
   closed; a later Run of the task archives it again as usual. A restore in the
   same second as the close, or one made in `agent-loop`'s own name or a
   `standing:` name, is not such a decision. `agent-loop`'s close archives that
-  card again.
+  card again. Archiving only moves the card into the archive, so nothing is
+  lost: restore it again, once the close has finished.
 
 ### Pausing and resuming governed work
 
