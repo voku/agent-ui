@@ -424,6 +424,24 @@ require __DIR__ . '/../layout/header.php';
     <p style="margin:14px 0 0"><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($card->id) ?>/work">Inspect scope &amp; review →</a></p>
 </section>
 
+<?php $retirement = $workflow->references['retirement'] ?? null; ?>
+<?php if (is_array($retirement) && ($retirement['state'] ?? null) === 'retired'): ?>
+    <p class="eyebrow">Run retirement</p>
+    <section class="panel" data-run-retirement>
+        <div class="action__head">
+            <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone(is_string($retirement['status'] ?? null) ? $retirement['status'] : 'retired')) ?>" data-run-retirement-status><?= TemplateRenderer::escape(Presentation::label(is_string($retirement['status'] ?? null) ? $retirement['status'] : 'retired')) ?></span>
+            <span class="small faint">
+                <?php if (is_string($retirement['retired_by'] ?? null)): ?>by <strong><?= TemplateRenderer::escape($retirement['retired_by']) ?></strong><?php endif; ?>
+                <?php if (is_string($retirement['retired_at'] ?? null)): ?> on <?= TemplateRenderer::escape($retirement['retired_at']) ?><?php endif; ?>
+            </span>
+        </div>
+        <?php if (is_string($retirement['reason'] ?? null) && $retirement['reason'] !== ''): ?>
+            <p style="margin:8px 0 0;white-space:pre-wrap" data-run-retirement-reason><?= TemplateRenderer::escape($retirement['reason']) ?></p>
+        <?php endif; ?>
+        <p class="note">agent-loop retired this Run; it was not closed through its validation and review gates. The status and reason are agent-loop's own.</p>
+    </section>
+<?php endif; ?>
+
 <?php if ($workflow->references !== []): ?>
     <details class="panel owner-refs">
         <summary><span class="eyebrow" style="margin:0">Owner references</span> <span class="small faint">the state each owning package reports for this task's artifacts</span></summary>

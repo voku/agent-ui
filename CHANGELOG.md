@@ -16,10 +16,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 - A move or archive sent from a page that showed an older card is refused: the board's buttons and drops now send the revision they showed, as the task page already did, and agent-kanban's refusal (the card changed, or someone else holds it) is shown as "The card changed" (409) with its message instead of a generic error. A move or archive agent-kanban rejects as invalid (a transition the board does not permit) is a 400 with its message.
 
+- The task page shows agent-loop's retirement of the task's Run, when it reports one: its status (`board completed`, `abandoned`, `superseded`), who retired it and when, and agent-loop's reason verbatim. A Run a named human ended by archiving its card as completed is thereby told apart from a Run closed through its validation and review gates: agent-loop's reason says it verified nothing.
+
 ### Dependencies
 
 - Require `voku/agent-kanban ^0.5.3`, for `Moved by`/`Moved from` and the named archive.
-- Require `voku/agent-loop ^0.21.25`: the checked-in managed skills and subagents are regenerated from it (`setup install-assets`), and its coordination projection hands an all-digit task id over as a string.
+- Require `voku/agent-loop ^0.21.26`, the release that reads them: a named move back to a waiting lane pauses the Run, a named move on resumes it, and a named archive closes it as `board_completed` or retires it as abandoned (agent-loop #1666, #1668, #1670). An end-to-end test drives this through the UI against the real Loop. The checked-in managed skills and subagents are regenerated from it (`setup install-assets`), and its coordination projection hands an all-digit task id over as a string.
 
 ## [0.23.0] - 2026-12-07
 
