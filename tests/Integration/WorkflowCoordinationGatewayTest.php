@@ -134,7 +134,8 @@ final class WorkflowCoordinationGatewayTest extends TestCase
                 $ownerIds[] = $entry['task_id'];
             }
         }
-        self::assertContains(123, $ownerIds, 'the owner hands an all-digit id over as an int');
+        // Older owners hand an all-digit id over as an int (PHP array keys), newer ones as the string it is.
+        self::assertContains('123', array_map(static fn (mixed $id): string => is_int($id) || is_string($id) ? (string) $id : '', $ownerIds), 'the owner reports the all-digit task');
         $mapped = [];
         foreach ($view->groups as $group => $entries) {
             self::assertCount((int) ($view->counts[$group] ?? 0), $entries, 'every counted task is listed');
