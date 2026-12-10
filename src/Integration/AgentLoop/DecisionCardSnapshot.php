@@ -27,6 +27,12 @@ use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjector;
  * own block (and dropped alone when unreadable), and other nested structures (such as
  * blockers, which Loop restates as `why_now` lines) are left to the owner views
  * that present them.
+ *
+ * The owner's `proposed_outcomes` (the declared behavior anchors, the acceptance
+ * criteria and, after a revision, the previous Contract declaration with the
+ * self-asserted attribution text) are read as their own block. A human must
+ * see them next to the approval command, so a block this UI cannot read is not
+ * dropped silently: the card keeps a marker and the page says so.
  */
 final readonly class DecisionCardSnapshot
 {
@@ -44,6 +50,9 @@ final readonly class DecisionCardSnapshot
      * @param ?string $question the decision in one line (agent-loop#1185); null when the owner sends none
      * @param ?string $goal the Contract goal; null without a Contract
      * @param ?string $blocked what waits on the answer; null when the owner sends none
+     * @param ?array{state: string, behavior_anchors: list<string>, acceptance_criteria: list<string>, previous: ?array{revision: int, recorded_as_approved: bool, behavior_anchors: list<string>, acceptance_criteria: list<string>}, criteria_unchanged_since_previous_revision: ?bool, attributions: list<array{revision: int, source: string, value: string, status: string}>, owner_note_review: ?array{state: string, conflict_detection: string, guidance: string}} $proposedOutcomes
+     *        the owner's proposed_outcomes with subject.owner_attributions; null when it sends none or a shape this UI does not understand
+     * @param bool $proposedOutcomesUnreadable the owner sent proposed_outcomes this UI could not read
      */
     public function __construct(
         public string $type,
@@ -69,6 +78,8 @@ final readonly class DecisionCardSnapshot
         public ?string $question = null,
         public ?string $goal = null,
         public ?string $blocked = null,
+        public ?array $proposedOutcomes = null,
+        public bool $proposedOutcomesUnreadable = false,
     ) {
     }
 
@@ -177,6 +188,14 @@ final readonly class DecisionCardSnapshot
         // card it is optional: an absent or unreadable one drops only this block.
         $reviewBudget = self::reviewBudget($subjectRaw['review_budget'] ?? null);
 
+        // What approval would declare as the intended outcome (agent-loop proposed_outcomes).
+        $proposedOutcomes = null;
+        $proposedOutcomesUnreadable = false;
+        if (array_key_exists('proposed_outcomes', $card) && $card['proposed_outcomes'] !== null) {
+            $proposedOutcomes = self::proposedOutcomes($card['proposed_outcomes'], $subjectRaw['owner_attributions'] ?? []);
+            $proposedOutcomesUnreadable = $proposedOutcomes === null;
+        }
+
         // The subject is an owner-defined map; only scalar facts are shown, in
         // owner order, and the key is shown as the owner wrote it.
         $subject = [];
@@ -215,7 +234,93 @@ final readonly class DecisionCardSnapshot
             question: $question,
             goal: $goal,
             blocked: $blocked,
+            proposedOutcomes: $proposedOutcomes,
+            proposedOutcomesUnreadable: $proposedOutcomesUnreadable,
         );
+    }
+
+    /**
+     * @return ?array{state: string, behavior_anchors: list<string>, acceptance_criteria: list<string>, previous: ?array{revision: int, recorded_as_approved: bool, behavior_anchors: list<string>, acceptance_criteria: list<string>}, criteria_unchanged_since_previous_revision: ?bool, attributions: list<array{revision: int, source: string, value: string, status: string}>, owner_note_review: ?array{state: string, conflict_detection: string, guidance: string}}
+     */
+    private static function proposedOutcomes(mixed $raw, mixed $attributionsRaw): ?array
+    {
+        if (!is_array($raw)) {
+            return null;
+        }
+        $state = $raw['state'] ?? null;
+        $anchors = self::strings($raw['behavior_anchors'] ?? null);
+        $criteria = self::strings($raw['acceptance_criteria'] ?? null);
+        $unchanged = $raw['criteria_unchanged_since_previous_revision'] ?? null;
+        if (!is_string($state) || $anchors === null || $criteria === null || !($unchanged === null || is_bool($unchanged))) {
+            return null;
+        }
+
+        $previous = null;
+        $previousRaw = $raw['previous_contract_declaration'] ?? null;
+        if ($previousRaw !== null) {
+            if (!is_array($previousRaw)) {
+                return null;
+            }
+            $previousAnchors = self::strings($previousRaw['behavior_anchors'] ?? null);
+            $previousCriteria = self::strings($previousRaw['acceptance_criteria'] ?? null);
+            $revision = $previousRaw['revision'] ?? null;
+            $approved = $previousRaw['recorded_as_approved'] ?? null;
+            if (!is_int($revision) || !is_bool($approved) || $previousAnchors === null || $previousCriteria === null) {
+                return null;
+            }
+            $previous = [
+                'revision' => $revision,
+                'recorded_as_approved' => $approved,
+                'behavior_anchors' => $previousAnchors,
+                'acceptance_criteria' => $previousCriteria,
+            ];
+        }
+
+        $review = null;
+        $reviewRaw = $raw['owner_note_review'] ?? null;
+        if ($reviewRaw !== null) {
+            if (
+                !is_array($reviewRaw) || !is_string($reviewRaw['state'] ?? null)
+                || !is_string($reviewRaw['conflict_detection'] ?? null) || !is_string($reviewRaw['guidance'] ?? null)
+            ) {
+                return null;
+            }
+            $review = [
+                'state' => $reviewRaw['state'],
+                'conflict_detection' => $reviewRaw['conflict_detection'],
+                'guidance' => $reviewRaw['guidance'],
+            ];
+        }
+
+        // The attribution text the owner note review compares; Loop sends it in the subject.
+        if (!is_array($attributionsRaw) || !array_is_list($attributionsRaw)) {
+            return null;
+        }
+        $attributions = [];
+        foreach ($attributionsRaw as $attribution) {
+            if (
+                !is_array($attribution) || !is_int($attribution['revision'] ?? null) || !is_string($attribution['source'] ?? null)
+                || !is_string($attribution['value'] ?? null) || !is_string($attribution['status'] ?? null)
+            ) {
+                return null;
+            }
+            $attributions[] = [
+                'revision' => $attribution['revision'],
+                'source' => $attribution['source'],
+                'value' => $attribution['value'],
+                'status' => $attribution['status'],
+            ];
+        }
+
+        return [
+            'state' => $state,
+            'behavior_anchors' => $anchors,
+            'acceptance_criteria' => $criteria,
+            'previous' => $previous,
+            'criteria_unchanged_since_previous_revision' => $unchanged,
+            'attributions' => $attributions,
+            'owner_note_review' => $review,
+        ];
     }
 
     /**
