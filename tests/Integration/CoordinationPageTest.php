@@ -110,6 +110,7 @@ final class CoordinationPageTest extends TestCase
                     'sessions' => [['session_id' => 's-1', 'status' => 'open', 'claimed_by' => 'bob']],
                     'next_action_kind' => 'command',
                     'next_action' => 'agent-loop enter APP-7',
+                    'next_action_invocation' => ['executable' => 'agent-loop', 'arguments' => ['enter', 'APP-7', '--by', '<actor name>'], 'template' => true],
                     'blockers' => [['code' => 'x', 'owner' => 'agent-kanban', 'message' => 'Card is blocked.']],
                     'disagreements' => [['code' => 'board.ready_with_governed_run', 'owner' => 'agent-kanban', 'message' => 'Card waits in READY.']],
                     'error' => 'Owner error text.',
@@ -132,6 +133,7 @@ final class CoordinationPageTest extends TestCase
             '· revision 4',
             '· DOING',
             'Next (command): <code>agent-loop enter APP-7</code>',
+            'Invocation <span class="pill pill--attention">template</span>: <code class="decision-facts__chip">agent-loop</code><code class="decision-facts__chip">enter</code><code class="decision-facts__chip">APP-7</code><code class="decision-facts__chip">--by</code><code class="decision-facts__chip">&lt;actor name&gt;</code>',
             'Claim: alice (expired), expires 2026-12-08T00:00:00+00:00',
             'Session s-1: open (bob)',
             'Blocker (agent-kanban): Card is blocked.',
@@ -160,6 +162,26 @@ final class CoordinationPageTest extends TestCase
         self::assertSame(1, substr_count($html, 'data-coordination-not-listed'), 'a group listing all it counts gets no hint');
         self::assertStringNotContainsString('Blocked by', $html, 'the owner text is not prefixed with a claim the group may not make');
         self::assertStringContainsString('Human decision required <span class="board-switcher__count">0</span>', $html);
+        self::assertSame(1, substr_count($html, 'data-coordination-invocation'), 'only the entry with an owner invocation shows one');
+    }
+
+    public function testAnInvocationOfAnotherShapeIsNotShown(): void
+    {
+        foreach ([
+            'arguments not strings' => ['executable' => 'agent-loop', 'arguments' => ['enter', 7], 'template' => false],
+            'template not a bool' => ['executable' => 'agent-loop', 'arguments' => [], 'template' => 'yes'],
+            'no executable' => ['arguments' => [], 'template' => false],
+            'not a map' => 'agent-loop enter',
+        ] as $case => $invocation) {
+            $view = WorkflowCoordinationGateway::fromOwnerArray([
+                'schema_version' => '1.0',
+                'groups' => ['runnable' => [['task_id' => 'APP-7', 'next_action' => 'agent-loop enter APP-7', 'next_action_invocation' => $invocation]]],
+            ]);
+            $entry = $view->groups['runnable'][0] ?? null;
+            self::assertNotNull($entry, $case);
+            self::assertNull($entry['next_action_invocation'], $case);
+            self::assertSame('agent-loop enter APP-7', $entry['next_action'], $case);
+        }
     }
 
     public function testTheTaskPathAcceptsOnlyIdsTheTaskRouteOpensUnchanged(): void

@@ -21,6 +21,7 @@ namespace voku\AgentUi\Integration\AgentLoop;
  *     state: string|null,
  *     next_action_kind: string|null,
  *     next_action: string|null,
+ *     next_action_invocation: array{executable: string, arguments: list<string>, template: bool}|null,
  *     blockers: list<array{code: string, owner: string, message: string}>,
  *     disagreements: list<array{code: string, owner: string, message: string}>,
  *     decision_title: string|null,

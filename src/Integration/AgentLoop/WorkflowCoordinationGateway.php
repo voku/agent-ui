@@ -124,6 +124,7 @@ final readonly class WorkflowCoordinationGateway
             'state' => self::string($entry['state'] ?? null),
             'next_action_kind' => self::string($entry['next_action_kind'] ?? null),
             'next_action' => self::string($entry['next_action'] ?? null),
+            'next_action_invocation' => self::invocation($entry['next_action_invocation'] ?? null),
             'blockers' => $blockers,
             'disagreements' => self::findings($entry['disagreements'] ?? null),
             'decision_title' => is_array($card) ? self::string($card['title'] ?? null) : null,
@@ -148,6 +149,31 @@ final readonly class WorkflowCoordinationGateway
         }
 
         return $findings;
+    }
+
+    /**
+     * The owner's structured next action: the executable and its arguments as separate tokens, and whether
+     * agent-loop marks it as a template. Any other shape is no invocation; the next_action text still shows.
+     *
+     * @return array{executable: string, arguments: list<string>, template: bool}|null
+     */
+    private static function invocation(mixed $value): ?array
+    {
+        if (!is_array($value) || !is_string($value['executable'] ?? null) || !is_bool($value['template'] ?? null)) {
+            return null;
+        }
+        $arguments = $value['arguments'] ?? null;
+        if (!is_array($arguments) || !array_is_list($arguments)) {
+            return null;
+        }
+        foreach ($arguments as $argument) {
+            if (!is_string($argument)) {
+                return null;
+            }
+        }
+
+        /** @var list<string> $arguments */
+        return ['executable' => $value['executable'], 'arguments' => $arguments, 'template' => $value['template']];
     }
 
     private static function string(mixed $value): ?string

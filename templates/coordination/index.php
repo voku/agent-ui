@@ -70,6 +70,9 @@ foreach (array_keys($view->counts) as $countedGroup) {
                         <?php if ($entry['next_action'] !== null): ?>
                             <br>Next<?php if ($entry['next_action_kind'] !== null): ?> (<?= TemplateRenderer::escape($entry['next_action_kind']) ?>)<?php endif; ?>: <code><?= TemplateRenderer::escape($entry['next_action']) ?></code>
                         <?php endif; ?>
+                        <?php if ($entry['next_action_invocation'] !== null): ?>
+                            <br><span class="small" data-coordination-invocation>Invocation<?php if ($entry['next_action_invocation']['template']): ?> <span class="pill pill--attention">template</span><?php endif; ?>: <code class="decision-facts__chip"><?= TemplateRenderer::escape($entry['next_action_invocation']['executable']) ?></code><?php foreach ($entry['next_action_invocation']['arguments'] as $argument): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($argument) ?></code><?php endforeach; ?></span>
+                        <?php endif; ?>
                         <?php if ($entry['claim'] !== null): ?>
                             <br>Claim: <?= TemplateRenderer::escape($entry['claim']['actor']) ?><?= $entry['claim']['expired'] ? ' (expired)' : '' ?><?php if ($entry['claim']['expires_at'] !== null): ?>, expires <?= TemplateRenderer::escape($entry['claim']['expires_at']) ?><?php endif; ?>
                         <?php endif; ?>
