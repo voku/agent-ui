@@ -24,6 +24,7 @@ namespace voku\AgentUi\Integration\AgentLoop;
  *     blockers: list<array{code: string, owner: string, message: string}>,
  *     disagreements: list<array{code: string, owner: string, message: string}>,
  *     decision_title: string|null,
+ *     decision_card: DecisionCardSnapshot|null,
  *     error: string|null
  * }
  */

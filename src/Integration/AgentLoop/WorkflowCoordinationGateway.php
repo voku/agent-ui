@@ -127,6 +127,8 @@ final readonly class WorkflowCoordinationGateway
             'blockers' => $blockers,
             'disagreements' => self::findings($entry['disagreements'] ?? null),
             'decision_title' => is_array($card) ? self::string($card['title'] ?? null) : null,
+            // The whole card, parsed as the task page parses it: a shape this UI does not understand yields none.
+            'decision_card' => is_array($card) ? DecisionCardSnapshot::fromOwnerArray($card) : null,
             'error' => self::string($entry['error'] ?? null),
         ];
     }

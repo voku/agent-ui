@@ -65,7 +65,7 @@ foreach (array_keys($view->counts) as $countedGroup) {
                         <?php if ($entry['contract_revision'] !== null): ?> · revision <?= (int) $entry['contract_revision'] ?><?php endif; ?>
                         <?php if ($entry['board'] !== null): ?> · <?= TemplateRenderer::escape($entry['board']['lane']) ?><?php endif; ?>
                         <?php if ($entry['decision_title'] !== null): ?>
-                            <br>Decision: <?= TemplateRenderer::escape($entry['decision_title']) ?><?php if (is_string($taskPath)): ?> (<a href="<?= TemplateRenderer::escape($taskPath) ?>">full card on the task page</a>)<?php endif; ?>
+                            <br>Decision: <?= TemplateRenderer::escape($entry['decision_title']) ?><?php if (is_string($taskPath)): ?> (<a href="<?= TemplateRenderer::escape($taskPath) ?>">full card on the task page</a>)<?php elseif ($entry['decision_card'] !== null): ?> (<a href="/coordination/decision?task=<?= TemplateRenderer::escape(rawurlencode($entry['task_id'])) ?>" data-coordination-decision>full card</a>)<?php endif; ?>
                         <?php endif; ?>
                         <?php if ($entry['next_action'] !== null): ?>
                             <br>Next<?php if ($entry['next_action_kind'] !== null): ?> (<?= TemplateRenderer::escape($entry['next_action_kind']) ?>)<?php endif; ?>: <code><?= TemplateRenderer::escape($entry['next_action']) ?></code>

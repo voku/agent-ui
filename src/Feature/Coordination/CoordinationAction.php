@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use Throwable;
 use UnexpectedValueException;
+use voku\AgentUi\Http\Request;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Http\Router;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
@@ -51,6 +52,49 @@ final readonly class CoordinationAction
         }
 
         return Response::html($this->templates->render('coordination/index', ['view' => $view, 'taskPages' => $taskPages]));
+    }
+
+    /**
+     * GET /coordination/decision?task=<id>: the full decision card agent-loop's coordination view carries for a task,
+     * read-only. It exists for tasks the task page cannot open (an id only a Contract, Run or Session knows), so the
+     * owner's card is shown whole before anyone is asked, as the view's note requires. It records nothing: the
+     * decision is answered through agent-loop.
+     */
+    public function decision(Request $request): Response
+    {
+        $taskId = $request->query['task'] ?? '';
+        try {
+            $view = $this->gateway->coordination(new DateTimeImmutable());
+        } catch (UnexpectedValueException $exception) {
+            return Response::html($this->templates->render('error/index', [
+                'status' => 503,
+                'heading' => 'Coordination view unavailable',
+                'message' => $exception->getMessage(),
+                'note' => "agent-loop's coordination view was read but not rendered; nothing was changed.",
+            ]), 503);
+        }
+
+        foreach ($view->groups as $entries) {
+            foreach ($entries as $entry) {
+                if ($entry['task_id'] === $taskId && $entry['decision_card'] !== null) {
+                    return Response::html($this->templates->render('coordination/decision', [
+                        'taskId' => $taskId,
+                        'decisionCard' => $entry['decision_card'],
+                        'nextActionKind' => $entry['next_action_kind'],
+                        'nextAction' => $entry['next_action'],
+                        'taskPage' => $this->taskPage($taskId),
+                        'observedAt' => $view->observedAt,
+                    ]));
+                }
+            }
+        }
+
+        return Response::html($this->templates->render('error/index', [
+            'status' => 404,
+            'heading' => 'No pending decision',
+            'message' => sprintf("agent-loop's coordination view holds no decision card for task %s.", $taskId),
+            'note' => 'The decision may have been answered, or the task id is not one agent-loop knows.',
+        ]), 404);
     }
 
     /**
