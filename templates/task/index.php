@@ -322,17 +322,33 @@ require __DIR__ . '/../layout/header.php';
     </div>
 
     <?php if ($card->allowedTransitions !== []): ?>
-        <div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/move" data-task-move style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+            <input type="hidden" name="expected_revision" value="<?= TemplateRenderer::escape($card->revision) ?>">
+            <label class="small faint">Moving as <input name="actor" maxlength="200" autocomplete="name" placeholder="your name (optional)" data-remember-actor></label>
             <span class="small faint">Transition lane:</span>
             <?php foreach ($card->allowedTransitions as $targetLane): ?>
-                <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/move" style="margin:0;display:inline">
-                    <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-                    <input type="hidden" name="target_lane" value="<?= TemplateRenderer::escape($targetLane) ?>">
-                    <input type="hidden" name="expected_revision" value="<?= TemplateRenderer::escape($card->revision) ?>">
-                    <button class="btn" type="submit">Move to <?= TemplateRenderer::escape($targetLane) ?></button>
-                </form>
+                <button class="btn" type="submit" name="target_lane" value="<?= TemplateRenderer::escape($targetLane) ?>">Move to <?= TemplateRenderer::escape($targetLane) ?></button>
             <?php endforeach; ?>
-        </div>
+        </form>
+        <p class="small faint" style="margin:4px 0 0">agent-kanban records a named mover. A named move from work back to a waiting lane pauses the task in agent-loop until you move it on.</p>
+    <?php endif; ?>
+
+    <?php if ($card->archivable && !$card->archived): ?>
+        <details data-task-archive style="margin-top:12px">
+            <summary>Archive this card</summary>
+            <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/archive" style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                <input type="hidden" name="expected_revision" value="<?= TemplateRenderer::escape($card->revision) ?>">
+                <label class="small">As <select name="disposition" required>
+                    <option value="completed">completed</option>
+                    <option value="dropped">dropped</option>
+                </select></label>
+                <label class="small">Archived by <input required maxlength="200" name="actor" autocomplete="name" placeholder="who is archiving" data-remember-actor></label>
+                <button class="btn" type="submit">Archive card</button>
+            </form>
+            <p class="small faint" style="margin:4px 0 0">agent-kanban records the disposition and your name. At its next command agent-loop closes the task's open Run as <code>board_completed</code> (completed) or retires it as abandoned (dropped). agent-loop verifies nothing for a board-completed Run.</p>
+        </details>
     <?php endif; ?>
 
     <?php if ($card->archived): ?>

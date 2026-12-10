@@ -215,6 +215,14 @@ require __DIR__ . '/../layout/header.php';
 </section>
 <?php endif; ?>
 
+<?php if ($board->cards !== []): ?>
+<p class="small faint" data-board-mover style="margin:0 0 8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+    <label for="board-mover">Moving as</label>
+    <input id="board-mover" maxlength="200" autocomplete="name" placeholder="your name" data-remember-actor style="font-size:12px;padding:2px 6px">
+    <span>A named move is the human's: agent-loop pauses a task whose card you move from work back to a waiting lane and waits for you. Without a name (or without JavaScript) a move is unattributed. Drag a card onto a lane its buttons offer, or use the buttons.</span>
+</p>
+<?php endif; ?>
+
 <div class="lanes">
     <?php foreach ($board->lanes as $lane): ?>
         <?php
@@ -225,7 +233,7 @@ require __DIR__ . '/../layout/header.php';
             }
         }
         ?>
-        <section class="lane">
+        <section class="lane" data-board-lane="<?= TemplateRenderer::escape($lane) ?>">
             <header class="lane__head">
                 <span class="lane__name"><?= TemplateRenderer::escape($lane) ?></span>
                 <span class="lane__count"><?= count($laneCards) ?></span>
@@ -244,7 +252,7 @@ require __DIR__ . '/../layout/header.php';
                     $cardClass .= ' card--attention';
                 }
                 ?>
-                <div class="<?= $cardClass ?>">
+                <div class="<?= $cardClass ?>"<?= $card->allowedTransitions !== [] ? ' draggable="true" data-board-card="' . TemplateRenderer::escape($card->id) . '"' : '' ?>>
                     <a class="card__id" href="/task/<?= TemplateRenderer::escape($card->id) ?>"><?= TemplateRenderer::escape($card->id) ?></a>
                     <a class="card__title" href="/task/<?= TemplateRenderer::escape($card->id) ?>" style="text-decoration:none;color:inherit;font-weight:600"><?= TemplateRenderer::escape($card->title) ?></a>
                     <?php if ($card->summary !== ''): ?>
@@ -322,16 +330,18 @@ require __DIR__ . '/../layout/header.php';
                         </p>
                     <?php endforeach; ?>
                     <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap">
-                        <div style="display:flex;gap:4px;flex-wrap:wrap">
-                            <?php foreach ($card->allowedTransitions as $targetLane): ?>
-                                <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/move" style="margin:0">
-                                    <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-                                    <input type="hidden" name="target_lane" value="<?= TemplateRenderer::escape($targetLane) ?>">
-                                    <input type="hidden" name="return_to" value="/board<?= TemplateRenderer::escape($boardQuery) ?>">
-                                    <button class="btn btn--small" type="submit" style="font-size:10px;padding:2px 6px">→ <?= TemplateRenderer::escape($targetLane) ?></button>
-                                </form>
-                            <?php endforeach; ?>
-                        </div>
+                        <?php if ($card->allowedTransitions !== []): ?>
+                            <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/move" data-board-move style="margin:0;display:flex;gap:4px;flex-wrap:wrap">
+                                <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                                <input type="hidden" name="actor" value="" data-remember-actor>
+                                <input type="hidden" name="return_to" value="/board<?= TemplateRenderer::escape($boardQuery) ?>">
+                                <?php foreach ($card->allowedTransitions as $targetLane): ?>
+                                    <button class="btn btn--small" type="submit" name="target_lane" value="<?= TemplateRenderer::escape($targetLane) ?>" style="font-size:10px;padding:2px 6px">→ <?= TemplateRenderer::escape($targetLane) ?></button>
+                                <?php endforeach; ?>
+                            </form>
+                        <?php else: ?>
+                            <div></div>
+                        <?php endif; ?>
                         <a class="btn btn--small" style="font-size:10px;padding:2px 6px" href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress">Workflow →</a>
                     </div>
                 </div>

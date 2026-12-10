@@ -6,6 +6,7 @@ namespace voku\AgentUi\Integration\AgentKanban;
 
 use voku\AgentKanban\Cli\BoardContext;
 use voku\AgentKanban\Cli\BoardContextFactory;
+use voku\AgentKanban\Domain\ArchiveDisposition;
 use voku\AgentKanban\Domain\Card;
 use voku\AgentKanban\Domain\CardId;
 use voku\AgentKanban\Domain\CardRevision;
@@ -197,6 +198,33 @@ final readonly class CardMutationGateway
         $policy = new TransitionPolicy($context->config);
 
         return $this->snapshot($card, $boardKey, $policy->allowedTargets($card->lane));
+    }
+
+    /**
+     * Archive the card in a named human's name: agent-kanban records the disposition
+     * (`completed` or `dropped`) and `Archived by`, and agent-loop settles the task's open Run from them.
+     */
+    public function archive(
+        string $taskId,
+        string $disposition,
+        string $archivedBy,
+        ?string $expectedRevision = null,
+    ): CardSnapshot {
+        $context = $this->contextForCard($taskId);
+        $service = new CardMutationService($context->rootPath, $context->config, $context->repository);
+
+        $revision = $expectedRevision !== null && trim($expectedRevision) !== ''
+            ? CardRevision::fromHex($expectedRevision)
+            : null;
+
+        $result = $service->archive(
+            CardId::fromString($taskId),
+            expectedRevision: $revision,
+            disposition: ArchiveDisposition::fromString($disposition),
+            archivedBy: $archivedBy,
+        );
+
+        return $this->snapshot($result->card, $context->config->id ?? $context->config->projectPrefix, []);
     }
 
     public function claim(

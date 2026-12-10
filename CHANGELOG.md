@@ -10,6 +10,14 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 - A read-only Coordination page (`GET /coordination`, under More → Tools) shows agent-loop's workspace-wide coordination view, the projection behind `agent-loop workflow status --all` (agent-loop #1406). Tasks appear in the owner's groups and order (human decision required, runnable or repairable, blocked, completed, unknown; a group it only counts is listed too, and a count it does not report says so) with the owner's counts, next action, claim, Sessions, blockers and the title of a pending decision; a task links to its task page, where the full decision card is shown, when that page opens: agent-kanban holds its card, active or archived, and the task route accepts its id. Any other task (one known only by its Contract, Run or Session, or an id such as `UI-COORD`) is marked as having no task page instead of linking to one that would not open. Unreadable sources and the owner's note are shown, and host runtime is reported as unknown, as agent-loop reports it. The page has no actions and derives nothing itself; a coordination schema other than 1.0 is refused instead of rendered.
 
+- The board's lane moves are a named human's (agent-loop #1406). A "Moving as" field above the lanes remembers your name (in the browser, shared with the decision forms), and every move button and the task page's move form send it as the actor. agent-kanban records it as `Moved by` and `Moved from`. agent-loop reads them: a named move from work back to a waiting lane pauses the task until you move it on. Without a name, or without JavaScript, a move stays unattributed as before.
+- Drag a card onto another lane to move it. A card can be dropped only on a lane its move buttons offer, and a drop sends the same form as that lane's button, so agent-kanban still checks the transition and agent-loop sees the same move. The buttons remain for keyboards and pages without JavaScript.
+- The task page can archive a live card in a human's name (`POST /task/<id>/archive`): a disposition (`completed` or `dropped`) and a required "Archived by" name. agent-kanban records `Archive disposition` and `Archived by`, and agent-loop settles the task's open Run from them at its next command (closed as `board_completed`, or retired as abandoned). The form appears only on boards with an archive directory, and an archive without a name or with another disposition is refused before agent-kanban is called.
+
+### Dependencies
+
+- Require `voku/agent-kanban ^0.5.3`, for `Moved by`/`Moved from` and the named archive.
+
 ## [0.23.0] - 2026-12-07
 
 ### Added

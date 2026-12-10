@@ -187,7 +187,9 @@ final readonly class TaskAction
 
         $this->cardMutation->move($taskId, $targetLane, actor: $actor, expectedRevision: $expectedRevision);
 
-        $this->notice->record(sprintf('Card %s moved to %s.', $taskId, $targetLane));
+        $this->notice->record($actor === null
+            ? sprintf('Card %s moved to %s.', $taskId, $targetLane)
+            : sprintf('Card %s moved to %s by %s.', $taskId, $targetLane, $actor));
 
         $returnTo = $this->optionalString($request, 'return_to');
         $redirectTarget = ($returnTo !== null && str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//') && !str_contains($returnTo, '\\') && preg_match('/[\x00-\x1F\x7F]/', $returnTo) !== 1)
@@ -195,6 +197,31 @@ final readonly class TaskAction
             : '/task/' . rawurlencode($taskId);
 
         return Response::redirect($redirectTarget);
+    }
+
+    /**
+     * Archive the card in the named human's name. agent-kanban records the disposition and
+     * `Archived by`; agent-loop reads them and settles the task's open Run at its next command.
+     */
+    public function archive(string $taskId, Request $request): Response
+    {
+        $this->csrf->assertValid($request->body['_csrf'] ?? null);
+
+        $disposition = $this->required($request, 'disposition', 20);
+        if (!in_array($disposition, ['completed', 'dropped'], true)) {
+            throw new InvalidArgumentException('The archive disposition must be completed or dropped.');
+        }
+        $archivedBy = $this->required($request, 'actor', 200);
+        if (preg_match('/[\r\n\t]/', $archivedBy) === 1) {
+            throw new InvalidArgumentException('The archiving name must be one line.');
+        }
+        $expectedRevision = $this->optionalString($request, 'expected_revision');
+
+        $this->cardMutation->archive($taskId, $disposition, $archivedBy, expectedRevision: $expectedRevision);
+
+        $this->notice->record(sprintf('Card %s archived as %s by %s.', $taskId, $disposition, $archivedBy));
+
+        return Response::redirect('/task/' . rawurlencode($taskId));
     }
 
     public function claim(string $taskId, Request $request): Response

@@ -625,6 +625,8 @@ dl.kv dd code { background: var(--surface-alt); padding: 1px 5px; border-radius:
     padding: 11px;
     min-width: 0;
 }
+.lane--drop { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-board-card][draggable="true"] { cursor: grab; }
 .lane__head {
     display: flex;
     align-items: center;

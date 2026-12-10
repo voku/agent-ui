@@ -72,7 +72,7 @@ final readonly class BoardProjectionGateway
                 $transitions = (new TransitionPolicy($context->config))->allowedTargets($loaded->lane);
                 $boardKey = $context->config->id ?? $context->config->projectPrefix;
 
-                return $this->snapshot($loaded, $boardKey, $transitions);
+                return $this->snapshot($loaded, $boardKey, $transitions, archivable: $context->config->archiveDirectory !== null);
             } catch (NotFoundException) {
                 continue;
             }
@@ -106,7 +106,7 @@ final readonly class BoardProjectionGateway
         $transitions = (new TransitionPolicy($context->config))->allowedTargets($loaded->lane);
         $boardKey = $context->config->id ?? $context->config->projectPrefix;
 
-        return $this->snapshot($loaded, $boardKey, $transitions);
+        return $this->snapshot($loaded, $boardKey, $transitions, archivable: $context->config->archiveDirectory !== null);
     }
 
     private function context(?string $boardId = null): BoardContext
@@ -117,7 +117,7 @@ final readonly class BoardProjectionGateway
     /**
      * @param list<string> $allowedTransitions
      */
-    private function snapshot(Card $card, ?string $boardId = null, array $allowedTransitions = [], bool $archived = false): CardSnapshot
+    private function snapshot(Card $card, ?string $boardId = null, array $allowedTransitions = [], bool $archived = false, bool $archivable = false): CardSnapshot
     {
         return new CardSnapshot(
             id: $card->id->toString(),
@@ -136,6 +136,7 @@ final readonly class BoardProjectionGateway
             boardId: $boardId,
             createdAt: $card->createdAt?->format(DateTimeInterface::ATOM),
             archived: $archived,
+            archivable: $archivable,
         );
     }
 }
