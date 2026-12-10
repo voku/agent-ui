@@ -1789,8 +1789,9 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
     var prefs = {};
     try {
         prefs = JSON.parse(window.localStorage.getItem(actorKey) || '{}') || {};
-        // Before the board remembered it, the name was kept with the workspace layout.
-        if (!prefs.actor) { prefs.actor = (JSON.parse(window.localStorage.getItem('agent-ui.workspace.v1') || '{}') || {}).actor; }
+        // Before the board remembered it, the name was kept with the workspace layout. A name cleared since
+        // is saved as '' and stays cleared.
+        if (typeof prefs.actor !== 'string') { prefs.actor = (JSON.parse(window.localStorage.getItem('agent-ui.workspace.v1') || '{}') || {}).actor || ''; }
     } catch (ignore) { prefs = {}; }
     function save() { try { window.localStorage.setItem(actorKey, JSON.stringify({ actor: prefs.actor })); } catch (ignore) { /* private mode */ } }
 
@@ -1802,7 +1803,8 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
     document.addEventListener('agent-ui:content-inserted', function (event) { fillActors(event.detail && event.detail.root ? event.detail.root : document); });
     document.addEventListener('change', function (event) {
         var input = event.target;
-        if (input instanceof HTMLInputElement && input.hasAttribute('data-remember-actor') && input.value.trim() !== '') {
+        if (input instanceof HTMLInputElement && input.type !== 'hidden' && input.hasAttribute('data-remember-actor')) {
+            // A cleared name is remembered too: the board then moves unattributed, as the field says.
             prefs.actor = input.value.trim().slice(0, 200); save();
             // The board's move forms carry the remembered name in a hidden field: a changed name moves as the new one.
             document.querySelectorAll('input[type="hidden"][data-remember-actor]').forEach(function (hidden) { hidden.value = prefs.actor; });
