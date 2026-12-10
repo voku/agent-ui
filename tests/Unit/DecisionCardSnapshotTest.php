@@ -246,6 +246,115 @@ final class DecisionCardSnapshotTest extends TestCase
         }
     }
 
+    public function testTheContractApprovalSubjectBlocksAreReadAndShownVerbatim(): void
+    {
+        $raw = self::card();
+        $raw['subject'] += self::subjectBlocks();
+
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+
+        self::assertNotNull($card);
+        self::assertSame([], $card->unreadableSubjectBlocks);
+        self::assertNotNull($card->developerInterview);
+        self::assertCount(3, $card->developerInterview['questions']);
+        self::assertSame(['tests/<a>Test.php', 'tests/**'], $card->focusedTestPaths['patterns'] ?? null);
+        self::assertSame(['composer lint'], $card->validationPolicy['pre_review'] ?? null);
+
+        $html = self::renderCard($card);
+        self::assertStringContainsString('data-developer-interview', $html);
+        self::assertStringContainsString('Must a &lt;restore&gt; name someone?', $html);
+        self::assertStringContainsString('<strong>Answer</strong> by Lars', $html);
+        self::assertStringContainsString('(recorded by grace-agent)', $html);
+        self::assertStringContainsString(': Yes, always &lt;named&gt;.', $html);
+        self::assertStringContainsString('authority: none', $html);
+        self::assertStringContainsString('<strong>Waived</strong> by Lars', $html);
+        self::assertStringContainsString('<code class="decision-facts__chip">src/Restore.php:12</code>', $html);
+        self::assertStringContainsString('Files matching these globs may join &lt;later&gt;.', $html);
+        self::assertStringContainsString('<code class="decision-facts__chip">tests/&lt;a&gt;Test.php</code>', $html);
+        self::assertStringContainsString('<code>declared_check_missing</code>: <code>composer ci</code>', $html);
+        self::assertStringContainsString('<code>preparation_missing</code> · validation #2 · <code>vendor/bin/phpunit</code>: <code>vendor/bin/phpunit</code>', $html);
+        self::assertStringContainsString('<li><code>composer lint</code></li>', $html);
+        self::assertStringNotContainsString('data-unreadable-subject-blocks', $html);
+        self::assertLessThan(strpos($html, 'data-validation-guidance'), strpos($html, 'data-focused-test-paths'), 'owner order');
+        self::assertLessThan(strpos($html, 'data-validation-policy'), strpos($html, 'data-validation-guidance'), 'owner order');
+    }
+
+    public function testEmptyValidationGuidanceShowsNoBlockAndAnAbsentBlockIsNotUnreadable(): void
+    {
+        $raw = self::card();
+        $raw['subject']['validation_guidance'] = ['base_commit' => null, 'prepare' => [], 'checks' => [], 'warnings' => [], 'findings' => []];
+
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+
+        self::assertNotNull($card);
+        self::assertNotNull($card->validationGuidance);
+        self::assertNull($card->developerInterview);
+        self::assertSame([], $card->unreadableSubjectBlocks);
+        $html = self::renderCard($card);
+        self::assertStringNotContainsString('data-validation-guidance', $html);
+        self::assertStringNotContainsString('data-developer-interview', $html);
+    }
+
+    public function testAnUnreadableSubjectBlockKeepsTheCardAndIsNamed(): void
+    {
+        $blocks = self::subjectBlocks();
+        foreach ([
+            'developer_interview' => ['questions' => [['id' => 'q1']]] + $blocks['developer_interview'],
+            'focused_test_paths' => ['patterns' => 'tests/**'] + $blocks['focused_test_paths'],
+            'validation_guidance' => ['findings' => [['code' => 'x', 'command' => 'y', 'entry' => '2']]] + $blocks['validation_guidance'],
+            'validation_policy' => ['pre_review' => [1]] + $blocks['validation_policy'],
+        ] as $key => $broken) {
+            $raw = self::card();
+            $raw['subject'] += $blocks;
+            $raw['subject'][$key] = $broken;
+            $card = DecisionCardSnapshot::fromOwnerArray($raw);
+            self::assertNotNull($card, $key);
+            self::assertSame([$key], $card->unreadableSubjectBlocks, $key);
+            self::assertStringContainsString('<code class="decision-facts__chip">' . $key . '</code> in a shape agent-ui does not read', self::renderCard($card), $key);
+        }
+    }
+
+    /** @return array{developer_interview: array<string, mixed>, focused_test_paths: array<string, mixed>, validation_guidance: array<string, mixed>, validation_policy: array<string, mixed>, validation_policy_source: string} */
+    private static function subjectBlocks(): array
+    {
+        return [
+            'developer_interview' => [
+                'questions' => [
+                    [
+                        'id' => 'q1', 'question' => 'Must a <restore> name someone?', 'why' => 'The board allows anonymous moves.',
+                        'evidence' => ['src/Restore.php:12'], 'asked_by' => 'ada-agent', 'asked_by_role' => 'agent', 'asked_at' => '2026-12-10T10:00:00+00:00',
+                        'asked_on_revision' => 1, 'status' => 'answered',
+                        'answer' => ['text' => 'Yes, always <named>.', 'by' => 'Lars', 'at' => '2026-12-10T10:05:00+00:00', 'on_revision' => 1, 'recorded_by' => 'grace-agent', 'authority_evidence' => ['status' => 'self_asserted']],
+                        'waiver' => null,
+                    ],
+                    [
+                        'id' => 'q2', 'question' => 'Which lane?', 'why' => 'Two lanes qualify.', 'evidence' => ['gap:lane'],
+                        'asked_by' => 'ada-agent', 'asked_by_role' => 'agent', 'asked_at' => '2026-12-10T10:00:00+00:00', 'asked_on_revision' => 1, 'status' => 'waived',
+                        'answer' => null,
+                        'waiver' => ['reason' => 'Out of scope.', 'by' => 'Lars', 'at' => '2026-12-10T10:06:00+00:00', 'on_revision' => 1],
+                    ],
+                    [
+                        'id' => 'd1', 'question' => 'Does archive still work?', 'why' => null, 'evidence' => [],
+                        'asked_by' => 'Lars', 'asked_by_role' => 'developer', 'asked_at' => '2026-12-10T10:07:00+00:00', 'asked_on_revision' => 1, 'status' => 'answered',
+                        'answer' => ['text' => 'Yes, tested.', 'by' => 'ada-agent', 'at' => '2026-12-10T10:08:00+00:00', 'on_revision' => 1, 'evidence' => ['tests/ArchiveTest.php:4'], 'authority' => 'none'],
+                        'waiver' => null,
+                    ],
+                ],
+                'round_waiver' => null,
+            ],
+            'focused_test_paths' => ['base_commit' => 'abc123', 'patterns' => ['tests/<a>Test.php', 'tests/**'], 'warnings' => [], 'summary' => 'Files matching these globs may join <later>.'],
+            'validation_guidance' => [
+                'base_commit' => 'abc123', 'prepare' => ['composer install'], 'checks' => ['composer ci'], 'warnings' => [],
+                'findings' => [
+                    ['code' => 'declared_check_missing', 'entry' => null, 'command' => 'composer ci', 'executable' => null],
+                    ['code' => 'preparation_missing', 'entry' => 2, 'command' => 'vendor/bin/phpunit', 'executable' => 'vendor/bin/phpunit'],
+                ],
+            ],
+            'validation_policy' => ['pre_review' => ['composer lint'], 'acceptance' => ['composer ci']],
+            'validation_policy_source' => 'Differs from project default at Contract base',
+        ];
+    }
+
     /** @return array<string, mixed> */
     private static function proposedOutcomes(): array
     {

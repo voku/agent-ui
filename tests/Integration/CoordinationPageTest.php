@@ -324,6 +324,34 @@ final class CoordinationPageTest extends TestCase
         self::assertStringContainsString('data-owner-note-review', $response->body);
     }
 
+    /** A Contract approval's interview and focused-test summary reach the decision page from the real owner card. */
+    public function testTheDecisionPageShowsTheInterviewAndFocusedTestPathsOfTheOwnerCard(): void
+    {
+        (new HumanDecisionGateway($this->root))->proposeContract(
+            taskId: 'UI-COORD',
+            goal: 'Coordinate the sessions.',
+            scope: ['src/Coordination.php'],
+            nonGoals: [],
+            validation: ['php -l src/Coordination.php'],
+            plannedBy: 'planner-agent',
+        );
+        $interviews = new \voku\AgentLoop\Workflow\ContractInterviewStore($this->root);
+        $interviews->ask('UI-COORD', [['question' => 'Must each <session> be named?', 'why' => 'Two sessions share one account.', 'evidence' => ['src/Coordination.php']]], 'planner-agent');
+        $questionId = $interviews->find('UI-COORD')?->questions[0]->id;
+        self::assertIsString($questionId);
+        $interviews->answer('UI-COORD', $questionId, 'Yes, by <name>.', 'Lars');
+
+        $response = $this->app->handle(new Request('GET', '/coordination/decision', query: ['task' => 'UI-COORD']));
+
+        self::assertSame(200, $response->status);
+        self::assertStringContainsString('data-developer-interview', $response->body);
+        self::assertStringContainsString('Must each &lt;session&gt; be named?', $response->body);
+        self::assertStringContainsString('<strong>Answer</strong> by Lars', $response->body);
+        self::assertStringContainsString('Yes, by &lt;name&gt;.', $response->body);
+        self::assertStringContainsString('data-focused-test-paths', $response->body, 'agent-loop always sends the focused-test summary for a Contract approval');
+        self::assertStringNotContainsString('data-unreadable-subject-blocks', $response->body);
+    }
+
     public function testADecisionPageForATaskWithoutAPendingDecisionIsNotFound(): void
     {
         foreach (['APP-1', 'NOPE-9', '<x>'] as $taskId) {
