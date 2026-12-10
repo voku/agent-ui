@@ -22,6 +22,7 @@ namespace voku\AgentUi\Integration\AgentLoop;
  *     next_action_kind: string|null,
  *     next_action: string|null,
  *     blockers: list<array{code: string, owner: string, message: string}>,
+ *     disagreements: list<array{code: string, owner: string, message: string}>,
  *     decision_title: string|null,
  *     error: string|null
  * }
@@ -40,6 +41,7 @@ final readonly class CoordinationSnapshot
         public array $counts,
         public array $groups,
         public array $unreadableSources,
+        public string $workspaceAttribution = 'unknown',
     ) {
     }
 }

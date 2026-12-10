@@ -95,11 +95,13 @@ final class CoordinationPageTest extends TestCase
             'schema_version' => '1.0',
             'observed_at' => '2026-12-07T12:00:00+00:00',
             'host_runtime' => 'unknown',
+            'workspace_attribution' => 'unknown',
             'note' => 'Owner note.',
             'counts' => ['blocked' => 1, 'future_group' => 1, 'human_decision' => 0, 'counted_only' => 2],
             'groups' => [
                 'blocked' => [[
                     'task_id' => 'APP-7',
+                    'run_id' => 'run-7',
                     'state' => 'blocked',
                     'contract_revision' => 4,
                     'board' => ['card_id' => 'APP-7', 'lane' => 'DOING'],
@@ -108,6 +110,7 @@ final class CoordinationPageTest extends TestCase
                     'next_action_kind' => 'command',
                     'next_action' => 'agent-loop enter APP-7',
                     'blockers' => [['code' => 'x', 'owner' => 'agent-kanban', 'message' => 'Card is blocked.']],
+                    'disagreements' => [['code' => 'board.ready_with_governed_run', 'owner' => 'agent-kanban', 'message' => 'Card waits in READY.']],
                     'error' => 'Owner error text.',
                 ]],
                 'future_group' => [['task_id' => 'APP-8']],
@@ -130,7 +133,11 @@ final class CoordinationPageTest extends TestCase
             'Next (command): <code>agent-loop enter APP-7</code>',
             'Claim: alice (expired), expires 2026-12-08T00:00:00+00:00',
             'Session s-1: open (bob)',
-            'Blocked by agent-kanban: Card is blocked.',
+            'Blocker (agent-kanban): Card is blocked.',
+            'Disagreement (agent-kanban, <code>board.ready_with_governed_run</code>): Card waits in READY.',
+            '· Run <code>run-7</code>',
+            'workspace attribution: <strong>unknown</strong>',
+            '2 counted by agent-loop but not listed: agent-ui could not read their entries.',
             'Error: Owner error text.',
             'Unreadable sources',
             'board:main: broken card',
@@ -149,6 +156,8 @@ final class CoordinationPageTest extends TestCase
         sort($sorted);
         self::assertSame($sorted, $order, 'groups render in the owner order, counted-only groups last');
         self::assertStringContainsString('counted only <span class="board-switcher__count">2</span>', $html);
+        self::assertSame(1, substr_count($html, 'data-coordination-not-listed'), 'a group listing all it counts gets no hint');
+        self::assertStringNotContainsString('Blocked by', $html, 'the owner text is not prefixed with a claim the group may not make');
         self::assertStringContainsString('Human decision required <span class="board-switcher__count">0</span>', $html);
     }
 
@@ -208,6 +217,25 @@ final class CoordinationPageTest extends TestCase
         } finally {
             $this->removeDirectory($root);
         }
+    }
+
+    public function testATaskIsNeitherLinkedNorMarkedWithoutAPageWhenTheBoardCannotBeAsked(): void
+    {
+        // The board configuration is broken: agent-kanban refuses to build the board, which is not "no card".
+        file_put_contents($this->root . '/.agent-loop/todo/kanban.config.json', '{not json');
+        $gateway = new WorkflowCoordinationGateway($this->root, static fn(): array => [
+            'schema_version' => '1.0',
+            'counts' => ['runnable_or_repairable' => 1],
+            'groups' => ['runnable_or_repairable' => [['task_id' => 'APP-1', 'claim' => null]]],
+        ]);
+
+        $response = (new CoordinationAction($gateway, new BoardProjectionGateway($this->root), new TemplateRenderer(dirname(__DIR__, 2) . '/templates')))();
+
+        self::assertSame(200, $response->status);
+        self::assertStringNotContainsString('href="/task/APP-1"', $response->body);
+        self::assertStringNotContainsString('(no task page in agent-ui)', $response->body);
+        self::assertStringContainsString('<strong>APP-1</strong> (task page not known: agent-ui could not ask the board)', $response->body);
+        self::assertStringNotContainsString('Claim:', $response->body);
     }
 
     public function testAMissingOwnerCountIsShownAsNotReportedInsteadOfComputed(): void
