@@ -45,6 +45,8 @@ final class RouterTest extends TestCase
         yield 'task claim' => [new Request('POST', '/task/abc-12/claim'), ['route' => 'task_claim', 'task_id' => 'ABC-12']];
         yield 'task release' => [new Request('POST', '/task/abc-12/release'), ['route' => 'task_release', 'task_id' => 'ABC-12']];
         yield 'task archive' => [new Request('POST', '/task/abc-12/archive'), ['route' => 'task_archive', 'task_id' => 'ABC-12']];
+        yield 'coordination' => [new Request('GET', '/coordination'), ['route' => 'coordination']];
+        yield 'coordination decision' => [new Request('GET', '/coordination/decision', query: ['task' => 'UI-COORD']), ['route' => 'coordination_decision']];
         yield 'task contract' => [new Request('GET', '/task/abc-12/contract'), ['route' => 'task_contract', 'task_id' => 'ABC-12']];
         yield 'task contract propose' => [new Request('POST', '/task/abc-12/contract'), ['route' => 'task_contract_propose', 'task_id' => 'ABC-12']];
         yield 'task prompts' => [new Request('GET', '/task/abc-12/prompts'), ['route' => 'task_prompts', 'task_id' => 'ABC-12']];

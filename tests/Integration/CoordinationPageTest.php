@@ -13,6 +13,7 @@ use voku\AgentUi\Feature\Coordination\CoordinationAction;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Http\Router;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
+use voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowCoordinationGateway;
 use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\TemplateRenderer;
@@ -236,6 +237,60 @@ final class CoordinationPageTest extends TestCase
         self::assertStringNotContainsString('(no task page in agent-ui)', $response->body);
         self::assertStringContainsString('<strong>APP-1</strong> (task page not known: agent-ui could not ask the board)', $response->body);
         self::assertStringNotContainsString('Claim:', $response->body);
+    }
+
+    /** A Contract-only id has no task page; its pending decision is shown whole on a read-only page agent-ui links to. */
+    public function testThePendingDecisionOfATaskWithoutATaskPageIsShownWhole(): void
+    {
+        // A real Contract proposal for an id no board card holds: agent-loop's next action is the human approval.
+        (new HumanDecisionGateway($this->root))->proposeContract(
+            taskId: 'UI-COORD',
+            goal: 'Coordinate the <sessions>.',
+            scope: ['src/Coordination.php'],
+            nonGoals: ['no new store'],
+            validation: ['php -l src/Coordination.php'],
+            plannedBy: 'planner-agent',
+        );
+
+        $coordination = $this->app->handle(new Request('GET', '/coordination'))->body;
+        self::assertStringContainsString('<strong>UI-COORD</strong> (no task page in agent-ui)', $coordination);
+        self::assertStringContainsString('href="/coordination/decision?task=UI-COORD" data-coordination-decision>full card</a>', $coordination);
+        self::assertStringNotContainsString('data-coordination-decision>', str_replace('UI-COORD" data-coordination-decision>', '', $coordination), 'only the task without a task page gets the link');
+
+        $response = $this->app->handle(new Request('GET', '/coordination/decision', query: ['task' => 'UI-COORD']));
+
+        self::assertSame(200, $response->status);
+        $view = WorkflowCoordinationGateway::fromOwnerArray((new \voku\AgentLoop\Workflow\WorkflowCoordinationProjector($this->root))->project(new \DateTimeImmutable()));
+        $card = null;
+        foreach ($view->groups as $entries) {
+            foreach ($entries as $entry) {
+                $card = $entry['task_id'] === 'UI-COORD' ? $entry['decision_card'] : $card;
+            }
+        }
+        self::assertNotNull($card, "agent-loop's coordination view carries the card");
+        self::assertStringContainsString('data-coordination-decision-card', $response->body);
+        self::assertStringContainsString(TemplateRenderer::escape($card->title), $response->body);
+        self::assertStringContainsString(TemplateRenderer::escape($card->authorizes), $response->body);
+        self::assertStringContainsString('Coordinate the &lt;sessions&gt;.', $response->body, 'the goal is shown, escaped');
+        self::assertNotSame([], $card->choices);
+        foreach ($card->choices as $choice) {
+            self::assertStringContainsString(TemplateRenderer::escape($choice['label']), $response->body);
+            if ($choice['command'] !== null) {
+                self::assertStringContainsString(TemplateRenderer::escape($choice['command']), $response->body);
+            }
+        }
+        self::assertStringContainsString('agent-ui has no task page for this task, so it offers no decision form.', $response->body);
+        self::assertStringNotContainsString('<form', $this->main($response->body), 'the page records nothing');
+    }
+
+    public function testADecisionPageForATaskWithoutAPendingDecisionIsNotFound(): void
+    {
+        foreach (['APP-1', 'NOPE-9', '<x>'] as $taskId) {
+            $response = $this->app->handle(new Request('GET', '/coordination/decision', query: ['task' => $taskId]));
+            self::assertSame(404, $response->status, $taskId);
+            self::assertStringContainsString('holds no decision card for task ' . TemplateRenderer::escape($taskId), $response->body);
+        }
+        self::assertSame(404, $this->app->handle(new Request('GET', '/coordination/decision'))->status);
     }
 
     public function testAMissingOwnerCountIsShownAsNotReportedInsteadOfComputed(): void

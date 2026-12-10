@@ -191,6 +191,7 @@ final readonly class Application
                 'prompts' => $this->prompts->newTask($request),
                 'commands' => ($this->commands)($request),
                 'coordination' => ($this->coordination)(),
+                'coordination_decision' => $this->coordination->decision($request),
                 'board' => ($this->board)($request),
                 'board_new' => $this->board->newCard($request),
                 'board_create' => $this->board->createCard($request),
