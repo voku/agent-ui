@@ -122,6 +122,80 @@ use voku\AgentUi\View\TemplateRenderer;
         </dl>
     <?php endif; ?>
 
+    <?php if ($decisionCard->unreadableSubjectBlocks !== []): ?>
+        <p class="small note" data-unreadable-subject-blocks><span class="pill pill--attention">unreadable</span> agent-loop sent <?php foreach ($decisionCard->unreadableSubjectBlocks as $key): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($key) ?></code><?php endforeach; ?> in a shape agent-ui does not read. Read them with agent-loop's own decision output before you answer.</p>
+    <?php endif; ?>
+
+    <?php if ($decisionCard->developerInterview !== null): ?>
+        <?php $interview = $decisionCard->developerInterview; ?>
+        <section class="decision-card__interview" lang="<?= TemplateRenderer::escape($decisionCard->language) ?>" data-developer-interview>
+            <h4>Developer interview</h4>
+            <?php if ($interview['unreadable'] !== null): ?>
+                <p class="small note"><span class="pill pill--attention">unreadable</span> <?= TemplateRenderer::escape($interview['unreadable']) ?></p>
+            <?php endif; ?>
+            <?php if ($interview['round_waiver'] !== null): ?>
+                <p class="small">Round waived by <strong><?= TemplateRenderer::escape($interview['round_waiver']['by']) ?></strong><?php if ($interview['round_waiver']['recorded_by'] !== null): ?> <span class="faint">(recorded by <?= TemplateRenderer::escape($interview['round_waiver']['recorded_by']) ?>)</span><?php endif; ?>: <?= TemplateRenderer::escape($interview['round_waiver']['reason']) ?></p>
+            <?php endif; ?>
+            <?php if ($interview['questions'] !== []): ?>
+                <ol class="small">
+                    <?php foreach ($interview['questions'] as $question): ?>
+                        <li data-interview-question="<?= TemplateRenderer::escape($question['id']) ?>">
+                            <code><?= TemplateRenderer::escape($question['id']) ?></code> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($question['status'])) ?>"><?= TemplateRenderer::escape(Presentation::label($question['status'])) ?></span>
+                            <?= TemplateRenderer::escape($question['question']) ?>
+                            <span class="faint">· asked by <?= TemplateRenderer::escape($question['asked_by']) ?> (<?= TemplateRenderer::escape($question['asked_by_role']) ?>)</span>
+                            <?php if ($question['why'] !== null): ?><br><span class="faint">why:</span> <?= TemplateRenderer::escape($question['why']) ?><?php endif; ?>
+                            <?php if ($question['evidence'] !== []): ?><br><span class="faint">evidence:</span> <?php foreach ($question['evidence'] as $reference): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reference) ?></code><?php endforeach; ?><?php endif; ?>
+                            <?php if ($question['answer'] !== null): ?>
+                                <?php $answer = $question['answer']; ?>
+                                <br><strong>Answer</strong> by <?= TemplateRenderer::escape($answer['by']) ?><?php if ($answer['recorded_by'] !== null): ?> <span class="faint">(recorded by <?= TemplateRenderer::escape($answer['recorded_by']) ?>)</span><?php endif; ?><?php if ($answer['authority'] !== null): ?> <span class="faint">· authority: <?= TemplateRenderer::escape($answer['authority']) ?></span><?php endif; ?>: <?= TemplateRenderer::escape($answer['text']) ?>
+                                <?php if ($answer['evidence'] !== []): ?><br><span class="faint">evidence:</span> <?php foreach ($answer['evidence'] as $reference): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reference) ?></code><?php endforeach; ?><?php endif; ?>
+                            <?php elseif ($question['waiver'] !== null): ?>
+                                <br><strong>Waived</strong> by <?= TemplateRenderer::escape($question['waiver']['by']) ?><?php if ($question['waiver']['recorded_by'] !== null): ?> <span class="faint">(recorded by <?= TemplateRenderer::escape($question['waiver']['recorded_by']) ?>)</span><?php endif; ?>: <?= TemplateRenderer::escape($question['waiver']['reason']) ?>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($decisionCard->focusedTestPaths !== null): ?>
+        <?php $focused = $decisionCard->focusedTestPaths; ?>
+        <section class="decision-card__focused" lang="<?= TemplateRenderer::escape($decisionCard->language) ?>" data-focused-test-paths>
+            <h4>Focused test paths</h4>
+            <p class="small"><?= TemplateRenderer::escape($focused['summary']) ?></p>
+            <?php if ($focused['patterns'] !== []): ?>
+                <p><?php foreach ($focused['patterns'] as $pattern): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($pattern) ?></code><?php endforeach; ?></p>
+            <?php endif; ?>
+            <?php if ($focused['warnings'] !== []): ?>
+                <ul class="small"><?php foreach ($focused['warnings'] as $warning): ?><li><?= TemplateRenderer::escape($warning) ?></li><?php endforeach; ?></ul>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($decisionCard->validationGuidance !== null && ($decisionCard->validationGuidance['prepare'] !== [] || $decisionCard->validationGuidance['checks'] !== [] || $decisionCard->validationGuidance['warnings'] !== [] || $decisionCard->validationGuidance['findings'] !== [])): ?>
+        <?php $guidance = $decisionCard->validationGuidance; ?>
+        <section class="decision-card__validation-guidance" data-validation-guidance>
+            <h4>Validation guidance <span class="small faint">advisory</span></h4>
+            <?php if ($guidance['checks'] !== []): ?>
+                <p class="small">Project checks: <?php foreach ($guidance['checks'] as $command): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($command) ?></code><?php endforeach; ?></p>
+            <?php endif; ?>
+            <?php if ($guidance['prepare'] !== []): ?>
+                <p class="small">Preparation: <?php foreach ($guidance['prepare'] as $command): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($command) ?></code><?php endforeach; ?></p>
+            <?php endif; ?>
+            <?php if ($guidance['findings'] !== []): ?>
+                <ul class="small">
+                    <?php foreach ($guidance['findings'] as $finding): ?>
+                        <li data-validation-finding="<?= TemplateRenderer::escape($finding['code']) ?>"><code><?= TemplateRenderer::escape($finding['code']) ?></code><?php if ($finding['entry'] !== null): ?> · validation #<?= (int) $finding['entry'] ?><?php endif; ?><?php if ($finding['executable'] !== null): ?> · <code><?= TemplateRenderer::escape($finding['executable']) ?></code><?php endif; ?>: <code><?= TemplateRenderer::escape($finding['command']) ?></code></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if ($guidance['warnings'] !== []): ?>
+                <ul class="small"><?php foreach ($guidance['warnings'] as $warning): ?><li><?= TemplateRenderer::escape($warning) ?></li><?php endforeach; ?></ul>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
     <?php if ($decisionCard->reviewBudget !== null): ?>
         <?php
         $budget = $decisionCard->reviewBudget;
@@ -145,6 +219,16 @@ use voku\AgentUi\View\TemplateRenderer;
                     <div><dt>available_reviewers</dt><dd><?php foreach ($budget['available_reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?></dd></div>
                 <?php endif; ?>
             </dl>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($decisionCard->validationPolicy !== null): ?>
+        <section class="decision-card__validation-policy" data-validation-policy>
+            <h4>Validation policy</h4>
+            <p class="small">Pre-review validation:</p>
+            <ol class="small"><?php foreach ($decisionCard->validationPolicy['pre_review'] as $command): ?><li><code><?= TemplateRenderer::escape($command) ?></code></li><?php endforeach; ?></ol>
+            <p class="small">Acceptance validation:</p>
+            <ol class="small"><?php foreach ($decisionCard->validationPolicy['acceptance'] as $command): ?><li><code><?= TemplateRenderer::escape($command) ?></code></li><?php endforeach; ?></ol>
         </section>
     <?php endif; ?>
 

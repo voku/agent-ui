@@ -28,6 +28,11 @@ use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjector;
  * blockers, which Loop restates as `why_now` lines) are left to the owner views
  * that present them.
  *
+ * A Contract approval's nested subject blocks (`developer_interview`,
+ * `focused_test_paths`, `validation_guidance`, `validation_policy`) are read
+ * the same way: each is shown as its own block, and one this UI cannot read is
+ * named as unreadable instead of being dropped silently.
+ *
  * The owner's `proposed_outcomes` (the declared behavior anchors, the acceptance
  * criteria and, after a revision, the previous Contract declaration with the
  * self-asserted attribution text) are read as their own block. A human must
@@ -53,6 +58,11 @@ final readonly class DecisionCardSnapshot
      * @param ?array{state: string, behavior_anchors: list<string>, acceptance_criteria: list<string>, previous: ?array{revision: int, recorded_as_approved: bool, behavior_anchors: list<string>, acceptance_criteria: list<string>}, criteria_unchanged_since_previous_revision: ?bool, attributions: list<array{revision: int, source: string, value: string, status: string}>, owner_note_review: ?array{state: string, conflict_detection: string, guidance: string}} $proposedOutcomes
      *        the owner's proposed_outcomes with subject.owner_attributions; null when it sends none or a shape this UI does not understand
      * @param bool $proposedOutcomesUnreadable the owner sent proposed_outcomes this UI could not read
+     * @param ?array{unreadable: ?string, round_waiver: ?array{reason: string, by: string, recorded_by: ?string}, questions: list<array{id: string, question: string, why: ?string, evidence: list<string>, asked_by: string, asked_by_role: string, status: string, answer: ?array{text: string, by: string, evidence: list<string>, authority: ?string, recorded_by: ?string}, waiver: ?array{reason: string, by: string, recorded_by: ?string}}>} $developerInterview
+     * @param ?array{base_commit: ?string, patterns: list<string>, warnings: list<string>, summary: string} $focusedTestPaths
+     * @param ?array{prepare: list<string>, checks: list<string>, warnings: list<string>, findings: list<array{code: string, entry: ?int, command: string, executable: ?string}>} $validationGuidance
+     * @param ?array{pre_review: list<string>, acceptance: list<string>} $validationPolicy
+     * @param list<string> $unreadableSubjectBlocks subject keys the owner sent in a shape this UI does not read
      */
     public function __construct(
         public string $type,
@@ -80,6 +90,11 @@ final readonly class DecisionCardSnapshot
         public ?string $blocked = null,
         public ?array $proposedOutcomes = null,
         public bool $proposedOutcomesUnreadable = false,
+        public ?array $developerInterview = null,
+        public ?array $focusedTestPaths = null,
+        public ?array $validationGuidance = null,
+        public ?array $validationPolicy = null,
+        public array $unreadableSubjectBlocks = [],
     ) {
     }
 
@@ -188,6 +203,27 @@ final readonly class DecisionCardSnapshot
         // card it is optional: an absent or unreadable one drops only this block.
         $reviewBudget = self::reviewBudget($subjectRaw['review_budget'] ?? null);
 
+        // A Contract approval's nested subject blocks; each one the owner sent is read or named unreadable.
+        $unreadableSubjectBlocks = [];
+        $developerInterview = null;
+        $focusedTestPaths = null;
+        $validationGuidance = null;
+        $validationPolicy = null;
+        foreach (['developer_interview', 'focused_test_paths', 'validation_guidance', 'validation_policy'] as $key) {
+            if (!array_key_exists($key, $subjectRaw) || $subjectRaw[$key] === null) {
+                continue;
+            }
+            $block = match ($key) {
+                'developer_interview' => $developerInterview = self::developerInterview($subjectRaw[$key]),
+                'focused_test_paths' => $focusedTestPaths = self::focusedTestPaths($subjectRaw[$key]),
+                'validation_guidance' => $validationGuidance = self::validationGuidance($subjectRaw[$key]),
+                'validation_policy' => $validationPolicy = self::validationPolicy($subjectRaw[$key]),
+            };
+            if ($block === null) {
+                $unreadableSubjectBlocks[] = $key;
+            }
+        }
+
         // What approval would declare as the intended outcome (agent-loop proposed_outcomes).
         $proposedOutcomes = null;
         $proposedOutcomesUnreadable = false;
@@ -236,7 +272,148 @@ final readonly class DecisionCardSnapshot
             blocked: $blocked,
             proposedOutcomes: $proposedOutcomes,
             proposedOutcomesUnreadable: $proposedOutcomesUnreadable,
+            developerInterview: $developerInterview,
+            focusedTestPaths: $focusedTestPaths,
+            validationGuidance: $validationGuidance,
+            validationPolicy: $validationPolicy,
+            unreadableSubjectBlocks: $unreadableSubjectBlocks,
         );
+    }
+
+    /** @return ?array{unreadable: ?string, round_waiver: ?array{reason: string, by: string, recorded_by: ?string}, questions: list<array{id: string, question: string, why: ?string, evidence: list<string>, asked_by: string, asked_by_role: string, status: string, answer: ?array{text: string, by: string, evidence: list<string>, authority: ?string, recorded_by: ?string}, waiver: ?array{reason: string, by: string, recorded_by: ?string}}>} */
+    private static function developerInterview(mixed $raw): ?array
+    {
+        if (!is_array($raw) || !is_array($raw['questions'] ?? null) || !array_is_list($raw['questions'])) {
+            return null;
+        }
+        $unreadable = self::optionalString($raw['unreadable'] ?? null);
+        $roundWaiver = ($raw['round_waiver'] ?? null) === null ? null : self::interviewDecision($raw['round_waiver'], 'reason');
+        if ($unreadable === false || (($raw['round_waiver'] ?? null) !== null && $roundWaiver === null)) {
+            return null;
+        }
+        $questions = [];
+        foreach ($raw['questions'] as $question) {
+            if (!is_array($question)) {
+                return null;
+            }
+            $why = self::optionalString($question['why'] ?? null);
+            $evidence = self::strings($question['evidence'] ?? []);
+            $answerRaw = $question['answer'] ?? null;
+            $waiverRaw = $question['waiver'] ?? null;
+            $answer = null;
+            if ($answerRaw !== null) {
+                $decision = self::interviewDecision($answerRaw, 'text');
+                $answerEvidence = is_array($answerRaw) ? self::strings($answerRaw['evidence'] ?? []) : null;
+                $authority = is_array($answerRaw) ? self::optionalString($answerRaw['authority'] ?? null) : false;
+                if ($decision === null || $answerEvidence === null || $authority === false) {
+                    return null;
+                }
+                $answer = ['text' => $decision['text'], 'by' => $decision['by'], 'evidence' => $answerEvidence, 'authority' => $authority, 'recorded_by' => $decision['recorded_by']];
+            }
+            $waiver = $waiverRaw === null ? null : self::interviewDecision($waiverRaw, 'reason');
+            if (
+                !is_string($question['id'] ?? null) || !is_string($question['question'] ?? null)
+                || !is_string($question['asked_by'] ?? null) || !is_string($question['asked_by_role'] ?? null)
+                || !is_string($question['status'] ?? null) || $why === false || $evidence === null
+                || ($waiverRaw !== null && $waiver === null)
+            ) {
+                return null;
+            }
+            $questions[] = [
+                'id' => $question['id'],
+                'question' => $question['question'],
+                'why' => $why,
+                'evidence' => $evidence,
+                'asked_by' => $question['asked_by'],
+                'asked_by_role' => $question['asked_by_role'],
+                'status' => $question['status'],
+                'answer' => $answer,
+                'waiver' => $waiver === null ? null : ['reason' => $waiver['reason'], 'by' => $waiver['by'], 'recorded_by' => $waiver['recorded_by']],
+            ];
+        }
+
+        return [
+            'unreadable' => $unreadable,
+            'round_waiver' => $roundWaiver === null ? null : ['reason' => $roundWaiver['reason'], 'by' => $roundWaiver['by'], 'recorded_by' => $roundWaiver['recorded_by']],
+            'questions' => $questions,
+        ];
+    }
+
+    /**
+     * An answer, a waiver or a round waiver: its text under $textKey, who gave it and who recorded it.
+     *
+     * @return ?array{text: string, reason: string, by: string, recorded_by: ?string}
+     */
+    private static function interviewDecision(mixed $raw, string $textKey): ?array
+    {
+        if (!is_array($raw)) {
+            return null;
+        }
+        $text = $raw[$textKey] ?? null;
+        $by = $raw['by'] ?? null;
+        $recordedBy = self::optionalString($raw['recorded_by'] ?? null);
+        if (!is_string($text) || !is_string($by) || $recordedBy === false) {
+            return null;
+        }
+
+        return ['text' => $text, 'reason' => $text, 'by' => $by, 'recorded_by' => $recordedBy];
+    }
+
+    /** @return ?array{base_commit: ?string, patterns: list<string>, warnings: list<string>, summary: string} */
+    private static function focusedTestPaths(mixed $raw): ?array
+    {
+        if (!is_array($raw)) {
+            return null;
+        }
+        $base = self::optionalString($raw['base_commit'] ?? null);
+        $patterns = self::strings($raw['patterns'] ?? null);
+        $warnings = self::strings($raw['warnings'] ?? []);
+        $summary = $raw['summary'] ?? null;
+        if ($base === false || $patterns === null || $warnings === null || !is_string($summary)) {
+            return null;
+        }
+
+        return ['base_commit' => $base, 'patterns' => $patterns, 'warnings' => $warnings, 'summary' => $summary];
+    }
+
+    /** @return ?array{prepare: list<string>, checks: list<string>, warnings: list<string>, findings: list<array{code: string, entry: ?int, command: string, executable: ?string}>} */
+    private static function validationGuidance(mixed $raw): ?array
+    {
+        if (!is_array($raw) || !is_array($raw['findings'] ?? []) || !array_is_list($raw['findings'] ?? [])) {
+            return null;
+        }
+        $prepare = self::strings($raw['prepare'] ?? []);
+        $checks = self::strings($raw['checks'] ?? []);
+        $warnings = self::strings($raw['warnings'] ?? []);
+        if ($prepare === null || $checks === null || $warnings === null) {
+            return null;
+        }
+        $findings = [];
+        foreach ($raw['findings'] ?? [] as $finding) {
+            if (!is_array($finding)) {
+                return null;
+            }
+            $entry = $finding['entry'] ?? null;
+            $executable = self::optionalString($finding['executable'] ?? null);
+            if (!is_string($finding['code'] ?? null) || !is_string($finding['command'] ?? null) || !($entry === null || is_int($entry)) || $executable === false) {
+                return null;
+            }
+            $findings[] = ['code' => $finding['code'], 'entry' => $entry, 'command' => $finding['command'], 'executable' => $executable];
+        }
+
+        return ['prepare' => $prepare, 'checks' => $checks, 'warnings' => $warnings, 'findings' => $findings];
+    }
+
+    /** @return ?array{pre_review: list<string>, acceptance: list<string>} */
+    private static function validationPolicy(mixed $raw): ?array
+    {
+        if (!is_array($raw)) {
+            return null;
+        }
+        $preReview = self::strings($raw['pre_review'] ?? null);
+        $acceptance = self::strings($raw['acceptance'] ?? null);
+
+        return $preReview === null || $acceptance === null ? null : ['pre_review' => $preReview, 'acceptance' => $acceptance];
     }
 
     /**
