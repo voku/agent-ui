@@ -164,6 +164,110 @@ final class DecisionCardSnapshotTest extends TestCase
         }
     }
 
+    public function testTheOwnersProposedOutcomesAreReadAndShownWithThePreviousDeclaration(): void
+    {
+        $raw = self::card();
+        $raw['proposed_outcomes'] = self::proposedOutcomes();
+        $raw['subject']['owner_attributions'] = [
+            ['revision' => 1, 'source' => 'planned_by', 'value' => 'planner <one>', 'status' => 'self_asserted'],
+            ['revision' => 2, 'source' => 'planned_by', 'value' => 'planner two', 'status' => 'self_asserted'],
+        ];
+
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+
+        self::assertNotNull($card);
+        self::assertFalse($card->proposedOutcomesUnreadable);
+        self::assertNotNull($card->proposedOutcomes);
+        self::assertSame(['Archiving a <card> closes its Run.'], $card->proposedOutcomes['acceptance_criteria']);
+        self::assertSame(1, $card->proposedOutcomes['previous']['revision'] ?? null);
+        self::assertFalse($card->proposedOutcomes['criteria_unchanged_since_previous_revision']);
+        self::assertCount(2, $card->proposedOutcomes['attributions']);
+
+        $html = self::renderCard($card);
+        self::assertStringContainsString('data-proposed-outcomes', $html);
+        self::assertStringContainsString('<li>Archiving a &lt;card&gt; closes its Run.</li>', $html);
+        self::assertStringContainsString('<li>board-archive-closes-run</li>', $html);
+        self::assertStringContainsString('revision 1 · not runtime evidence · approval metadata: recorded as approved', $html);
+        self::assertStringContainsString('Acceptance criteria unchanged since revision 1: <strong>no</strong>', $html);
+        self::assertStringContainsString('<li>Archiving keeps the Run open.</li>', $html);
+        self::assertStringContainsString('revision 1 <code>planned_by</code>: planner &lt;one&gt;', $html);
+        self::assertStringContainsString('Compare the &lt;attribution&gt; text.', $html);
+        self::assertStringNotContainsString('data-proposed-outcomes-unreadable', $html);
+        self::assertLessThan(strpos($html, 'data-proposed-outcomes'), strpos($html, 'decision-card__choices'), 'details follow the choices, as in the owner order');
+    }
+
+    public function testAFirstRevisionShowsItsCriteriaAndNoPreviousDeclaration(): void
+    {
+        $raw = self::card();
+        $raw['proposed_outcomes'] = ['state' => 'proposed', 'behavior_anchors' => [], 'acceptance_criteria' => ['Only one criterion.']];
+
+        $card = DecisionCardSnapshot::fromOwnerArray($raw);
+
+        self::assertNotNull($card);
+        self::assertNotNull($card->proposedOutcomes);
+        self::assertNull($card->proposedOutcomes['previous']);
+        $html = self::renderCard($card);
+        self::assertStringContainsString('<li>Only one criterion.</li>', $html);
+        self::assertStringNotContainsString('data-previous-contract-declaration', $html);
+        self::assertStringNotContainsString('data-owner-note-review', $html);
+    }
+
+    public function testAbsentProposedOutcomesShowNoBlock(): void
+    {
+        $card = DecisionCardSnapshot::fromOwnerArray(self::card());
+
+        self::assertNotNull($card);
+        self::assertNull($card->proposedOutcomes);
+        self::assertFalse($card->proposedOutcomesUnreadable);
+        self::assertStringNotContainsString('data-proposed-outcomes', self::renderCard($card));
+    }
+
+    public function testUnreadableProposedOutcomesKeepTheCardAndSaySo(): void
+    {
+        foreach ([
+            'not a map' => [self::proposedOutcomes(), 'proposed'],
+            'criteria not strings' => [['acceptance_criteria' => [1]] + self::proposedOutcomes(), null],
+            'criteria missing' => [array_diff_key(self::proposedOutcomes(), ['acceptance_criteria' => true]), null],
+            'previous revision not an int' => [['previous_contract_declaration' => ['revision' => '1', 'recorded_as_approved' => true, 'behavior_anchors' => [], 'acceptance_criteria' => []]] + self::proposedOutcomes(), null],
+            'unchanged not a bool' => [['criteria_unchanged_since_previous_revision' => 'no'] + self::proposedOutcomes(), null],
+            'guidance missing' => [['owner_note_review' => ['state' => 'host_must_assess', 'conflict_detection' => 'not_performed']] + self::proposedOutcomes(), null],
+            'attribution without a value' => [self::proposedOutcomes(), [['revision' => 1, 'source' => 'planned_by', 'status' => 'self_asserted']]],
+        ] as $case => [$outcomes, $attributions]) {
+            $raw = self::card();
+            $raw['proposed_outcomes'] = $case === 'not a map' ? 'proposed' : $outcomes;
+            if (is_array($attributions)) {
+                $raw['subject']['owner_attributions'] = $attributions;
+            }
+            $card = DecisionCardSnapshot::fromOwnerArray($raw);
+            self::assertNotNull($card, $case);
+            self::assertNull($card->proposedOutcomes, $case);
+            self::assertTrue($card->proposedOutcomesUnreadable, $case);
+            self::assertStringContainsString('data-proposed-outcomes-unreadable', self::renderCard($card), $case);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function proposedOutcomes(): array
+    {
+        return [
+            'state' => 'proposed',
+            'behavior_anchors' => ['board-archive-closes-run'],
+            'acceptance_criteria' => ['Archiving a <card> closes its Run.'],
+            'previous_contract_declaration' => [
+                'revision' => 1,
+                'recorded_as_approved' => true,
+                'behavior_anchors' => [],
+                'acceptance_criteria' => ['Archiving keeps the Run open.'],
+            ],
+            'criteria_unchanged_since_previous_revision' => false,
+            'owner_note_review' => [
+                'state' => 'host_must_assess',
+                'conflict_detection' => 'not_performed',
+                'guidance' => 'Compare the <attribution> text.',
+            ],
+        ];
+    }
+
     /** @return array<string, mixed> */
     private static function reviewBudget(): array
     {

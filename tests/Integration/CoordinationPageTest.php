@@ -250,6 +250,7 @@ final class CoordinationPageTest extends TestCase
             nonGoals: ['no new store'],
             validation: ['php -l src/Coordination.php'],
             plannedBy: 'planner-agent',
+            acceptanceCriteria: ['Each session sees <one> owner view.'],
         );
 
         $coordination = $this->app->handle(new Request('GET', '/coordination'))->body;
@@ -279,8 +280,48 @@ final class CoordinationPageTest extends TestCase
                 self::assertStringContainsString(TemplateRenderer::escape($choice['command']), $response->body);
             }
         }
+        // The criteria approval would declare stand next to the approval command (agent-ui#256).
+        self::assertNotNull($card->proposedOutcomes, "agent-loop's card proposes outcomes for a Contract approval");
+        self::assertSame(['Each session sees <one> owner view.'], $card->proposedOutcomes['acceptance_criteria']);
+        self::assertStringContainsString('<li>Each session sees &lt;one&gt; owner view.</li>', $response->body);
+        self::assertStringNotContainsString('data-previous-contract-declaration', $response->body, 'revision 1 has no previous declaration');
         self::assertStringContainsString('agent-ui has no task page for this task, so it offers no decision form.', $response->body);
         self::assertStringNotContainsString('<form', $this->main($response->body), 'the page records nothing');
+    }
+
+    /** After a revision, the decision page shows the previous declaration agent-loop compares against. */
+    public function testARevisedContractShowsThePreviousDeclarationOnTheDecisionPage(): void
+    {
+        $gateway = new HumanDecisionGateway($this->root);
+        $gateway->proposeContract(
+            taskId: 'UI-COORD',
+            goal: 'Coordinate the sessions.',
+            scope: ['src/Coordination.php'],
+            nonGoals: [],
+            validation: ['php -l src/Coordination.php'],
+            plannedBy: 'planner <one>',
+            acceptanceCriteria: ['Sessions share one view.'],
+        );
+        $gateway->reviseContract(
+            taskId: 'UI-COORD',
+            goal: 'Coordinate the sessions.',
+            scope: ['src/Coordination.php'],
+            nonGoals: [],
+            validation: ['php -l src/Coordination.php'],
+            plannedBy: 'planner-two',
+            acceptanceCriteria: ['Sessions share one <owner> view.'],
+        );
+
+        $response = $this->app->handle(new Request('GET', '/coordination/decision', query: ['task' => 'UI-COORD']));
+
+        self::assertSame(200, $response->status);
+        self::assertStringContainsString('<li>Sessions share one &lt;owner&gt; view.</li>', $response->body);
+        self::assertStringContainsString('data-previous-contract-declaration', $response->body);
+        self::assertStringContainsString('revision 1 · not runtime evidence · approval metadata: not recorded as approved', $response->body);
+        self::assertStringContainsString('<li>Sessions share one view.</li>', $response->body, 'the previous criteria are shown');
+        self::assertStringContainsString('Acceptance criteria unchanged since revision 1: <strong>no</strong>', $response->body);
+        self::assertStringContainsString('revision 1 <code>planned_by</code>: planner &lt;one&gt;', $response->body);
+        self::assertStringContainsString('data-owner-note-review', $response->body);
     }
 
     public function testADecisionPageForATaskWithoutAPendingDecisionIsNotFound(): void

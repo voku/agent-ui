@@ -61,6 +61,56 @@ use voku\AgentUi\View\TemplateRenderer;
     <?php endif; ?>
 
     <h4 class="decision-card__details-heading">Details</h4>
+    <?php if ($decisionCard->proposedOutcomesUnreadable): ?>
+        <p class="small note" data-proposed-outcomes-unreadable><span class="pill pill--attention">unreadable</span> agent-loop sent proposed outcomes (acceptance criteria and behavior anchors) in a shape agent-ui does not read. Read them with agent-loop's own decision output before you answer.</p>
+    <?php elseif ($decisionCard->proposedOutcomes !== null): ?>
+        <?php $outcomes = $decisionCard->proposedOutcomes; ?>
+        <section class="decision-card__outcomes" lang="<?= TemplateRenderer::escape($decisionCard->language) ?>" data-proposed-outcomes>
+            <h4>Proposed outcomes <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($outcomes['state'])) ?>"><?= TemplateRenderer::escape(Presentation::label($outcomes['state'])) ?></span> <span class="small faint">not verified</span></h4>
+            <h5>Acceptance criteria</h5>
+            <?php if ($outcomes['acceptance_criteria'] === []): ?>
+                <p class="small faint">none declared</p>
+            <?php else: ?>
+                <ul class="small" data-acceptance-criteria><?php foreach ($outcomes['acceptance_criteria'] as $criterion): ?><li><?= TemplateRenderer::escape($criterion) ?></li><?php endforeach; ?></ul>
+            <?php endif; ?>
+            <h5>Declared behavior anchors</h5>
+            <?php if ($outcomes['behavior_anchors'] === []): ?>
+                <p class="small faint">none declared</p>
+            <?php else: ?>
+                <ul class="small" data-behavior-anchors><?php foreach ($outcomes['behavior_anchors'] as $anchor): ?><li><?= TemplateRenderer::escape($anchor) ?></li><?php endforeach; ?></ul>
+            <?php endif; ?>
+            <?php if ($outcomes['previous'] !== null): ?>
+                <?php $previous = $outcomes['previous']; ?>
+                <div data-previous-contract-declaration>
+                    <h5>Previous Contract declaration <span class="small faint">revision <?= (int) $previous['revision'] ?> · not runtime evidence · approval metadata: <?= $previous['recorded_as_approved'] ? 'recorded as approved' : 'not recorded as approved' ?></span></h5>
+                    <?php if ($outcomes['criteria_unchanged_since_previous_revision'] !== null): ?>
+                        <p class="small">Acceptance criteria unchanged since revision <?= (int) $previous['revision'] ?>: <strong><?= $outcomes['criteria_unchanged_since_previous_revision'] ? 'yes' : 'no' ?></strong></p>
+                    <?php endif; ?>
+                    <p class="small">Previous acceptance criteria:</p>
+                    <?php if ($previous['acceptance_criteria'] === []): ?>
+                        <p class="small faint">none declared</p>
+                    <?php else: ?>
+                        <ul class="small"><?php foreach ($previous['acceptance_criteria'] as $criterion): ?><li><?= TemplateRenderer::escape($criterion) ?></li><?php endforeach; ?></ul>
+                    <?php endif; ?>
+                    <p class="small">Previous declared behavior anchors:</p>
+                    <?php if ($previous['behavior_anchors'] === []): ?>
+                        <p class="small faint">none declared</p>
+                    <?php else: ?>
+                        <ul class="small"><?php foreach ($previous['behavior_anchors'] as $anchor): ?><li><?= TemplateRenderer::escape($anchor) ?></li><?php endforeach; ?></ul>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($outcomes['attributions'] !== []): ?>
+                <h5>Contract attribution text <span class="small faint">self-asserted; identity and intent are not authenticated</span></h5>
+                <ul class="small" data-owner-attributions><?php foreach ($outcomes['attributions'] as $attribution): ?><li>revision <?= (int) $attribution['revision'] ?> <code><?= TemplateRenderer::escape($attribution['source']) ?></code>: <?= TemplateRenderer::escape($attribution['value']) ?></li><?php endforeach; ?></ul>
+            <?php endif; ?>
+            <?php if ($outcomes['owner_note_review'] !== null): ?>
+                <h5>Clarification before approval</h5>
+                <p class="small" data-owner-note-review><?= TemplateRenderer::escape($outcomes['owner_note_review']['guidance']) ?></p>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
     <?php if ($decisionCard->subject !== [] || $decisionCard->surfaces !== []): ?>
         <dl class="decision-facts">
             <?php foreach ($decisionCard->subject as $fact): ?>
