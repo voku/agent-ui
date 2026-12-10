@@ -34,38 +34,41 @@ final readonly class KnowledgeAction
         $tab = $request?->query['tab'] ?? 'overview';
         $status = $request?->query['status'] ?? null;
 
-        $findings = [];
-        foreach ($overview->recentFindingIds as $findingId) {
-            $finding = $learning->finding($findingId);
-            if ($finding instanceof FindingProjection) {
-                $findings[] = $finding;
-            }
-        }
-        $proposals = [];
-        foreach ($overview->recentProposalIds as $proposalId) {
-            $proposal = $learning->proposal($proposalId);
-            if ($proposal instanceof ProposalProjection) {
-                $proposals[] = $proposal;
-            }
-        }
+        // Read only what the selected tab shows (voku/agent-ui#256, item 5). Each list re-reads the corpus from
+        // agent-learning, and on a large corpus the analytics and the promotion readiness of every open Finding
+        // cost a third of the page. The navigation's counts come from the overview, the Durable Rules and the
+        // archived tasks, so those are read on every tab. Any other tab value shows the overview.
+        $isOverview = !in_array($tab, ['rules', 'findings', 'proposals', 'archived', 'analytics'], true);
 
-        $allFindings = $learning->findings($status);
-        $allProposals = $learning->proposals($status);
-        $memoryRules = $learning->memoryRules();
-        $archivedTasks = $learning->archivedTasks();
+        $findings = [];
+        $proposals = [];
+        if ($isOverview) {
+            foreach ($overview->recentFindingIds as $findingId) {
+                $finding = $learning->finding($findingId);
+                if ($finding instanceof FindingProjection) {
+                    $findings[] = $finding;
+                }
+            }
+            foreach ($overview->recentProposalIds as $proposalId) {
+                $proposal = $learning->proposal($proposalId);
+                if ($proposal instanceof ProposalProjection) {
+                    $proposals[] = $proposal;
+                }
+            }
+        }
 
         return Response::html($this->templates->render('knowledge/index', [
             'overview' => $overview,
             'recent_findings' => $findings,
             'recent_proposals' => $proposals,
-            'all_findings' => $allFindings,
-            'all_proposals' => $allProposals,
-            'memory_rules' => $memoryRules,
-            'archived_tasks' => $archivedTasks,
+            'all_findings' => $tab === 'findings' ? $learning->findings($status) : [],
+            'all_proposals' => $tab === 'proposals' ? $learning->proposals($status) : [],
+            'memory_rules' => $learning->memoryRules(),
+            'archived_tasks' => $learning->archivedTasks(),
             'current_tab' => $tab,
             'current_status' => $status,
-            'promotion_candidates' => $learning->promotionCandidates(),
-            'corpus_analytics' => $learning->corpusAnalytics(),
+            'promotion_candidates' => $isOverview ? $learning->promotionCandidates() : null,
+            'corpus_analytics' => $isOverview || $tab === 'analytics' ? $learning->corpusAnalytics() : null,
             'project_label' => $this->projectPrefix(),
         ]));
     }
