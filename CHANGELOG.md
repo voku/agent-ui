@@ -34,6 +34,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 - The task page shows agent-loop's retirement of the task's Run, when it reports one: its status (`board completed`, `abandoned`, `superseded`), who retired it and when, and agent-loop's reason verbatim. A Run a named human ended by archiving its card as completed is thereby told apart from a Run closed through its validation and review gates: agent-loop's reason says it verified nothing.
 
+### Changed
+
+- Pages that look up several cards resolve agent-loop's board root once per request instead of once per card. Resolving it walks the whole board tree, archive included, to refuse a symbolic link, and the Coordination page looked up a card for every governed task. On a workspace with 500 active cards, 500 archived cards and 200 Contracts, those lookups took 840 ms of the page; they now take 28 ms. The walk still runs once on every request, before any card is read (voku/agent-ui#256, item 5).
+
 ### Dependencies
 
 - Require `voku/agent-kanban ^0.5.4`, for `Moved by`/`Moved from` and the named archive. 0.5.4 writes the archive fields into the live card before moving it, so an archive that fails part-way leaves a live card that a retry archives, and an already archived card is refused before anything is written (agent-kanban #82).
