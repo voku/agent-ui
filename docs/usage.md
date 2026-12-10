@@ -74,6 +74,62 @@ last rendered state stays visible with an unavailable notice and retry control.
 With JavaScript disabled, the server-rendered workflow and decision controls
 remain available on reload.
 
+## Moving and archiving cards
+
+The board and the task page move a card to another lane through `agent-kanban`.
+With JavaScript, you can drag a card onto a lane. Without it, each card has one
+button per lane that the board permits. Only the lanes the board's transitions
+allow from the card's lane are offered.
+
+- **Name.** Type your name in **Moving as**. The browser remembers it locally.
+  `agent-kanban` records it on the card as `Moved by`, next to `Moved from`.
+  Leave the field empty for an unnamed move.
+- **Stale cards.** Each move and archive sends the card revision the page showed.
+  If the card changed in the meantime, the request is refused with
+  `409 The card changed` and nothing is written. Reload and try again.
+- **Disallowed moves.** A move the board's transitions do not permit is refused
+  with `400`.
+- **Archive.** The task page offers **Archive** when the board has an
+  `archiveDirectory`. Archiving needs a name and a disposition, `completed` or
+  `dropped`. `agent-kanban` records both on the card (`Archived by`,
+  `Archive disposition`).
+
+### Pausing and resuming governed work
+
+`agent-loop` decides what a move means for a task's open Run; agent-ui only
+records the move. A named move that takes a card from a lane of work back to a
+lane where work waits (`BACKLOG`, `READY`, `TODO` or `PLANNED`) pauses the Run.
+`agent-loop enter` then reports the card as paused, names who paused it, and
+prepares, continues or closes nothing for the task. Moving the card back into work
+resumes the Run. A move to `BLOCKED` is not a pause, and
+neither is an unnamed move.
+
+> **The pause needs a board topology that allows moving work backwards.**
+> `agent-kanban`'s default transitions only let a `DOING` card go to `VERIFY` or
+> `BLOCKED`, so on a default board there is no button or drop target that pauses
+> work. To use the pause, allow the backward transition in the board's
+> `kanban.config.json`, for example:
+>
+> ```json
+> "transitions": {
+>   "BACKLOG": ["READY"],
+>   "READY": ["DOING", "BLOCKED"],
+>   "DOING": ["READY", "VERIFY", "BLOCKED"],
+>   "VERIFY": ["DOING"],
+>   "BLOCKED": ["READY", "DOING", "BACKLOG"]
+> }
+> ```
+
+### Board-completed work is not a verified close
+
+A named archive with the disposition `completed` ends the task's open Run as
+**board completed**. `agent-loop` retires the Run and does not close it: the
+work did not pass its validation and review gates. The task page shows this in a
+separate panel with `agent-loop`'s retirement status (for example
+**board completed**), who archived it, when, and the reason `agent-loop`
+recorded. It never shows it as a verified completion. An
+archive as `dropped` retires the Run as abandoned in the same way.
+
 ## Status
 
 The v0.1 → v0.10 control-plane roadmap is implemented:

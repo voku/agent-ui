@@ -1373,20 +1373,6 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         });
     }
 
-    /* ---- remembered actor name for decision forms ---- */
-    function fillActors(root) {
-        if (!prefs.actor) { return; }
-        root.querySelectorAll('input[data-remember-actor]').forEach(function (input) { if (input.value === '') { input.value = prefs.actor; } });
-    }
-    fillActors(document);
-    document.addEventListener('agent-ui:content-inserted', function (event) { fillActors(event.detail && event.detail.root ? event.detail.root : document); });
-    document.addEventListener('change', function (event) {
-        var input = event.target;
-        if (input instanceof HTMLInputElement && input.hasAttribute('data-remember-actor') && input.value.trim() !== '') {
-            prefs.actor = input.value.trim().slice(0, 200); save();
-        }
-    });
-
     /* ---- terminal layout ---- */
     var terminal = workspace.querySelector('[data-terminal-panel]');
     var toolbar = workspace.querySelector('[data-workspace-toolbar]');
@@ -1795,3 +1781,74 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         if (event.key === 'Escape') { input.blur(); }
     });
 })();
+
+/* Remembered actor name for decision, move and archive forms, and the board's drag and drop.
+   Pages without a workspace (the board) use them too. */
+(function rememberActorAndBoardMoves() {
+    var actorKey = 'agent-ui.actor.v1';
+    var prefs = {};
+    try {
+        prefs = JSON.parse(window.localStorage.getItem(actorKey) || '{}') || {};
+        // Before the board remembered it, the name was kept with the workspace layout. A name cleared since
+        // is saved as '' and stays cleared.
+        if (typeof prefs.actor !== 'string') { prefs.actor = (JSON.parse(window.localStorage.getItem('agent-ui.workspace.v1') || '{}') || {}).actor || ''; }
+    } catch (ignore) { prefs = {}; }
+    function save() { try { window.localStorage.setItem(actorKey, JSON.stringify({ actor: prefs.actor })); } catch (ignore) { /* private mode */ } }
+
+    function fillActors(root) {
+        if (!prefs.actor) { return; }
+        root.querySelectorAll('input[data-remember-actor]').forEach(function (input) { if (input.value === '') { input.value = prefs.actor; } });
+    }
+    fillActors(document);
+    document.addEventListener('agent-ui:content-inserted', function (event) { fillActors(event.detail && event.detail.root ? event.detail.root : document); });
+    document.addEventListener('change', function (event) {
+        var input = event.target;
+        if (input instanceof HTMLInputElement && input.type !== 'hidden' && input.hasAttribute('data-remember-actor')) {
+            // A cleared name is remembered too: the board then moves unattributed, as the field says.
+            prefs.actor = input.value.trim().slice(0, 200); save();
+            // The board's move forms carry the remembered name in a hidden field: a changed name moves as the new one.
+            document.querySelectorAll('input[type="hidden"][data-remember-actor]').forEach(function (hidden) { hidden.value = prefs.actor; });
+        }
+    });
+
+    /* ---- board: drag a card onto a lane its move buttons offer ---- */
+    var draggedMove = null;
+    function laneButton(lane) {
+        if (!draggedMove || !(lane instanceof HTMLElement)) { return null; }
+        var target = lane.getAttribute('data-board-lane');
+        var found = null;
+        draggedMove.querySelectorAll('button[name="target_lane"]').forEach(function (button) { if (button.value === target) { found = button; } });
+        return found;
+    }
+    document.addEventListener('dragstart', function (event) {
+        var card = event.target instanceof Element ? event.target.closest('[data-board-card]') : null;
+        draggedMove = card ? card.querySelector('form[data-board-move]') : null;
+        if (!draggedMove || !event.dataTransfer) { return; }
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', card.getAttribute('data-board-card') || '');
+    });
+    document.addEventListener('dragend', function () {
+        draggedMove = null;
+        document.querySelectorAll('[data-board-lane].lane--drop').forEach(function (lane) { lane.classList.remove('lane--drop'); });
+    });
+    document.addEventListener('dragover', function (event) {
+        var lane = event.target instanceof Element ? event.target.closest('[data-board-lane]') : null;
+        if (laneButton(lane) === null) { return; }
+        event.preventDefault();
+        lane.classList.add('lane--drop');
+    });
+    document.addEventListener('dragleave', function (event) {
+        var lane = event.target instanceof Element ? event.target.closest('[data-board-lane]') : null;
+        if (lane && !(event.relatedTarget instanceof Node && lane.contains(event.relatedTarget))) { lane.classList.remove('lane--drop'); }
+    });
+    document.addEventListener('drop', function (event) {
+        var lane = event.target instanceof Element ? event.target.closest('[data-board-lane]') : null;
+        var button = laneButton(lane);
+        if (button === null) { return; }
+        event.preventDefault();
+        // The same POST as the lane's button: agent-kanban checks the transition, the revision and the name.
+        var form = draggedMove;
+        draggedMove = null;
+        if (typeof form.requestSubmit === 'function') { form.requestSubmit(button); } else { button.click(); }
+    });
+}());

@@ -39,6 +39,10 @@ final readonly class CardSnapshot
          * edit applies to it.
          */
         public bool $archived = false,
+        /**
+         * The card's board has an archive directory, so agent-kanban can archive this live card.
+         */
+        public bool $archivable = false,
     ) {
     }
 }
