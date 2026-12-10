@@ -99,6 +99,7 @@ final class WorkflowCoordinationGatewayTest extends TestCase
                     'sessions' => ['not-a-session'],
                     'human_decision' => ['card' => ['title' => 'Approve the Contract?']],
                     'contract_revision' => '3',
+                    'disagreements' => [['code' => 'board.x', 'owner' => 'agent-kanban', 'message' => 'Kept.'], ['code' => 7], 'garbage'],
                 ]],
             ],
             'unreadable_sources' => [['source' => 'board:main', 'error' => 'broken card'], 'garbage'],
@@ -111,6 +112,8 @@ final class WorkflowCoordinationGatewayTest extends TestCase
         self::assertSame([], $entry['sessions']);
         self::assertNull($entry['contract_revision']);
         self::assertSame('Approve the Contract?', $entry['decision_title']);
+        self::assertSame([['code' => 'board.x', 'owner' => 'agent-kanban', 'message' => 'Kept.']], $entry['disagreements']);
+        self::assertSame('unknown', $view->workspaceAttribution, 'a missing attribution is unknown, never guessed');
         self::assertSame([['source' => 'board:main', 'error' => 'broken card']], $view->unreadableSources);
     }
 

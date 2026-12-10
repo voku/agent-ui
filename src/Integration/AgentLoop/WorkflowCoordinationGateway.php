@@ -84,6 +84,7 @@ final readonly class WorkflowCoordinationGateway
             counts: $counts,
             groups: $groups,
             unreadableSources: $unreadable,
+            workspaceAttribution: self::string($view['workspace_attribution'] ?? null) ?? 'unknown',
         );
     }
 
@@ -105,12 +106,7 @@ final readonly class WorkflowCoordinationGateway
                 ];
             }
         }
-        $blockers = [];
-        foreach (self::list($entry['blockers'] ?? null) as $blocker) {
-            if (is_array($blocker) && is_string($blocker['code'] ?? null) && is_string($blocker['owner'] ?? null) && is_string($blocker['message'] ?? null)) {
-                $blockers[] = ['code' => $blocker['code'], 'owner' => $blocker['owner'], 'message' => $blocker['message']];
-            }
-        }
+        $blockers = self::findings($entry['blockers'] ?? null);
         $decision = $entry['human_decision'] ?? null;
         $card = is_array($decision) ? ($decision['card'] ?? null) : null;
 
@@ -129,9 +125,27 @@ final readonly class WorkflowCoordinationGateway
             'next_action_kind' => self::string($entry['next_action_kind'] ?? null),
             'next_action' => self::string($entry['next_action'] ?? null),
             'blockers' => $blockers,
+            'disagreements' => self::findings($entry['disagreements'] ?? null),
             'decision_title' => is_array($card) ? self::string($card['title'] ?? null) : null,
             'error' => self::string($entry['error'] ?? null),
         ];
+    }
+
+    /**
+     * The owner's findings (blockers or disagreements) that carry a code, an owner and a message; others are dropped.
+     *
+     * @return list<array{code: string, owner: string, message: string}>
+     */
+    private static function findings(mixed $value): array
+    {
+        $findings = [];
+        foreach (self::list($value) as $finding) {
+            if (is_array($finding) && is_string($finding['code'] ?? null) && is_string($finding['owner'] ?? null) && is_string($finding['message'] ?? null)) {
+                $findings[] = ['code' => $finding['code'], 'owner' => $finding['owner'], 'message' => $finding['message']];
+            }
+        }
+
+        return $findings;
     }
 
     private static function string(mixed $value): ?string

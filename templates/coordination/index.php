@@ -31,7 +31,7 @@ require __DIR__ . '/../layout/header.php';
 
 <section class="panel">
     <p><?= TemplateRenderer::escape($view->note) ?></p>
-    <p>Host runtime: <strong><?= TemplateRenderer::escape($view->hostRuntime) ?></strong> · observed <?= TemplateRenderer::escape($view->observedAt) ?></p>
+    <p>Host runtime: <strong><?= TemplateRenderer::escape($view->hostRuntime) ?></strong> · workspace attribution: <strong><?= TemplateRenderer::escape($view->workspaceAttribution) ?></strong> · observed <?= TemplateRenderer::escape($view->observedAt) ?></p>
 </section>
 
 <?php
@@ -44,6 +44,10 @@ foreach (array_keys($view->counts) as $countedGroup) {
 <?php foreach ($groups as $group => $entries): ?>
     <section class="panel" id="group-<?= TemplateRenderer::escape(rawurlencode($group)) ?>">
         <h2><?= TemplateRenderer::escape($groupLabels[$group] ?? ($group === '' ? '(unnamed group)' : Presentation::label($group))) ?> <span class="board-switcher__count"><?= isset($view->counts[$group]) ? (string) $view->counts[$group] : 'count not reported' ?></span></h2>
+        <?php $notListed = isset($view->counts[$group]) ? $view->counts[$group] - count($entries) : 0; ?>
+        <?php if ($notListed > 0): ?>
+            <p class="note" data-coordination-not-listed><?= $notListed ?> counted by agent-loop but not listed: agent-ui could not read <?= $notListed === 1 ? 'its entry' : 'their entries' ?>.</p>
+        <?php endif; ?>
         <?php if ($entries === []): ?>
             <p class="empty">None.</p>
         <?php else: ?>
@@ -54,9 +58,10 @@ foreach (array_keys($view->counts) as $countedGroup) {
                         <?php if (is_string($taskPath)): ?>
                             <a href="<?= TemplateRenderer::escape($taskPath) ?>"><strong><?= TemplateRenderer::escape($entry['task_id']) ?></strong></a>
                         <?php else: ?>
-                            <strong><?= TemplateRenderer::escape($entry['task_id']) ?></strong><?= $taskPath === false ? ' (no task page in agent-ui)' : '' ?>
+                            <strong><?= TemplateRenderer::escape($entry['task_id']) ?></strong><?= $taskPath === false ? ' (no task page in agent-ui)' : ' (task page not known: agent-ui could not ask the board)' ?>
                         <?php endif; ?>
                         <?php if ($entry['state'] !== null): ?> · <?= TemplateRenderer::escape($entry['state']) ?><?php endif; ?>
+                        <?php if ($entry['run_id'] !== null): ?> · Run <code><?= TemplateRenderer::escape($entry['run_id']) ?></code><?php endif; ?>
                         <?php if ($entry['contract_revision'] !== null): ?> · revision <?= (int) $entry['contract_revision'] ?><?php endif; ?>
                         <?php if ($entry['board'] !== null): ?> · <?= TemplateRenderer::escape($entry['board']['lane']) ?><?php endif; ?>
                         <?php if ($entry['decision_title'] !== null): ?>
@@ -72,7 +77,10 @@ foreach (array_keys($view->counts) as $countedGroup) {
                             <br>Session <?= TemplateRenderer::escape($session['session_id']) ?>: <?= TemplateRenderer::escape($session['status']) ?><?php if ($session['claimed_by'] !== null): ?> (<?= TemplateRenderer::escape($session['claimed_by']) ?>)<?php endif; ?>
                         <?php endforeach; ?>
                         <?php foreach ($entry['blockers'] as $blocker): ?>
-                            <br>Blocked by <?= TemplateRenderer::escape($blocker['owner']) ?>: <?= TemplateRenderer::escape($blocker['message']) ?>
+                            <br>Blocker (<?= TemplateRenderer::escape($blocker['owner']) ?>): <?= TemplateRenderer::escape($blocker['message']) ?>
+                        <?php endforeach; ?>
+                        <?php foreach ($entry['disagreements'] as $disagreement): ?>
+                            <br>Disagreement (<?= TemplateRenderer::escape($disagreement['owner']) ?>, <code><?= TemplateRenderer::escape($disagreement['code']) ?></code>): <?= TemplateRenderer::escape($disagreement['message']) ?>
                         <?php endforeach; ?>
                         <?php if ($entry['error'] !== null): ?>
                             <br>Error: <?= TemplateRenderer::escape($entry['error']) ?>
