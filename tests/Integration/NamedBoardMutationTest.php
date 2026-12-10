@@ -62,6 +62,38 @@ final class NamedBoardMutationTest extends TestCase
         self::assertStringContainsString('- **' . CardMove::MOVED_FROM_LABEL . ':** DOING', $card);
     }
 
+    /** A move or archive made from a page that showed an older card is refused: the card stays as it is now. */
+    public function testAStaleRevisionIsRefusedAndChangesNothing(): void
+    {
+        $live = $this->root . '/.agent-loop/todo/cards/NAM-1.md';
+        $before = hash_file('sha256', $live);
+        $stale = str_repeat('0', 64);
+
+        foreach ([
+            ['/task/NAM-1/move', ['target_lane' => 'READY', 'actor' => 'Lars', 'expected_revision' => $stale]],
+            ['/task/NAM-1/archive', ['disposition' => 'completed', 'actor' => 'Lars', 'expected_revision' => $stale]],
+        ] as [$path, $fields]) {
+            $response = $this->app()->handle(new Request('POST', $path, body: ['_csrf' => (new CsrfTokenManager())->token(), ...$fields]));
+
+            self::assertSame(409, $response->status, $path);
+            self::assertStringContainsString('The card changed', $response->body, $path);
+            self::assertSame($before, hash_file('sha256', $live), $path);
+        }
+        self::assertFileDoesNotExist($this->root . '/.agent-loop/todo/archive/NAM-1.md');
+    }
+
+    public function testAMoveTheBoardDoesNotPermitIsRejected(): void
+    {
+        $response = $this->app()->handle(new Request('POST', '/task/NAM-1/move', body: [
+            '_csrf' => (new CsrfTokenManager())->token(),
+            'target_lane' => 'DONE',
+            'actor' => 'Lars',
+        ]));
+
+        self::assertSame(400, $response->status);
+        self::assertStringContainsString('- **Lane:** DOING', (string) file_get_contents($this->root . '/.agent-loop/todo/cards/NAM-1.md'));
+    }
+
     public function testTheBoardOffersOneNamedMoveFormPerCardAndDropTargets(): void
     {
         $page = $this->app()->handle(new Request('GET', '/board'));
@@ -71,6 +103,7 @@ final class NamedBoardMutationTest extends TestCase
         self::assertStringContainsString('data-board-lane="READY"', $page->body);
         self::assertStringContainsString('draggable="true" data-board-card="NAM-1"', $page->body);
         self::assertSame(1, substr_count($page->body, 'action="/task/NAM-1/move"'));
+        self::assertMatchesRegularExpression('/name="expected_revision" value="[0-9a-f]{64}"/', $page->body, 'a drop names the revision the board showed');
         self::assertStringContainsString('<input type="hidden" name="actor" value="" data-remember-actor>', $page->body);
         self::assertStringContainsString('name="target_lane" value="READY"', $page->body);
     }

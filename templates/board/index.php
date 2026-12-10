@@ -334,6 +334,7 @@ require __DIR__ . '/../layout/header.php';
                             <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/move" data-board-move style="margin:0;display:flex;gap:4px;flex-wrap:wrap">
                                 <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
                                 <input type="hidden" name="actor" value="" data-remember-actor>
+                                <input type="hidden" name="expected_revision" value="<?= TemplateRenderer::escape($card->revision) ?>">
                                 <input type="hidden" name="return_to" value="/board<?= TemplateRenderer::escape($boardQuery) ?>">
                                 <?php foreach ($card->allowedTransitions as $targetLane): ?>
                                     <button class="btn btn--small" type="submit" name="target_lane" value="<?= TemplateRenderer::escape($targetLane) ?>" style="font-size:10px;padding:2px 6px">→ <?= TemplateRenderer::escape($targetLane) ?></button>

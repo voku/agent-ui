@@ -14,9 +14,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 - Drag a card onto another lane to move it. A card can be dropped only on a lane its move buttons offer, and a drop sends the same form as that lane's button, so agent-kanban still checks the transition and agent-loop sees the same move. The buttons remain for keyboards and pages without JavaScript.
 - The task page can archive a live card in a human's name (`POST /task/<id>/archive`): a disposition (`completed` or `dropped`) and a required "Archived by" name. agent-kanban records `Archive disposition` and `Archived by`, and agent-loop settles the task's open Run from them at its next command (closed as `board_completed`, or retired as abandoned). The form appears only on boards with an archive directory, and an archive without a name or with another disposition is refused before agent-kanban is called.
 
+- A move or archive sent from a page that showed an older card is refused: the board's buttons and drops now send the revision they showed, as the task page already did, and agent-kanban's refusal (the card changed, or someone else holds it) is shown as "The card changed" (409) with its message instead of a generic error. A move or archive agent-kanban rejects as invalid (a transition the board does not permit) is a 400 with its message.
+
 ### Dependencies
 
 - Require `voku/agent-kanban ^0.5.3`, for `Moved by`/`Moved from` and the named archive.
+- Require `voku/agent-loop ^0.21.25`: the checked-in managed skills and subagents are regenerated from it (`setup install-assets`), and its coordination projection hands an all-digit task id over as a string.
 
 ## [0.23.0] - 2026-12-07
 

@@ -7,6 +7,8 @@ namespace voku\AgentUi\Application;
 use InvalidArgumentException;
 use Throwable;
 use voku\AgentKanban\Exception\ConfigurationException as BoardConfigurationException;
+use voku\AgentKanban\Exception\ConflictException as BoardConflictException;
+use voku\AgentKanban\Exception\ValidationException as BoardValidationException;
 use voku\AgentLearning\ValidationException as LearningValidationException;
 use voku\AgentUi\Feature\Board\BoardAction;
 use voku\AgentUi\Feature\Commands\CommandsAction;
@@ -255,6 +257,23 @@ final readonly class Application
                 $exception->getMessage(),
                 'Reported by agent-kanban for this project. Nothing was changed. Configure the board, or open Setup to see what this project has installed.',
             );
+        } catch (BoardConflictException $exception) {
+            // The page showed an older revision of the card, or someone else holds it: agent-kanban
+            // refuses the write rather than overwrite what changed since. Its message names the card.
+            return $this->errorPage(
+                409,
+                'The card changed',
+                $exception->getMessage(),
+                'Reported by agent-kanban, which refused this change. Reload the card or the board and repeat it if it still applies.',
+            );
+        } catch (BoardValidationException $exception) {
+            if ($request->method !== 'POST') {
+                error_log('agent-ui request failed: ' . $exception->getMessage());
+
+                return $this->errorPage(500, 'Something went wrong', 'Operation failed. Inspect the local server log for details.');
+            }
+
+            return $this->errorPage(400, 'Request rejected', $exception->getMessage(), 'Reported by agent-kanban, which refused this change.');
         } catch (LearningValidationException $exception) {
             // agent-learning validates its repository as a whole and refuses to project an invalid
             // one. The UI never writes Learning records, so this is always the repository's state,
