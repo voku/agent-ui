@@ -22,8 +22,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Dependencies
 
-- Require `voku/agent-kanban ^0.5.3`, for `Moved by`/`Moved from` and the named archive.
-- Require `voku/agent-loop ^0.21.26`, the release that reads them: a named move back to a waiting lane pauses the Run, a named move on resumes it, and a named archive closes it as `board_completed` or retires it as abandoned (agent-loop #1666, #1668, #1670). An end-to-end test drives this through the UI against the real Loop. The checked-in managed skills and subagents are regenerated from it (`setup install-assets`), and its coordination projection hands an all-digit task id over as a string.
+- Require `voku/agent-kanban ^0.5.4`, for `Moved by`/`Moved from` and the named archive. 0.5.4 writes the archive fields into the live card before moving it, so an archive that fails part-way leaves a live card that a retry archives, and an already archived card is refused before anything is written (agent-kanban #82).
+- Require `voku/agent-loop ^0.21.26`, the release that reads them: a named move back to a waiting lane pauses the Run, a named move on resumes it, and a named archive retires it as `board_completed` or as abandoned (agent-loop #1666, #1668, #1670). An end-to-end test drives this through the UI against the real Loop. The checked-in managed skills and subagents are regenerated from it (`setup install-assets`), and its coordination projection hands an all-digit task id over as a string.
 
 ## [0.23.0] - 2026-12-07
 
