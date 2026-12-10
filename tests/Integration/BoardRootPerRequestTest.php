@@ -23,6 +23,8 @@ final class BoardRootPerRequestTest extends TestCase
 
     protected function setUp(): void
     {
+        // The CSRF token below lives in the session global; start and end with an empty one, as the other tests do.
+        $_SESSION = [];
         $this->root = sys_get_temp_dir() . '/agent-ui-board-root-' . bin2hex(random_bytes(6));
         $this->outside = $this->root . '-outside';
         if (!mkdir($this->root . '/.agent-loop/todo/cards', 0o775, true) || !mkdir($this->outside, 0o775, true)) {
@@ -43,6 +45,7 @@ final class BoardRootPerRequestTest extends TestCase
 
     protected function tearDown(): void
     {
+        $_SESSION = [];
         exec('rm -rf ' . escapeshellarg($this->root) . ' ' . escapeshellarg($this->outside));
     }
 
