@@ -32,6 +32,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 - `docs/usage.md` documents moving and archiving cards: the "Moving as" name, stale-revision and disallowed-move refusals, the named pause and resume, and that a board-completed Run is not a verified close. A pause needs a board whose transitions allow work to move back to a waiting lane; agent-kanban's default topology does not (`DOING` goes only to `VERIFY` or `BLOCKED`), and the page shows the transition to add.
 
+- An archived card's task page can restore it in a human's name (`POST /task/<id>/restore`). A restore without a name, with a name of more than one line, or from a page that showed an older archive is refused before anything is written. agent-kanban records `Restored by` and `Restored at` and removes the archive fields. The live card's task page shows who restored it and when (agent-loop #1406). agent-loop leaves a card that a named human restored after the task's Run closed; a later Run of the task archives it as usual.
+
 - The task page shows agent-loop's retirement of the task's Run, when it reports one: its status (`board completed`, `abandoned`, `superseded`), who retired it and when, and agent-loop's reason verbatim. A Run a named human ended by archiving its card as completed is thereby told apart from a Run closed through its validation and review gates: agent-loop's reason says it verified nothing.
 
 ### Changed
@@ -41,7 +43,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Dependencies
 
-- Require `voku/agent-kanban ^0.5.4`, for `Moved by`/`Moved from` and the named archive. 0.5.4 writes the archive fields into the live card before moving it, so an archive that fails part-way leaves a live card that a retry archives, and an already archived card is refused before anything is written (agent-kanban #82).
+- Require `voku/agent-kanban ^0.5.5`, for `Moved by`/`Moved from`, the named archive and the named restore (`Restored by`, `Restored at`; agent-kanban #84). 0.5.4 writes the archive fields into the live card before moving it, so an archive that fails part-way leaves a live card that a retry archives, and an already archived card is refused before anything is written (agent-kanban #82).
 - Require `voku/agent-loop ^0.21.26`, the release that reads them: a named move back to a waiting lane pauses the Run, a named move on resumes it, and a named archive retires it as `board_completed` or as abandoned (agent-loop #1666, #1668, #1670). An end-to-end test drives this through the UI against the real Loop. The checked-in managed skills and subagents are regenerated from it (`setup install-assets`), and its coordination projection hands an all-digit task id over as a string.
 
 ## [0.23.0] - 2026-12-07

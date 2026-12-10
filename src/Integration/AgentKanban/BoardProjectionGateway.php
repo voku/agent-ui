@@ -10,6 +10,7 @@ use voku\AgentKanban\Cli\BoardContext;
 use voku\AgentKanban\Cli\BoardContextFactory;
 use voku\AgentKanban\Domain\Card;
 use voku\AgentKanban\Domain\CardId;
+use voku\AgentKanban\Domain\CardRestore;
 use voku\AgentKanban\Exception\NotFoundException;
 use voku\AgentKanban\Transition\TransitionPolicy;
 use voku\AgentLoop\ProjectLayout;
@@ -153,6 +154,8 @@ final class BoardProjectionGateway
             createdAt: $card->createdAt?->format(DateTimeInterface::ATOM),
             archived: $archived,
             archivable: $archivable,
+            restoredBy: CardRestore::restoredBy($card),
+            restoredAt: CardRestore::restoredAt($card)?->format(DateTimeInterface::ATOM),
         );
     }
 }

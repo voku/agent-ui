@@ -104,6 +104,20 @@ final class BoardLifecycleEndToEndTest extends TestCase
         self::assertStringContainsString('data-run-retirement', $page);
         self::assertStringContainsString('board completed', $page);
         self::assertStringContainsString('by <strong>Lars</strong>', $page);
+
+        // Lars brings the card back from the archive in his name.
+        self::assertStringContainsString('<details data-task-restore', $page, 'an archived card offers a named restore');
+        $this->post($app, '/task/' . self::TASK . '/restore', [
+            'actor' => 'Lars',
+            'expected_revision' => $this->card()->revision,
+        ]);
+        self::assertFalse($this->card()->archived, 'agent-kanban holds the card on the board again');
+        self::assertSame('Lars', $this->card()->restoredBy);
+        $page = $app->handle(new Request('GET', '/task/' . self::TASK))->body;
+        self::assertStringContainsString('Restored from the archive by <strong>Lars</strong> at ', $page);
+        self::assertStringNotContainsString('<details data-task-restore', $page, 'a live card offers no restore');
+        $this->frontDoor('finish');
+        self::assertFalse($this->card()->archived, 'agent-loop does not archive the card a named human restored');
     }
 
     private function move(Application $app, string $lane): void

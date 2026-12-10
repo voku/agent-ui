@@ -224,6 +224,28 @@ final readonly class TaskAction
         return Response::redirect('/task/' . rawurlencode($taskId));
     }
 
+    /**
+     * Bring an archived card back to the board in the named human's name. agent-kanban records
+     * `Restored by` and `Restored at`; agent-loop leaves a card a named human restored after the
+     * task's Run closed, and a later Run of the task archives it again as usual.
+     */
+    public function restore(string $taskId, Request $request): Response
+    {
+        $this->csrf->assertValid($request->body['_csrf'] ?? null);
+
+        $restoredBy = $this->required($request, 'actor', 200);
+        if (preg_match('/[\r\n\t]/', $restoredBy) === 1) {
+            throw new InvalidArgumentException('The restoring name must be one line.');
+        }
+        $expectedRevision = $this->optionalString($request, 'expected_revision');
+
+        $this->cardMutation->restore($taskId, $restoredBy, expectedRevision: $expectedRevision);
+
+        $this->notice->record(sprintf('Card %s restored by %s.', $taskId, $restoredBy));
+
+        return Response::redirect('/task/' . rawurlencode($taskId));
+    }
+
     public function claim(string $taskId, Request $request): Response
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
