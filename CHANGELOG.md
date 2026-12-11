@@ -38,6 +38,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- Requires `voku/agent-loop ^0.21.31`. The checked-in `.claude` and `.codex` copies of `agent-loop-php-setup` are regenerated with `setup install-assets`: the skill now routes requests to configure project settings to `setup wizard --next` (voku/agent-loop#1697). Without the refresh, `ManagedSkillProjectionTest` fails as soon as 0.21.31 resolves, because agent-ui has no lock file.
 - Pages that look up several cards resolve agent-loop's board root once per request instead of once per card. Resolving it walks the whole board tree, archive included, to refuse a symbolic link, and the Coordination page looked up a card for every governed task. On a workspace with 500 active cards, 500 archived cards and 200 Contracts, those lookups took 840 ms of the page; they now take 28 ms. The walk still runs once on every request, before any card is read (voku/agent-ui#256, item 5).
 - The Knowledge page reads only what its selected tab shows. It used to compute the corpus analytics, the promotion readiness of every open Finding, and the full Finding and Proposal lists on every tab, and each of these reads the corpus again from agent-learning. With 500 Findings, 500 Proposals and 500 LearningNotes, the Findings, Proposals, Durable Rules, Archived Tasks and Analytics tabs now take 35–55 ms instead of about 70 ms. The HTML of every tab is unchanged. The overview still reads everything it shows (voku/agent-ui#256, item 5).
 
