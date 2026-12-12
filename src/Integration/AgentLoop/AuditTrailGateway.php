@@ -20,6 +20,29 @@ final readonly class AuditTrailGateway
     {
     }
 
+    /** @return list<array<string, mixed>> */
+    public function decisions(string $taskId): array
+    {
+        $owner = 'voku\\AgentLoop\\Workflow\\DecisionHistory';
+        if (!class_exists($owner)) {
+            return [];
+        }
+        try {
+            $history = new $owner($this->projectRoot);
+            if (is_callable([$history, 'revisions'])) {
+                $rows = call_user_func([$history, 'revisions'], $taskId);
+                if (is_array($rows) && array_is_list($rows)) {
+                    /** @var list<array<string, mixed>> $rows */
+                    return $rows;
+                }
+            }
+        } catch (\Throwable) {
+            // Optional history must not prevent the existing activity timeline from loading.
+        }
+
+        return [];
+    }
+
     public function task(string $taskId): TaskAuditSnapshot
     {
         $report = (new WorkflowReportCommand($this->projectRoot))->buildReport($taskId);

@@ -43,7 +43,7 @@ final readonly class HumanDecisionAction
     private function approve(string $taskId, string $actor, Request $request): string
     {
         $revision = $this->revision($request, 'approve');
-        $this->decisions->approve($taskId, $actor, $revision, $this->reviewedHead($request));
+        $this->decisions->approve($taskId, $actor, $revision, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null);
 
         return sprintf('agent-loop recorded the Contract approval for %s by %s.', $taskId, $actor);
     }
@@ -54,14 +54,14 @@ final readonly class HumanDecisionAction
         $reason = $this->required($request, 'reason', 4000);
         $kind = $request->body['kind'] ?? 'rejection';
         if ($kind === 'change_request') {
-            $this->decisions->requestChanges($taskId, $actor, $revision, $reason, $this->reviewedHead($request));
+            $this->decisions->requestChanges($taskId, $actor, $revision, $reason, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null);
 
             return sprintf('agent-loop recorded a change request on Contract revision %d for %s by %s. It stays unapproved until a revised revision is approved.', $revision, $taskId, $actor);
         }
         if ($kind !== 'rejection') {
             throw new InvalidArgumentException('The decision kind must be change_request or rejection.');
         }
-        $this->decisions->reject($taskId, $actor, $revision, $reason, $this->reviewedHead($request));
+        $this->decisions->reject($taskId, $actor, $revision, $reason, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null);
 
         return sprintf('agent-loop recorded the rejection of Contract revision %d for %s by %s. The task stays blocked until a human decides to re-plan it.', $revision, $taskId, $actor);
     }

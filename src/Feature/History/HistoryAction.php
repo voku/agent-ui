@@ -28,6 +28,7 @@ final readonly class HistoryAction
 
         return Response::html($this->templates->render('history/index', [
             'audit' => $audit,
+            'decisions' => $this->audit->decisions($taskId),
             'activity' => $this->activity->forTask($audit),
             'task_context' => $this->taskContext->forTask($taskId),
         ]));

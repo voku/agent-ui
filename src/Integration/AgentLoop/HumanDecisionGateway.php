@@ -138,27 +138,33 @@ final readonly class HumanDecisionGateway
         }
     }
 
-    public function approve(string $taskId, string $actor, int $expectedRevision, ?string $expectedHead = null): void
+    /** @return list<string|null> Optional trailing owner parameters, absent on older Loop releases. */
+    private static function context(?string $digest): array
+    {
+        return $digest === null ? [] : [null, $digest];
+    }
+
+    public function approve(string $taskId, string $actor, int $expectedRevision, ?string $expectedHead = null, ?string $digest = null): void
     {
         if ($expectedRevision < 1) {
             throw new InvalidArgumentException('A positive expected Contract revision is required.');
         }
 
         try {
-            $this->service->approveContract($taskId, $actor, $expectedRevision, $expectedHead);
+            $this->service->approveContract($taskId, $actor, $expectedRevision, $expectedHead, ...self::context($digest));
         } catch (\RuntimeException $exception) {
             throw new InvalidArgumentException('Contract approval refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
         }
     }
 
-    public function reject(string $taskId, string $actor, int $expectedRevision, string $reason, ?string $expectedHead = null): void
+    public function reject(string $taskId, string $actor, int $expectedRevision, string $reason, ?string $expectedHead = null, ?string $digest = null): void
     {
         if ($expectedRevision < 1) {
             throw new InvalidArgumentException('A positive expected Contract revision is required.');
         }
 
         try {
-            $this->service->rejectContract($taskId, $actor, $expectedRevision, $reason, $expectedHead);
+            $this->service->rejectContract($taskId, $actor, $expectedRevision, $reason, $expectedHead, ...self::context($digest));
         } catch (\RuntimeException $exception) {
             throw new InvalidArgumentException('Contract rejection refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
         }
@@ -168,14 +174,14 @@ final readonly class HumanDecisionGateway
      * A change request ends the candidate revision like a rejection, with
      * agent-loop recording `rejection_kind` = `change_request`.
      */
-    public function requestChanges(string $taskId, string $actor, int $expectedRevision, string $reason, ?string $expectedHead = null): void
+    public function requestChanges(string $taskId, string $actor, int $expectedRevision, string $reason, ?string $expectedHead = null, ?string $digest = null): void
     {
         if ($expectedRevision < 1) {
             throw new InvalidArgumentException('A positive expected Contract revision is required.');
         }
 
         try {
-            $this->service->requestContractChanges($taskId, $actor, $expectedRevision, $reason, $expectedHead);
+            $this->service->requestContractChanges($taskId, $actor, $expectedRevision, $reason, $expectedHead, ...self::context($digest));
         } catch (\RuntimeException $exception) {
             throw new InvalidArgumentException('Change request refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
         }
@@ -205,9 +211,9 @@ final readonly class HumanDecisionGateway
      * The owner-rendered explanation page, or null when none is saved or
      * agent-loop cannot render it. The HTML is a reading aid, never authority.
      */
-    public function explanationHtml(string $taskId): ?string
+    public function explanationHtml(string $taskId, ?string $digest = null): ?string
     {
-        return DecisionExplanationSnapshot::html($this->projectRoot, $taskId);
+        return DecisionExplanationSnapshot::html($this->projectRoot, $taskId, $digest);
     }
 
     public function acknowledgeReview(string $taskId, string $reportSha256, string $actor): void

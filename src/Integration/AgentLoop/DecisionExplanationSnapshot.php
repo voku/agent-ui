@@ -27,6 +27,7 @@ final readonly class DecisionExplanationSnapshot
         public ?string $title,
         public ?string $reason,
         public ?string $error,
+        public ?string $digest = null,
     ) {
     }
 
@@ -42,14 +43,30 @@ final readonly class DecisionExplanationSnapshot
             return null;
         }
 
-        return new self($surface->binding->status, $surface->explanation->title, $surface->binding->reason, null);
+        return new self($surface->binding->status, $surface->explanation->title, $surface->binding->reason, null, $surface->explanation->digest());
+    }
+
+    /** @return list<string> */
+    private static function versionArguments(string $root, string $taskId, string $digest): array
+    {
+        return [$root, $taskId, $digest];
     }
 
     /** The owner's complete offline page, or null when none is saved or the owner cannot render it. */
-    public static function html(string $projectRoot, string $taskId): ?string
+    public static function html(string $projectRoot, string $taskId, ?string $digest = null): ?string
     {
         try {
-            return DecisionExplanationSurface::forTask($projectRoot, $taskId)?->html();
+            if ($digest === null) {
+                return DecisionExplanationSurface::forTask($projectRoot, $taskId)?->html();
+            }
+            // Older Loop installations can only serve the current document. Never substitute it.
+            $load = DecisionExplanationSurface::forTask(...);
+            $surface = $load(...self::versionArguments($projectRoot, $taskId, $digest));
+            if ($surface?->explanation->digest() !== $digest) {
+                return null;
+            }
+
+            return $surface->html();
         } catch (Throwable) {
             return null;
         }
