@@ -19,6 +19,35 @@ require __DIR__ . '/../layout/header.php';
         as absence rather than filled in with an inferred event.</p>
 </div>
 
+<?php if (!empty($model['decisions'])): ?>
+    <p class="eyebrow">Contract decisions</p>
+    <section class="panel">
+        <p class="small">An associated explanation does not establish that anyone read or endorsed it.</p>
+        <?php foreach (array_reverse($model['decisions']) as $row): ?>
+            <details>
+                <summary>
+                    <strong>r<?= (int) $row['revision'] ?> · <?= TemplateRenderer::escape($row['outcome']) ?></strong>
+                    <span class="pill pill--neutral"><?= TemplateRenderer::escape($row['association']) ?></span>
+                    <?= TemplateRenderer::escape($row['goal']) ?>
+                </summary>
+                <p><?= TemplateRenderer::escape($row['actor'] ?? 'No recorded actor') ?> · <?= TemplateRenderer::escape($row['at'] ?? 'Time unknown') ?></p>
+                <p>Reason · <?= TemplateRenderer::escape($row['reason'] ?? 'Not recorded') ?></p>
+                <?php foreach ($row['delta'] ?? [] as $field => $delta): ?>
+                    <strong><?= TemplateRenderer::escape($field) ?></strong>
+                    <?php foreach (['added' => '+', 'removed' => '−'] as $side => $sign): ?>
+                        <?php foreach ($delta[$side] as $entry): ?>
+                            <div><code><?= $sign ?> <?= TemplateRenderer::escape($entry) ?></code></div>
+                        <?php endforeach; ?>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
+                <?php if ($row['association'] === 'associated'): ?>
+                    <a href="/task/<?= rawurlencode($audit->taskId) ?>/explanation.html?digest=<?= rawurlencode($row['explanation_digest']) ?>">Open archived explanation</a>
+                <?php endif; ?>
+            </details>
+        <?php endforeach; ?>
+    </section>
+<?php endif; ?>
+
 <?php if ($activity->events === []): ?>
     <section class="panel"><p class="empty">No owner has published a timestamped fact for this task yet.</p></section>
 <?php else: ?>

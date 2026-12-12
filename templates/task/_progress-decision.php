@@ -21,6 +21,9 @@ $attentionHistory = $model['attention_history'] ?? [];
 $headCommit = $model['head_commit'] ?? null;
 $reviewUrl = '/task/' . rawurlencode($card->id) . '/review.html';
 $explanationUrl = '/task/' . rawurlencode($card->id) . '/explanation.html';
+if ($explanation?->digest !== null) {
+    $explanationUrl .= '?digest=' . rawurlencode($explanation->digest);
+}
 ?>
 <?php if ($decisionCard !== null): ?>
     <h2 class="eyebrow">Decision agent-loop is waiting for</h2>
@@ -158,6 +161,9 @@ $explanationUrl = '/task/' . rawurlencode($card->id) . '/explanation.html';
             <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
             <input type="hidden" name="return_to" value="progress">
             <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
+            <?php if ($explanation?->status === 'current' && $explanation->digest !== null): ?>
+                <input type="hidden" name="explanation_digest" value="<?= TemplateRenderer::escape($explanation->digest) ?>">
+            <?php endif; ?>
             <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
             <p class="note" style="margin:0 0 10px">This records human authority over this exact Contract revision<?= $headCommit !== null ? ' at HEAD <code>' . TemplateRenderer::escape(substr($headCommit, 0, 12)) . '</code>' : '' ?>. It does not approve implementation, validation, review, or Learning.</p>
             <div class="form__row">
@@ -175,6 +181,9 @@ $explanationUrl = '/task/' . rawurlencode($card->id) . '/explanation.html';
                 <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
                 <input type="hidden" name="return_to" value="progress">
                 <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
+            <?php if ($explanation?->status === 'current' && $explanation->digest !== null): ?>
+                <input type="hidden" name="explanation_digest" value="<?= TemplateRenderer::escape($explanation->digest) ?>">
+            <?php endif; ?>
                 <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
                 <?php if ($approveAllowed): ?>
                 <p class="note" style="margin:0 0 10px">Either way, agent-loop records who decided on revision <?= (int) $contract->revision ?> and why, and the revision never authorizes work. After a change request the agent is routed to propose a new revision that addresses your reason; after a rejection the task stays blocked until a human decides to re-plan it.</p>

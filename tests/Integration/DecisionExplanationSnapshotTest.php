@@ -39,6 +39,22 @@ final class DecisionExplanationSnapshotTest extends TestCase
         $this->remove($this->root);
     }
 
+    public function testOldLinkNeverReturnsReplacementExplanation(): void
+    {
+        $store = new DecisionExplanationStore($this->root);
+        $store->save('EXPLAIN-1', self::document());
+        $original = DecisionExplanationSnapshot::forTask($this->root, 'EXPLAIN-1');
+        self::assertNotNull($original);
+        self::assertNotNull($original->digest);
+        $store->save('EXPLAIN-1', str_replace('Copy or share?', 'Replacement', self::document()));
+        $html = DecisionExplanationSnapshot::html($this->root, 'EXPLAIN-1', $original->digest);
+        if ($html !== null) {
+            self::assertStringContainsString('Copy or share?', $html);
+            self::assertStringNotContainsString('Replacement', $html);
+        }
+        self::assertNotSame(DecisionExplanationSnapshot::html($this->root, 'EXPLAIN-1'), $html);
+    }
+
     public function testNoSavedExplanationIsNone(): void
     {
         self::assertNull(DecisionExplanationSnapshot::forTask($this->root, 'EXPLAIN-1'));

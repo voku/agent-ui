@@ -42,8 +42,8 @@
             "semantic_owner": "voku/agent-learning",
             "source_path": null,
             "source_reference": "resources/skills/agent-learning-note",
-            "source_sha256": "sha256:6508525f6860377d1c7aff0ec9a74467a0bb1473b82f59fdfb3dd25b8de8fdcb",
-            "representation_sha256": "sha256:6508525f6860377d1c7aff0ec9a74467a0bb1473b82f59fdfb3dd25b8de8fdcb",
+            "source_sha256": "sha256:5ab7dcc680c27c9439795267b441b37c12190bb36f0b54c33d76d8c9b214173a",
+            "representation_sha256": "sha256:5ab7dcc680c27c9439795267b441b37c12190bb36f0b54c33d76d8c9b214173a",
             "adopted": false
         },
         {

@@ -96,10 +96,10 @@ final readonly class WorkflowProgressAction
      * document like the review page. A stale or unlinked explanation is marked
      * by agent-loop on the page itself.
      */
-    public function explanationHtml(string $taskId): Response
+    public function explanationHtml(string $taskId, ?string $digest = null): Response
     {
         $card = $this->board->card($taskId);
-        $html = $this->decisions->explanationHtml($card->id);
+        $html = $this->decisions->explanationHtml($card->id, $digest);
         if ($html === null) {
             throw new InvalidArgumentException('agent-loop has no saved decision explanation for this task.');
         }
