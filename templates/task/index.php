@@ -15,6 +15,7 @@ use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 /** @var array{card: CardSnapshot, workflow: WorkflowSnapshot, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, pending_attention?: ?AttentionRequest, attention_available?: bool, contract?: ?TaskContract, contract_delta?: ?ContractRevisionDelta, runner: RunnerSnapshot, terminal: TerminalCockpitStatus, context_explanation: ContextExplanationSnapshot, context_coverage: ContextCoverage, task_transparency: TaskTransparencyProjection, csrf_token: string} $model */
 $t ??= TemplateRenderer::english();
+$tc ??= TemplateRenderer::englishInContext();
 $card = $model['card'];
 $taskContext = $model['task_context'];
 $workflow = $model['workflow'];
@@ -569,7 +570,7 @@ require __DIR__ . '/../layout/header.php';
                 </div>
                 <div class="btn-row">
                     <?php foreach ([
-                        ['run', $t('Run'), $runner->allowRun],
+                        ['run', $tc('runner control', 'Run'), $runner->allowRun],
                         ['resume', $t('Resume'), $runner->allowResume],
                         ['cancel', $t('Cancel'), $runner->allowCancel],
                     ] as [$control, $label, $allowed]): ?>

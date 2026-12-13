@@ -371,7 +371,8 @@ return [
     'not observed' => 'nicht beobachtet',
     'Process' => 'Prozess',
     'A process exit is an observation. Only agent-loop accepts it as a transition.' => 'Ein Prozessende ist eine Beobachtung. Nur agent-loop nimmt es als Übergang an.',
+    "runner control\x04Run" => 'Starten',
     'Resume' => 'Fortsetzen',
     'Cancel' => 'Abbrechen',
-    'Enabled only where agent-loop-runner reports the control as legal right now. Run and Resume block the current request: a single-process development server cannot service its own Cancel while blocked, so Cancel is useful from another session observing the owned process.' => 'Nur aktiv, wo agent-loop-runner die Steuerung gerade als zulässig meldet. Run und Fortsetzen blockieren die aktuelle Anfrage: Ein Entwicklungsserver mit nur einem Prozess kann sein eigenes Abbrechen nicht bedienen, solange er blockiert ist; Abbrechen ist daher aus einer anderen Session nützlich, die den eigenen Prozess beobachtet.',
+    'Enabled only where agent-loop-runner reports the control as legal right now. Run and Resume block the current request: a single-process development server cannot service its own Cancel while blocked, so Cancel is useful from another session observing the owned process.' => 'Nur aktiv, wo agent-loop-runner die Steuerung gerade als zulässig meldet. Starten und Fortsetzen blockieren die aktuelle Anfrage: Ein Entwicklungsserver mit nur einem Prozess kann sein eigenes Abbrechen nicht bedienen, solange er blockiert ist; Abbrechen ist daher aus einer anderen Session nützlich, die den eigenen Prozess beobachtet.',
 ];

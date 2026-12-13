@@ -163,7 +163,13 @@ final class GermanDecisionPathTest extends TestCase
             // Every text reaches $t as a literal, so the keys collected here are all the template uses.
             self::assertDoesNotMatchRegularExpression('/\$t\(\s*[^\s\']/', $source, $template . ' passes $t a text this test cannot see');
             foreach ($matches[1] as $key) {
-                $keys[str_replace(["\\'", '\\\\'], ["'", '\\'], $key)] = $template;
+                $keys[self::literal($key)] = $template;
+            }
+            // $tc('context', 'text') reads the catalog entry "context\x04text"; both parts are literals too.
+            preg_match_all('/\$tc\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'\s*,\s*\'((?:[^\'\\\\]|\\\\.)*)\'/', $source, $contextMatches, PREG_SET_ORDER);
+            self::assertSame(substr_count($source, '$tc('), count($contextMatches), $template . ' passes $tc a context or text this test cannot see');
+            foreach ($contextMatches as [, $context, $key]) {
+                $keys[self::literal($context) . "\x04" . self::literal($key)] = $template;
             }
         }
 
@@ -182,6 +188,27 @@ final class GermanDecisionPathTest extends TestCase
         }
 
         self::assertSame([], $missing, 'Template texts without a German entry');
+    }
+
+    /**
+     * One English text can need two German texts: the runner's "Run" button is a verb,
+     * the "Run" that names agent-loop's Run is a noun.
+     */
+    public function testAContextGivesTheSameEnglishTextItsOwnTranslation(): void
+    {
+        $german = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', self::catalog('de'));
+        $english = new TemplateRenderer(dirname(__DIR__, 2) . '/templates');
+
+        self::assertSame('Starten', $german->contextText('runner control', 'Run'));
+        self::assertSame('Run', $german->text('Run'));
+        self::assertSame('Run', $english->contextText('runner control', 'Run'));
+        self::assertSame('Run', (TemplateRenderer::englishInContext())('runner control', 'Run'));
+        self::assertSame('Move to &lt;b&gt;', $german->contextText('no entry', 'Move to %s', '<b>'), 'without an entry the English text is used, arguments escaped');
+    }
+
+    private static function literal(string $source): string
+    {
+        return str_replace(["\\'", '\\\\'], ["'", '\\'], $source);
     }
 
     private static function catalog(string $language): MessageCatalog
