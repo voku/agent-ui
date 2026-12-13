@@ -29,9 +29,11 @@ final class GermanDecisionPathTest extends TestCase
     ];
 
     private string $root;
+    private string|false $interactionDir;
 
     protected function setUp(): void
     {
+        $this->interactionDir = getenv('AGENT_LOOP_INTERACTION_DIR');
         $this->root = sys_get_temp_dir() . '/agent-ui-german-' . bin2hex(random_bytes(6));
         if (!mkdir($this->root . '/.agent-loop/todo/cards', 0o775, true) || !mkdir($this->root . '/interaction', 0o775, true)) {
             throw new RuntimeException('Unable to create the fixture root.');
@@ -44,7 +46,8 @@ final class GermanDecisionPathTest extends TestCase
 
     protected function tearDown(): void
     {
-        putenv('AGENT_LOOP_INTERACTION_DIR');
+        // Restore the suite's isolation (phpunit.xml.dist) for the tests that follow.
+        putenv($this->interactionDir === false ? 'AGENT_LOOP_INTERACTION_DIR' : 'AGENT_LOOP_INTERACTION_DIR=' . $this->interactionDir);
         $this->removeDirectory($this->root);
     }
 

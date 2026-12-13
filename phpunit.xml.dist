@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit bootstrap="vendor/autoload.php" colors="true" cacheDirectory="var/phpunit">
   <testsuites><testsuite name="agent-ui"><directory>tests</directory></testsuite></testsuites>
+  <php>
+    <!-- No saved agent-loop session or default language: pages render in the fixture project's language. -->
+    <env name="AGENT_LOOP_INTERACTION_DIR" value="var/phpunit/agent-loop-interaction" force="true"/>
+  </php>
 </phpunit>
