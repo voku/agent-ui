@@ -8,6 +8,7 @@ use RuntimeException;
 use voku\AgentLearning\RunLearningDecision;
 use voku\AgentLearning\RunLearningDecisionStore;
 use voku\AgentLoop\Run\GovernedRunStore;
+use voku\AgentLoop\Workflow\DecisionHistory;
 use voku\AgentLoop\Workflow\ReviewAcknowledgement;
 use voku\AgentLoop\Workflow\ReviewAcknowledgementStore;
 use voku\AgentLoop\Workflow\WorkflowLearningRoot;
@@ -23,19 +24,8 @@ final readonly class AuditTrailGateway
     /** @return list<array<string, mixed>> */
     public function decisions(string $taskId): array
     {
-        $owner = 'voku\\AgentLoop\\Workflow\\DecisionHistory';
-        if (!class_exists($owner)) {
-            return [];
-        }
         try {
-            $history = new $owner($this->projectRoot);
-            if (is_callable([$history, 'revisions'])) {
-                $rows = call_user_func([$history, 'revisions'], $taskId);
-                if (is_array($rows) && array_is_list($rows)) {
-                    /** @var list<array<string, mixed>> $rows */
-                    return $rows;
-                }
-            }
+            return (new DecisionHistory($this->projectRoot))->revisions($taskId);
         } catch (\Throwable) {
             // Optional history must not prevent the existing activity timeline from loading.
         }
