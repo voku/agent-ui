@@ -29,7 +29,26 @@ const captureGraph = () => {
     try {
         const staticContext = await browser.newContext({ javaScriptEnabled: false });
         const staticPage = await staticContext.newPage();
+        await staticPage.goto(base + '/board');
+        const boardAction = staticPage.locator('.board-action').first();
+        assert.equal(await boardAction.locator('code').isVisible(), false);
+        await boardAction.locator('summary').click();
+        assert.ok(await boardAction.locator('code').isVisible());
+
         await staticPage.goto(base + '/task/UI-36/progress');
+        const decision = staticPage.locator('[data-workflow-decision]');
+        assert.ok(await decision.locator('.decision-card__authorizes').isVisible());
+        assert.ok(await decision.locator('.decision-card__question').isVisible());
+        assert.ok(await decision.locator('.decision-card__choices li').first().locator('span').first().isVisible());
+        assert.equal(await staticPage.locator('[data-task-next-action]').isVisible(), false);
+        const choice = decision.locator('.choice-command').first();
+        assert.equal(await choice.locator('pre').isVisible(), false);
+        await choice.locator('summary').click();
+        assert.match(await choice.locator('pre').innerText(), /workflow approve UI-36/);
+        const references = decision.locator('.decision-metadata');
+        assert.equal(await references.locator('dl').isVisible(), false);
+        await references.locator('summary').click();
+        assert.ok(await references.locator('dl').isVisible());
         assert.ok(await staticPage.locator('[data-progress-list] > li').count() > 0);
         assert.equal(await staticPage.locator('[data-workflow-decision] form[action$="/approve"] button[type=submit]').count(), 1);
         assert.equal(await staticPage.locator('[data-workflow-decision] form[action$="/reject"] textarea[name="reason"]').count(), 1);
@@ -69,6 +88,8 @@ const captureGraph = () => {
         await mobilePage.goto(base + '/task/UI-36/progress');
         await mobilePage.waitForFunction(() => window.__workflowTestGraph && window.__workflowTestGraph.nodes().length > 0);
         assert.ok(await mobilePage.evaluate(() => window.__workflowTestGraph.zoom()) >= 0.75);
+        await mobilePage.locator('.choice-command summary').first().click();
+        assert.ok(await mobilePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await mobileContext.close();
 
         const context = await browser.newContext();
@@ -106,6 +127,7 @@ const captureGraph = () => {
         assert.equal(approval.status(), 303);
         await page.waitForFunction((digest) => document.querySelector('[data-workflow-decision]').getAttribute('data-decision-digest') !== digest, originalDigest, { timeout: 15000 });
         assert.equal(await page.locator('[data-workflow-decision] button[type=submit]').count(), 0);
+        assert.ok(await page.locator('[data-task-next-action]').isVisible());
         assert.notEqual(await page.locator('[data-task-next-action]').textContent(), originalAction);
         await page.waitForFunction((digest) => document.querySelector('[data-workflow-brief]').getAttribute('data-brief-digest') !== digest, originalBriefDigest);
         assert.equal(await page.locator('[data-workflow-brief]').getByText('Approved revision 1').count(), 1);

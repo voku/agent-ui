@@ -1241,7 +1241,7 @@ details.raw[open] > summary { margin-bottom: 10px; }
 /* Decision details the human reviews. */
 .decision-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 12px 0 6px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); font-size: 12.5px; }
 .decision-facts > div { min-width: 0; }
-.decision-facts dt { color: var(--ink-faint); font-size: 11.5px; }
+.decision-facts dt { overflow-wrap: anywhere; color: var(--ink-faint); font-size: 11.5px; }
 .decision-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .decision-facts__chip { display: inline-block; margin: 0 4px 4px 0; }
 .decision-reject { margin-top: 14px; }
@@ -1530,3 +1530,39 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .owner-refs[open] > summary { margin-bottom: 12px; }
 .task-execution { margin-top: 24px; }
 .task-execution > summary { cursor: pointer; }
+
+/* Let the board show the full owner action without stretching its lane. */
+.board-action code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 6px; }
+.board-action summary, .task-command summary, .page-head details summary { cursor: pointer; color: var(--accent); }
+.task-command { margin-top: 8px; font-size: 13px; }
+.task-context__next:has([data-task-decision-link]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+.task-context__next:has([data-task-decision-link]) > p { margin: 0; }
+.task-context__next:has([data-task-decision-link]) .task-command { margin: 0; min-width: 0; }
+.task-context__next:has([data-task-decision-link]) .task-command[open] { flex-basis: 100%; }
+.task-context__decision { margin: 0; }
+
+.task-inspection { margin-block: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr)); gap: 16px; }
+.task-inspection > div { min-width: 0; overflow-wrap: anywhere; }
+.context-counts, .decision-metadata { margin-top: 12px; }
+.context-counts summary, .decision-metadata summary, .decision-card__review-policy summary,
+.choice-command summary { cursor: pointer; color: var(--accent); font-weight: 550; font-size: 13px; }
+.decision-card__choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+.decision-card__choices li { align-content: start; gap: 8px; overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr); }
+.choice-command { min-width: 0; }
+.choice-command pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+    .task-context { gap: 10px; padding: 12px; }
+    .task-context__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .task-context__fact dt { font-size: 10px; overflow-wrap: anywhere; }
+    .task-context__next:has([data-task-decision-link]) { gap: 6px 12px; }
+    .task-nav { padding: 8px; margin-bottom: 14px; }
+    .task-nav__links { gap: 0; }
+    .task-nav .btn { padding-inline: 6px; }
+    .workspace-tabs__tab { padding-inline: 6px; gap: 4px; }
+}

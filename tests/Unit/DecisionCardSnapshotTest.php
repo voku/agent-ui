@@ -119,6 +119,7 @@ final class DecisionCardSnapshotTest extends TestCase
 
         self::assertNotNull($card);
         $html = self::renderCard($card);
+        self::assertMatchesRegularExpression('/data-review-budget>\s*<details open>/', $html);
         self::assertStringContainsString('review.&lt;x&gt; is not allowed', $html);
         self::assertStringContainsString('<dt>attention_every_changes_required</dt><dd>unavailable', $html);
         self::assertStringContainsString('<dt>reviewers</dt><dd>unavailable', $html);

@@ -295,7 +295,7 @@ require __DIR__ . '/../layout/header.php';
 <section class="panel action">
     <div class="action__head">
         <div>
-            <span class="small faint">mode <?= TemplateRenderer::escape($workflow->mode) ?> · run <span class="mono"><?= TemplateRenderer::escape($workflow->runId) ?></span></span>
+            <details class="small faint"><summary>Run identity</summary>mode <?= TemplateRenderer::escape($workflow->mode) ?> · run <span class="mono"><?= TemplateRenderer::escape($workflow->runId) ?></span></details>
         </div>
         <a class="small" href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress">View workflow progress →</a>
     </div>
@@ -387,10 +387,10 @@ require __DIR__ . '/../layout/header.php';
         </div>
     <?php endif; ?>
 
-    <p class="note">The canonical next action for this task is at the top of every one of its views,
-        rendered from agent-loop. agent-ui does not calculate the next lifecycle step.</p>
 </section>
 
+<div class="task-inspection">
+<div>
 <p class="eyebrow">Context &amp; constraints</p>
 <section class="panel<?= $contextTone === 'blocked' ? ' panel--danger' : ($contextTone === 'attention' ? ' panel--attention' : '') ?>">
     <div class="action__head">
@@ -398,6 +398,8 @@ require __DIR__ . '/../layout/header.php';
         <strong>What shaped this coding session?</strong>
     </div>
     <?php if ($context->explanation !== null): ?>
+        <details class="context-counts"<?= $contextIntegrityProblem ? ' open' : '' ?>>
+        <summary>Context selection counts</summary>
         <dl class="kv" style="margin-top:12px">
             <dt>Hard constraints</dt><dd><?= count($context->explanation->constraints) ?></dd>
             <dt>Guidance selected</dt><dd><?= $context->selectedGuidanceCount() ?></dd>
@@ -406,13 +408,15 @@ require __DIR__ . '/../layout/header.php';
             <dt>Budget omitted</dt><dd><?= $contextOmittedCount ?></dd>
         </dl>
         <p class="note">Counts come from persisted Recall selection plus agent-loop's typed context coverage. “Omitted” never means “irrelevant”.</p>
+        </details>
     <?php else: ?>
         <p class="muted"><?= TemplateRenderer::escape($context->problem ?? 'Persisted context explanation unavailable.') ?></p>
         <p class="note">Unavailable context is not rendered as an empty or unconstrained session.</p>
     <?php endif; ?>
     <p style="margin:14px 0 0"><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($card->id) ?>/context">Explain context &amp; constraints →</a></p>
 </section>
-
+</div>
+<div>
 <p class="eyebrow">Work &amp; review</p>
 <section class="panel<?= $workTone === 'blocked' ? ' panel--danger' : ($workTone === 'attention' ? ' panel--attention' : '') ?>">
     <div class="action__head">
@@ -435,6 +439,8 @@ require __DIR__ . '/../layout/header.php';
     <?php endif; ?>
     <p style="margin:14px 0 0"><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($card->id) ?>/work">Inspect scope &amp; review →</a></p>
 </section>
+</div>
+</div>
 
 <?php $retirement = $workflow->references['retirement'] ?? null; ?>
 <?php if (is_array($retirement) && ($retirement['state'] ?? null) === 'retired'): ?>

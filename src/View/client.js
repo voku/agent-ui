@@ -781,6 +781,11 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         text('[data-task-next-action]', snapshot.next_action);
 
         var decisionSlot = document.querySelector('[data-task-decision-slot]');
+        var commandPanel = document.querySelector('[data-task-command]');
+        // Respect manual disclosure across polls. Change the default only on a decision transition.
+        if (commandPanel && decisionSlot && Boolean(decisionSlot.querySelector('[data-task-decision-link]')) !== snapshot.has_human_decision) {
+            commandPanel.open = !snapshot.has_human_decision;
+        }
         if (decisionSlot) {
             var decisionLink = decisionSlot.querySelector('[data-task-decision-link]');
             if (snapshot.has_human_decision && !decisionLink) {

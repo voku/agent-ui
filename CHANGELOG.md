@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Board summaries and pending decisions appear earlier. Expand CLI commands, decision references and default review settings on demand (#276).
+
 ### Added
 
 - Contract cards show proposed GitHub Actions coverage. With a Loop version exposing publication and remote verification, the live briefing shows the exact candidate waiting for CI and Evidence links to the accepted Actions attempt (#274).
