@@ -203,7 +203,7 @@ require __DIR__ . '/../layout/header.php';
 <section class="panel">
     <p class="empty">This board has no cards yet, so every lane below is empty.</p>
     <p class="note">Create your first card with the <a href="/board/new<?= TemplateRenderer::escape($boardQuery) ?>">+ New card</a> form or via CLI:
-        <code>vendor/bin/agent-loop board card create <?= TemplateRenderer::escape($board->projectPrefix) ?>-1 --title="…"</code>.</p>
+        <code>vendor/bin/agent-loop board card create --generate-id --title="…"</code>.</p>
 </section>
 <?php endif; ?>
 
