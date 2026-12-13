@@ -126,7 +126,10 @@ if ($explanation?->digest !== null) {
             <?php endif; ?>
         </div>
 
-        <p style="margin:14px 0 8px"><strong>Goal:</strong> <?= TemplateRenderer::escape($contract->goal) ?></p>
+        <?php /* With Loop's card above, the restated terms are reference, as on the Task page. */ ?>
+        <details data-progress-contract-terms<?= $decisionCard === null ? ' open' : '' ?> style="margin-top:14px">
+        <summary><strong>Contract revision <?= (int) $contract->revision ?> · full terms</strong></summary>
+        <p style="margin:8px 0"><strong>Goal:</strong> <?= TemplateRenderer::escape($contract->goal) ?></p>
         <div class="grid" style="font-size:12px;margin:8px 0">
             <div>
                 <span class="faint">Scope (<?= count($contract->scope) ?>):</span>
@@ -155,6 +158,7 @@ if ($explanation?->digest !== null) {
                 </ul>
             </div>
         <?php endif; ?>
+        </details>
 
         <?php if ($approveAllowed): ?>
         <form class="form" method="post" data-workflow-approval-form data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/approve" style="margin-top:16px">

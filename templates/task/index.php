@@ -300,7 +300,8 @@ require __DIR__ . '/../layout/header.php';
         <a class="small" href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress">View workflow progress →</a>
     </div>
 
-    <div style="margin-top:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--surface);border:1px solid var(--rule);border-radius:6px">
+    <?php if ($card->status !== '' || $card->priority !== null || ($card->assignee !== null && $card->assignee !== '')): ?>
+    <div data-task-card-meta style="margin-top:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--surface);border:1px solid var(--rule);border-radius:6px">
         <?php if ($card->status !== ''): ?>
             <div>
                 <span class="small faint">Status:</span>
@@ -320,6 +321,7 @@ require __DIR__ . '/../layout/header.php';
             </div>
         <?php endif; ?>
     </div>
+    <?php endif; ?>
 
     <?php if ($card->allowedTransitions !== []): ?>
         <form method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/move" data-task-move style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">

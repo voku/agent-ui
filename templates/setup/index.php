@@ -55,6 +55,11 @@ require __DIR__ . '/../layout/header.php';
             <div><dt>Policy</dt><dd><?= TemplateRenderer::escape($integration?->policy->value ?? 'unknown') ?></dd></div>
             <div><dt>Git integration</dt><dd><?= TemplateRenderer::escape($integration?->gitIntegration->value ?? 'unknown') ?></dd></div>
         </dl>
+        <?php if (in_array(RepositorySetupOperation::REVIEW_CONFLICT, $legal, true)): ?>
+            <p class="note"><strong>Review required:</strong> the owner reports a setup conflict; no force/adopt action is invented here.</p>
+        <?php endif; ?>
+        <details data-setup-host-details>
+            <summary><?= $projection->nextAction !== null ? 'Next action and setup details' : 'Setup details' ?></summary>
         <?php if ($projection->runtimeBoundary !== null): ?>
             <p class="note"><strong>Host/user action:</strong> <?= TemplateRenderer::escape($projection->runtimeBoundary) ?></p>
         <?php endif; ?>
@@ -124,9 +129,7 @@ require __DIR__ . '/../layout/header.php';
             </form>
         <?php endif; ?>
 
-        <?php if (in_array(RepositorySetupOperation::REVIEW_CONFLICT, $legal, true)): ?>
-            <p class="note"><strong>Review required:</strong> the owner reports a setup conflict; no force/adopt action is invented here.</p>
-        <?php endif; ?>
+        </details>
         <?php endif; ?>
     </section>
 <?php endforeach; ?>
@@ -167,7 +170,15 @@ require __DIR__ . '/../layout/header.php';
                             <?php endforeach; ?>
                         </select>
                     </label>
-                    <label>Value <input type="text" name="<?= TemplateRenderer::escape($field) ?>__value" value="<?= TemplateRenderer::escape($answer['value']) ?>" placeholder="comma-separated for reviewer lists"></label>
+                    <label>Value <input type="text" name="<?= TemplateRenderer::escape($field) ?>__value" value="<?= TemplateRenderer::escape($answer['value']) ?>"<?php
+                        // The hints agent-loop's own init wizard prints for these kinds; other kinds get none.
+                        $hint = match ($question['kind']) {
+                            'reviewer_sequence' => 'comma-separated, in order, or preset',
+                            'reviewer_set' => 'comma-separated, or none',
+                            default => null,
+                        };
+                        echo $hint === null ? '' : ' placeholder="' . TemplateRenderer::escape($hint) . '"';
+                    ?>></label>
                 </fieldset>
             <?php endforeach; ?>
             <button class="btn" type="submit">Preview with the owner</button>

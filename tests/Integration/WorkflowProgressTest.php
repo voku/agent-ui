@@ -12,6 +12,7 @@ use voku\AgentUi\Application\Application;
 use voku\AgentUi\Feature\Task\TaskContextComposer;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
+use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
 use voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway;
 use voku\AgentUi\Integration\AgentLoop\TaskTransparencyGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressGateway;
@@ -246,6 +247,46 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringNotContainsString('<input type="hidden" name="kind" value="rejection">', $html);
     }
 
+    public function testWithTheOwnerCardShownTheRestatedContractTermsAreFoldedAndTheFormsStayVisible(): void
+    {
+        $contract = $this->candidateContract();
+        $actions = [WorkflowHumanDecisionProjection::APPROVE_CONTRACT, WorkflowHumanDecisionProjection::REJECT_CONTRACT];
+        $ownerCard = DecisionCardSnapshot::fromOwnerArray([
+            'schema_version' => '1.0',
+            'type' => 'contract_approval',
+            'language' => 'en',
+            'requested_language' => 'en',
+            'title' => 'Decision required: Contract approval',
+            'question' => 'Approve Contract UI-36 revision 1?',
+            'goal' => $contract->goal,
+            'blocked' => 'All work on UI-36 waits on this decision.',
+            'subject' => ['task_id' => 'UI-36', 'contract_revision' => 1],
+            'why_now' => ['kind' => 'first_revision', 'summary' => 'Revision 1 is the first revision.', 'changes' => []],
+            'may_change' => $contract->scope,
+            'out_of_scope' => [],
+            'proof' => [
+                'validation' => ['state' => 'not_run', 'detail' => null, 'planned' => ['composer ci']],
+                'review' => ['state' => 'not_run', 'detail' => null],
+            ],
+            'authorizes' => 'What approval authorizes: work only within the Contract scope.',
+            'choices' => [['id' => 'approve', 'label' => 'Approve', 'effect' => 'Work may begin.', 'command' => null]],
+            'unknown' => [],
+        ]);
+        self::assertNotNull($ownerCard);
+
+        $withCard = $this->renderProgressDecision($actions, $contract, $ownerCard);
+        $withoutCard = $this->renderProgressDecision($actions, $contract);
+
+        // The owner card states the goal once; the restated terms below it are closed reference.
+        self::assertStringContainsString('<details data-progress-contract-terms style=', $withCard);
+        self::assertStringContainsString('Approve Contract</button>', $withCard);
+        self::assertStringContainsString('<details class="decision-reject">', $withCard);
+        self::assertStringNotContainsString('<details data-progress-contract-terms open', $withCard);
+        // Without an owner card the terms are the only statement of the decision, so they stay open.
+        self::assertStringContainsString('<details data-progress-contract-terms open', $withoutCard);
+        self::assertStringContainsString('Approve Contract</button>', $withoutCard);
+    }
+
     public function testARejectOnlyContractDecisionRendersThePlainRejectFormOnTheTaskPage(): void
     {
         $contract = $this->candidateContract();
@@ -318,6 +359,21 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringContainsString('needs 2 of 3', $html);
         self::assertStringNotContainsString('<review>', $html);
         self::assertStringNotContainsString('<quorum>', $html);
+    }
+
+    public function testTheTaskPageShowsTheCardMetadataBoxOnlyWhenItHasSomethingToShow(): void
+    {
+        $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+        self::assertStringContainsString('data-task-card-meta', $app->handle(new Request('GET', '/task/UI-36'))->body);
+
+        file_put_contents(
+            $this->root . '/.agent-loop/todo/cards/UI-37.md',
+            "# UI-37: No metadata\n\n- **Lane:** BACKLOG\n\n## Summary\n\nNo status, priority or assignee.\n",
+        );
+        $html = $app->handle(new Request('GET', '/task/UI-37'))->body;
+
+        self::assertStringContainsString('UI-37', $html);
+        self::assertStringNotContainsString('data-task-card-meta', $html);
     }
 
     public function testRefreshOfUnknownTaskIsAnUncacheableJsonError(): void
@@ -525,11 +581,12 @@ final class WorkflowProgressTest extends TestCase
     }
 
     /** @param list<WorkflowHumanDecisionProjection::*> $actions */
-    private function renderProgressDecision(array $actions, TaskContract $contract): string
+    private function renderProgressDecision(array $actions, TaskContract $contract, ?DecisionCardSnapshot $decisionCard = null): string
     {
         return (new TemplateRenderer(dirname(__DIR__, 2) . '/templates'))->render('task/_progress-decision', [
             'card' => (new BoardProjectionGateway($this->root))->card('UI-36'),
             'human_decisions' => new WorkflowHumanDecisionProjection('UI-36', $actions, null),
+            'decision_card' => $decisionCard,
             'contract' => $contract,
             'csrf_token' => 'test-csrf',
         ]);
