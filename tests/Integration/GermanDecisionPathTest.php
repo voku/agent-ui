@@ -7,9 +7,11 @@ namespace voku\AgentUi\Tests\Integration;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use voku\AgentLoop\Presentation\MessageCatalog;
+use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
+use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\TemplateRenderer;
 
 /**
@@ -26,6 +28,7 @@ final class GermanDecisionPathTest extends TestCase
         'task/_decision-card.php',
         'task/_progress-decision.php',
         'coordination/decision.php',
+        'task/index.php',
     ];
 
     private string $root;
@@ -120,6 +123,34 @@ final class GermanDecisionPathTest extends TestCase
         self::assertStringContainsString('<h4>Choices</h4>', $english);
     }
 
+    /**
+     * The task page around agent-loop's decision card speaks the same language as the card,
+     * and an English project still gets the English page.
+     */
+    public function testTheTaskPageWithAPendingContractDecisionRendersInGerman(): void
+    {
+        $this->createTaskWithPendingContract();
+        $texts = ['Task overview', 'Your decision', 'Approve the current Contract', 'Approve Contract', 'Approval records human authority over the scope, and nothing else. It does not approve code, validation, or Learning.'];
+
+        $english = $this->page('/task/APP-1');
+        foreach ($texts as $text) {
+            self::assertStringContainsString('>' . $text . '<', $english);
+        }
+
+        $this->configureLanguage('de');
+        $german = self::catalog('de');
+        $html = $this->page('/task/APP-1');
+
+        self::assertStringContainsString('<html lang="de">', $html);
+        foreach ($texts as $text) {
+            self::assertNotSame($text, $german->text($text), $text . ' needs a German translation');
+            self::assertStringContainsString('>' . $german->text($text) . '<', $html);
+            self::assertStringNotContainsString('>' . $text . '<', $html);
+        }
+        self::assertStringContainsString('placeholder="' . $german->text('who is approving') . '"', $html);
+        self::assertStringContainsString('Den Gruß freundlicher machen.', $html, 'the owner\'s Contract text stays as written');
+    }
+
     public function testEveryTemplateTextHasAGermanTranslationWithTheSamePlaceholders(): void
     {
         /** @var array<string, string> $german */
@@ -170,6 +201,29 @@ final class GermanDecisionPathTest extends TestCase
         } finally {
             ob_end_clean();
         }
+    }
+
+    private function createTaskWithPendingContract(): void
+    {
+        $created = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('POST', '/board/new', body: [
+            '_csrf' => (new CsrfTokenManager())->token(),
+            'card_id' => 'APP-1',
+            'title' => 'Greeter',
+            'lane' => 'BACKLOG',
+            'status' => 'todo',
+            'summary' => 'Greeter',
+            'task_brief' => 'Change Greeter::hi.',
+            'validation' => 'php -l src/Greeter.php',
+        ]));
+        self::assertSame(303, $created->status);
+        (new TaskContractStore($this->root))->create(
+            taskId: 'APP-1',
+            goal: 'Den Gruß freundlicher machen.',
+            scope: ['src/Greeter.php'],
+            nonGoals: [],
+            validation: ['php -l src/Greeter.php'],
+            plannedBy: 'planner-agent',
+        );
     }
 
     private function configureLanguage(string $language): void
