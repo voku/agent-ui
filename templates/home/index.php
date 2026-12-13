@@ -149,7 +149,7 @@ foreach ($work as $item) {
     <section class="panel">
         <p class="empty">This board has no cards yet.</p>
         <p class="note">Cards are agent-kanban's to create. From the project root:
-            <code>vendor/bin/agent-loop board card create <?= TemplateRenderer::escape($board->projectPrefix) ?>-1 --title="…"</code>.</p>
+            <code>vendor/bin/agent-loop board card create --generate-id --title="…"</code>.</p>
     </section>
 <?php endif; ?>
 <div class="lanes">

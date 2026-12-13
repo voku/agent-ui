@@ -180,6 +180,24 @@ final class BoardPageTest extends TestCase
         self::assertStringContainsString('actively executing', $executingResponse->body);
     }
 
+    public function testEmptyBoardHintLetsTheBoardOwnerChooseTheCardId(): void
+    {
+        // A fixed <PREFIX>-1 is refused once that ID was ever used, even by an archived card.
+        $root = $this->root . '/empty';
+        if (!mkdir($root . '/.agent-loop/todo/cards', 0o775, true)) {
+            throw new RuntimeException('Unable to create empty board fixture root.');
+        }
+        file_put_contents($root . '/.agent-loop/todo/board.md', "# Board Metadata\n\n- **Project prefix:** APP\n");
+        $app = new Application($root, dirname(__DIR__, 2) . '/templates');
+
+        foreach (['/', '/board'] as $path) {
+            $response = $app->handle(new Request('GET', $path));
+            self::assertSame(200, $response->status, $path);
+            self::assertStringContainsString('board card create --generate-id --title=', $response->body, $path);
+            self::assertStringNotContainsString('APP-1 --title=', $response->body, $path);
+        }
+    }
+
     public function testCorruptOwnerProjectionIsReportedAsIncompleteRatherThanEmpty(): void
     {
         $contractPath = (new TaskContractStore($this->root))->path('APP-1');
