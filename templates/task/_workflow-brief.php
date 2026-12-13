@@ -50,8 +50,22 @@ $contractApproved = $contract !== null && $contract->status === TaskContract::AP
 
     <div class="workflow-brief__next">
         <span class="small faint">What needs to happen next · agent-loop</span>
+        <?php if (($publication = $progress->pendingPublication) !== null): ?>
+            <div data-pending-publication style="overflow-wrap:anywhere">
+                <h3>Verify needs CI evidence</h3>
+                <p>Publish the reviewed candidate if needed. Once the trusted workflow finishes, submit its run URL through the CLI.</p>
+                <details><summary>Candidate and CLI instructions</summary>
+                <p><code><?= TemplateRenderer::escape($publication['workflow']) ?></code></p>
+                <p>Base commit → candidate tree</p>
+                <p><code><?= TemplateRenderer::escape($publication['base_commit']) ?></code> → <code><?= TemplateRenderer::escape($publication['candidate_tree']) ?></code></p>
+                <p><?= TemplateRenderer::escape($publication['instruction']) ?></p>
+                <p class="small note"><?= TemplateRenderer::escape($publication['restriction']) ?></p>
+                </details>
+            </div>
+        <?php else: ?>
         <p class="workflow-brief__hint"><?= TemplateRenderer::escape(Presentation::nextActionKindHint($progress->nextActionKind)) ?></p>
         <p class="small note">The exact command or instruction is shown in the canonical next-action panel above. This briefing does not execute it.</p>
+        <?php endif; ?>
     </div>
 
     <?php if ($contract !== null): ?>

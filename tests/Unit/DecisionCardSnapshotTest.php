@@ -314,6 +314,28 @@ final class DecisionCardSnapshotTest extends TestCase
         }
     }
 
+    public function testRemoteCoverageOnCurrentAndOlderContractCards(): void
+    {
+        $coverage = [
+            'provider' => 'github_actions',
+            'workflow' => '.github/workflows/ci.yml',
+            'events' => ['push'],
+            'covers' => ['composer ci' => ['tests' => ['Run <checks>']]],
+        ];
+        foreach ([['remote_acceptance' => $coverage], ['validation_policy' => ['pre_review' => ['lint'], 'acceptance' => ['composer ci'], 'remote_acceptance' => $coverage]]] as $subject) {
+            $raw = self::card();
+            $raw['subject'] = $subject;
+            $card = DecisionCardSnapshot::fromOwnerArray($raw);
+            self::assertNotNull($card);
+            $html = self::renderCard($card);
+            self::assertStringContainsString('.github/workflows/ci.yml · push', $html);
+            self::assertStringContainsString('composer ci → tests → Run &lt;checks&gt;', $html);
+        }
+        $raw = self::card();
+        $raw['subject'] = ['remote_acceptance' => ['bad']];
+        self::assertSame(['remote_acceptance'], DecisionCardSnapshot::fromOwnerArray($raw)?->unreadableSubjectBlocks);
+    }
+
     /** @return array{developer_interview: array<string, mixed>, focused_test_paths: array<string, mixed>, validation_guidance: array<string, mixed>, validation_policy: array<string, mixed>, validation_policy_source: string} */
     private static function subjectBlocks(): array
     {

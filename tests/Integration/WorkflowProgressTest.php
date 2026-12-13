@@ -266,6 +266,28 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringNotContainsString('action="/task/UI-36/reject"', $approvable);
     }
 
+    public function testBriefShowsPendingPublicationInsteadOfDefaultHint(): void
+    {
+        $progress = new WorkflowProgressSnapshot('UI-36', 'in_progress', 'status', 'command', [], pendingPublication: [
+            'workflow' => '.github/workflows/ci.yml',
+            'candidate_tree' => 'candidate-id',
+            'base_commit' => 'base-id',
+            'instruction' => 'remote-validation UI-36 --run <url>',
+            'restriction' => 'Only this candidate',
+        ]);
+        $templates = new TemplateRenderer(dirname(__DIR__, 2) . '/templates');
+        $html = $templates->render('task/_workflow-brief', [
+            'card' => (new BoardProjectionGateway($this->root))->card('UI-36'),
+            'progress' => $progress,
+            'human_decisions' => new WorkflowHumanDecisionProjection('UI-36', [], null),
+            'contract' => null,
+        ]);
+        foreach (['data-pending-publication', 'candidate-id', 'base-id', 'remote-validation UI-36 --run &lt;url&gt;', 'Only this candidate'] as $label) {
+            self::assertStringContainsString($label, $html);
+        }
+        self::assertStringNotContainsString('workflow-brief__hint', $html);
+    }
+
     public function testAReviewStageTheUiDoesNotKnowRendersVerbatimWithANeutralTone(): void
     {
         $templates = new TemplateRenderer(dirname(__DIR__, 2) . '/templates');

@@ -10,6 +10,7 @@ final readonly class TaskAuditSnapshot
      * @param list<ValidationAuditSnapshot> $validation
      * @param list<string> $recallTaskFiles
      * @param list<string> $learningFindingIds
+     * @param list<array<string, string>> $remoteVerification
      * @param list<AuditTimelineEntry> $timeline
      */
     public function __construct(
@@ -47,6 +48,8 @@ final readonly class TaskAuditSnapshot
         public array $learningFindingIds,
         public ?string $learningFollowUpRef,
         public array $timeline,
+        public array $remoteVerification = [],
+        public bool $verificationEvidenceUnreadable = false,
     ) {
     }
 }
