@@ -14,19 +14,21 @@ use voku\AgentUi\View\TemplateRenderer;
  * @var string $taskNavId      the task the links address
  * @var string $taskNavCurrent the view being rendered
  */
+/** @var \Closure(string, string|int...): string $t */
+$t ??= TemplateRenderer::english();
 $taskNavPrimary = [
-    '' => 'Task',
-    '/progress' => 'Workflow',
-    '/contract' => 'Contract',
-    '/work' => 'Work & review',
-    '/evidence' => 'Evidence',
-    '/history' => 'History',
+    '' => $t('Task'),
+    '/progress' => $t('Workflow'),
+    '/contract' => $t('Contract'),
+    '/work' => $t('Work & review'),
+    '/evidence' => $t('Evidence'),
+    '/history' => $t('History'),
 ];
 $taskNavMore = [
-    '/context' => 'Context & constraints',
-    '/prompts' => 'Prompts',
-    '/learning' => 'Learning',
-    '/edit' => 'Edit card',
+    '/context' => $t('Context & constraints'),
+    '/prompts' => $t('Prompts'),
+    '/learning' => $t('Learning'),
+    '/edit' => $t('Edit card'),
 ];
 if (isset($taskContext) && $taskContext->archived) {
     // agent-kanban's archive is read-only: there is no card edit to offer.
@@ -41,14 +43,14 @@ $taskNavLink = static function (string $suffix, string $label) use ($taskNavId, 
         . ($current ? ' aria-current="page"' : '') . '>' . TemplateRenderer::escape($label) . '</a></li>';
 };
 ?>
-<nav class="task-nav" aria-label="Task views">
+<nav class="task-nav" aria-label="<?= $t('Task views') ?>">
     <ul class="task-nav__links">
         <?php foreach ($taskNavPrimary as $suffix => $label): ?>
             <?= $taskNavLink($suffix, $label) ?>
         <?php endforeach; ?>
     </ul>
     <details class="task-nav__more"<?= $taskNavMoreCurrent ? ' open' : '' ?>>
-        <summary class="btn<?= $taskNavMoreCurrent ? ' btn--current' : '' ?>">More<span class="visually-hidden"> task views</span></summary>
+        <summary class="btn<?= $taskNavMoreCurrent ? ' btn--current' : '' ?>"><?= $t('More<span class="visually-hidden"> task views</span>') ?></summary>
         <ul class="task-nav__links">
             <?php foreach ($taskNavMore as $suffix => $label): ?>
                 <?= $taskNavLink($suffix, $label) ?>

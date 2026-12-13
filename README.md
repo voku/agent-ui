@@ -63,6 +63,11 @@ agent-ui          = lets a developer understand and control it
   hash-verified source windows and reverse-dependency impact through `agent-map`.
 - **Tools:** the Prompt Workbench over Recall's recipes, commands, and Setup with
   only the operations the owner reports as legal.
+- **Language:** the decision path (masthead, task navigation, decision card and
+  the Workflow decision block) follows agent-loop's presentation language, for
+  example `prompting.language: de`. agent-ui's labels come from
+  `resources/i18n/<lang>.php`, keyed by their English text; a language without
+  a catalog renders English. German is the first catalog.
 
 The **browser workbench and terminal cockpit** (`vendor/bin/agent-ui session …`,
 or **Open terminal** on a task page when the control plane runs with
