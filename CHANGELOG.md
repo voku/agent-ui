@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Added
+
+- The health response (`/__agent-ui/health`) states `language`, the language the server's pages render in: the agent-loop presentation language when agent-ui has a catalog for it, else `en`. `agent-ui status` passes it on when ready (`language` in `--format=json`, a `Language:` line in text) and gives `null` otherwise. agent-loop's front door uses it to offer the agent-ui decision overview only when it matches the CLI language (voku/agent-loop#1699). The health schema stays 1.
+
 ### Fixed
 
 - Requires voku/agent-learning 0.26.1 and syncs its extended `agent-learning-note` skill into `.claude/` and `.codex/`. CI installs 0.26.1, so the committed copies were stale and `ManagedSkillProjectionTest` failed.

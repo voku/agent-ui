@@ -7,6 +7,7 @@ namespace voku\AgentUi\Runtime;
 use Closure;
 use InvalidArgumentException;
 use JsonException;
+use voku\AgentLoop\Workflow\WorkflowPresentationLanguage;
 
 final readonly class ControlPlaneProbe
 {
@@ -26,7 +27,8 @@ final readonly class ControlPlaneProbe
      *     status: 'ready'|'unreachable'|'wrong_service'|'wrong_project'|'invalid_response',
      *     url: string,
      *     project_id: string,
-     *     detail: string|null
+     *     detail: string|null,
+     *     language: string|null
      * }
      */
     public function probe(string $host, int $port, ControlPlaneIdentity $expected): array
@@ -88,7 +90,21 @@ final readonly class ControlPlaneProbe
             return self::result('wrong_project', $url, $expected->projectId, 'agent-ui is serving a different project.');
         }
 
-        return self::result('ready', $url, $expected->projectId, null);
+        return self::result('ready', $url, $expected->projectId, null, self::language($payload['language'] ?? null));
+    }
+
+    /** The language agent-ui's pages render in, as its health response states it; null when it states no valid tag. */
+    private static function language(mixed $language): ?string
+    {
+        if (!is_string($language)) {
+            return null;
+        }
+
+        try {
+            return WorkflowPresentationLanguage::normalize($language);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
     }
 
     private static function assertEndpoint(string $host, int $port): void
@@ -114,16 +130,18 @@ final readonly class ControlPlaneProbe
      *     status: 'ready'|'unreachable'|'wrong_service'|'wrong_project'|'invalid_response',
      *     url: string,
      *     project_id: string,
-     *     detail: string|null
+     *     detail: string|null,
+     *     language: string|null
      * }
      */
-    private static function result(string $status, string $url, string $projectId, ?string $detail): array
+    private static function result(string $status, string $url, string $projectId, ?string $detail, ?string $language = null): array
     {
         return [
             'status' => $status,
             'url' => $url,
             'project_id' => $projectId,
             'detail' => $detail,
+            'language' => $language,
         ];
     }
 

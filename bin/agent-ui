@@ -204,6 +204,9 @@ if ($command === 'status') {
         echo sprintf("agent-ui: %s\n", $result['status']);
         echo sprintf("URL: %s\n", $result['url']);
         echo sprintf("Project: %s\n", $result['project_id']);
+        if ($result['language'] !== null) {
+            echo sprintf("Language: %s\n", $result['language']);
+        }
         if ($result['detail'] !== null) {
             echo sprintf("Detail: %s\n", $result['detail']);
         }
