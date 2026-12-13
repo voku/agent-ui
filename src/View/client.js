@@ -810,6 +810,11 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             // The Loop-backed briefing is server-rendered. No agent transcript
             // or client-derived lifecycle state is introduced by this refresh.
             brief.innerHTML = snapshot.brief_html;
+            // A previously rendered resume control could start local verification.
+            var runnerControls = document.querySelector('[data-managed-runner]');
+            if (runnerControls && brief.querySelector('[data-pending-publication]')) {
+                runnerControls.remove();
+            }
             brief.setAttribute('data-brief-digest', snapshot.brief_digest);
         }
 

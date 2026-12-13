@@ -17,6 +17,33 @@ use voku\AgentLoop\Workflow\WorkflowReportCommand;
 /** Adapts owner-projected audit facts into strict UI read models. */
 final readonly class AuditTrailGateway
 {
+    /** @return list<array<string, string>> */
+    private static function remoteVerification(mixed $rows): array
+    {
+        if (!is_array($rows) || !array_is_list($rows)) {
+            return [];
+        }
+        $result = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || !array_key_exists('command', $row)) {
+                continue;
+            }
+            $fields = [];
+            foreach ($row as $key => $value) {
+                if (!is_string($key) || !is_string($value)) {
+                    continue 2;
+                }
+                $fields[$key] = $value;
+            }
+            if (preg_match('~\Ahttps://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[1-9][0-9]*(?:/attempts/[1-9][0-9]*)?\z~', $fields['url'] ?? '') === 1
+                && in_array($fields['coverage'] ?? null, ['declared', 'human_attested'], true)) {
+                $result[] = $fields;
+            }
+        }
+
+        return $result;
+    }
+
     public function __construct(private string $projectRoot)
     {
     }
@@ -151,6 +178,8 @@ final readonly class AuditTrailGateway
             learningFindingIds: $learningDecision === null ? [] : $learningDecision->findingIds,
             learningFollowUpRef: $learningDecision?->followUpRef,
             timeline: $timeline,
+            verificationEvidenceUnreadable: array_key_exists('remote_verification', $report) && $report['remote_verification'] === null,
+            remoteVerification: self::remoteVerification($report['remote_verification'] ?? null),
         );
     }
 
@@ -177,6 +206,7 @@ final readonly class AuditTrailGateway
                 $this->string($map, 'source'),
                 // Owners before agent-loop 0.21.2 do not report the field; absent means executed as before.
                 array_key_exists('reused', $map) ? $this->bool($map, 'reused') : false,
+                array_key_exists('note', $map) ? $this->nullableString($map, 'note') : null,
             );
         }
 

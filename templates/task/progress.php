@@ -68,8 +68,9 @@ require __DIR__ . '/../layout/header.php';
 
 <div id="workflow-approval" data-workflow-decision data-decision-digest="<?= hash('sha256', $decisionHtml) ?>" aria-live="polite"><?= $decisionHtml ?></div>
 
-<?php if ($runner !== null && $runner->installed && !$humanWaiting && ($runner->allowResume || $runner->allowRun)): ?>
+<?php if ($progress->pendingPublication === null && $runner !== null && $runner->installed && !$humanWaiting && ($runner->allowResume || $runner->allowRun)): ?>
     <?php // Shown only while agent-loop-runner reports a legal control and no human decision waits; the UI asserts no readiness of its own. ?>
+    <div data-managed-runner>
     <h2 class="eyebrow">Managed runner</h2>
     <section class="panel" aria-label="Managed runner">
         <div class="action__head">
@@ -88,6 +89,7 @@ require __DIR__ . '/../layout/header.php';
             <a class="btn" href="/task/<?= rawurlencode($card->id) ?>/prompts?recipe=continue-until-done">Continue via Prompt Workbench →</a>
         </div>
     </section>
+    </div>
 <?php endif; ?>
 
 </section>

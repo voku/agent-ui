@@ -82,7 +82,11 @@ require __DIR__ . '/../layout/header.php';
                     <td><span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($validation->status)) ?>"><?= TemplateRenderer::escape(Presentation::label($validation->status)) ?></span></td>
                     <td class="num"><?= TemplateRenderer::escape($validation->exitCode === null ? '—' : (string) $validation->exitCode) ?></td>
                     <td class="small faint"><?= TemplateRenderer::escape($validation->executedLabel()) ?></td>
-                    <td class="small faint">rev <?= (int) $validation->contractRevision ?> · <?= TemplateRenderer::escape($validation->source) ?></td>
+                    <td class="small faint">rev <?= (int) $validation->contractRevision ?> · <?= TemplateRenderer::escape($validation->source) ?>
+                        <?php if ($validation->note !== null && $validation->note !== ''): ?>
+                            <details><summary>Session note</summary><?= TemplateRenderer::escape($validation->note) ?></details>
+                        <?php endif; ?>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -90,6 +94,8 @@ require __DIR__ . '/../layout/header.php';
         </div>
     <?php endif; ?>
 </section>
+
+<?php require __DIR__ . '/_remote.php'; ?>
 
 <p class="eyebrow">Review and Learning</p>
 <div class="grid">

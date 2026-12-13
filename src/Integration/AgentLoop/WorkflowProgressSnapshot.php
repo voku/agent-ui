@@ -15,7 +15,10 @@ use voku\AgentLoop\Run\RunProgressStep;
  */
 final readonly class WorkflowProgressSnapshot
 {
-    /** @param list<WorkflowProgressStepSnapshot> $steps */
+    /**
+     * @param list<WorkflowProgressStepSnapshot> $steps
+     * @param array{workflow: string, candidate_tree: string, base_commit: string, instruction: string, restriction: string}|null $pendingPublication
+     */
     public function __construct(
         public string $taskId,
         public string $state,
@@ -23,10 +26,12 @@ final readonly class WorkflowProgressSnapshot
         public string $nextActionKind,
         public array $steps,
         public ?DecisionCardSnapshot $decisionCard = null,
+        public ?array $pendingPublication = null,
     ) {
     }
 
-    public static function fromOwner(RunProgressProjection $projection, ?DecisionCardSnapshot $decisionCard = null): self
+    /** @param array{workflow: string, candidate_tree: string, base_commit: string, instruction: string, restriction: string}|null $pendingPublication */
+    public static function fromOwner(RunProgressProjection $projection, ?DecisionCardSnapshot $decisionCard = null, ?array $pendingPublication = null): self
     {
         return new self(
             taskId: $projection->taskId,
@@ -37,6 +42,7 @@ final readonly class WorkflowProgressSnapshot
                 static fn(RunProgressStep $step): WorkflowProgressStepSnapshot => WorkflowProgressStepSnapshot::fromOwner($step),
                 $projection->steps,
             ),
+            pendingPublication: $pendingPublication,
             decisionCard: $decisionCard,
         );
     }

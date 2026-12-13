@@ -222,6 +222,15 @@ use voku\AgentUi\View\TemplateRenderer;
         </section>
     <?php endif; ?>
 
+    <?php if ($decisionCard->remoteAcceptance !== []): ?>
+        <div class="panel" data-remote-acceptance>
+            <h3>Proposed GitHub Actions coverage</h3>
+            <p class="small note">Approving this Contract accepts the mapping from command to job and steps. Verification is still required.</p>
+            <?php foreach ($decisionCard->remoteAcceptance as $line): ?>
+                <p><code><?= TemplateRenderer::escape($line) ?></code></p>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <?php if ($decisionCard->validationPolicy !== null): ?>
         <section class="decision-card__validation-policy" data-validation-policy>
             <h4>Validation policy</h4>

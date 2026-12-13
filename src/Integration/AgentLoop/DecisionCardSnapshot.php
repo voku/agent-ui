@@ -62,6 +62,7 @@ final readonly class DecisionCardSnapshot
      * @param ?array{base_commit: ?string, patterns: list<string>, warnings: list<string>, summary: string} $focusedTestPaths
      * @param ?array{prepare: list<string>, checks: list<string>, warnings: list<string>, findings: list<array{code: string, entry: ?int, command: string, executable: ?string}>} $validationGuidance
      * @param ?array{pre_review: list<string>, acceptance: list<string>} $validationPolicy
+     * @param list<string> $remoteAcceptance
      * @param list<string> $unreadableSubjectBlocks subject keys the owner sent in a shape this UI does not read
      */
     public function __construct(
@@ -95,6 +96,7 @@ final readonly class DecisionCardSnapshot
         public ?array $validationGuidance = null,
         public ?array $validationPolicy = null,
         public array $unreadableSubjectBlocks = [],
+        public array $remoteAcceptance = [],
     ) {
     }
 
@@ -232,6 +234,25 @@ final readonly class DecisionCardSnapshot
             $proposedOutcomesUnreadable = $proposedOutcomes === null;
         }
 
+        // Loop 0.21.35 nested this declaration under the validation policy.
+        $policy = $subjectRaw['validation_policy'] ?? null;
+        $remote = $subjectRaw['remote_acceptance'] ?? (is_array($policy) ? $policy['remote_acceptance'] ?? null : null);
+        $coverage = [];
+        if ($remote !== null) {
+            try {
+                $commands = is_array($remote) && is_array($remote['covers'] ?? null) ? array_map(strval(...), array_keys($remote['covers'])) : [];
+                $declaration = \voku\AgentLoop\Execution\ExecutionPlan::remoteAcceptance($remote, $validationPolicy['acceptance'] ?? $commands);
+                $coverage[] = $declaration['workflow'] . ' · ' . implode(', ', $declaration['events']);
+                foreach ($declaration['covers'] as $command => $jobs) {
+                    foreach ($jobs as $job => $steps) {
+                        $coverage[] = $command . ' → ' . $job . ' → ' . implode(', ', $steps);
+                    }
+                }
+            } catch (\InvalidArgumentException) {
+                $unreadableSubjectBlocks[] = 'remote_acceptance';
+            }
+        }
+
         // The subject is an owner-defined map; only scalar facts are shown, in
         // owner order, and the key is shown as the owner wrote it.
         $subject = [];
@@ -275,6 +296,7 @@ final readonly class DecisionCardSnapshot
             developerInterview: $developerInterview,
             focusedTestPaths: $focusedTestPaths,
             validationGuidance: $validationGuidance,
+            remoteAcceptance: $coverage,
             validationPolicy: $validationPolicy,
             unreadableSubjectBlocks: $unreadableSubjectBlocks,
         );

@@ -16,6 +16,7 @@ final readonly class ValidationAuditSnapshot
         public string $source,
         /** The owner reports that finish reused an earlier pipeline pass instead of executing the command. */
         public bool $reused = false,
+        public ?string $note = null,
     ) {
     }
 

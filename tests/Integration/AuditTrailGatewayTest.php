@@ -66,6 +66,30 @@ final class AuditTrailGatewayTest extends TestCase
         self::assertNull($audit->learningDecision);
     }
 
+    public function testRemoteProofIsIndependentOfReuseAndOnlyActionsLinksAreRendered(): void
+    {
+        $report = (new WorkflowReportCommand($this->root))->buildReport('TASK-2');
+        $gateway = new AuditTrailGateway($this->root);
+        self::assertSame([], $gateway->fromReport($report)->remoteVerification);
+        $report['remote_verification'] = null;
+        self::assertTrue($gateway->fromReport($report)->verificationEvidenceUnreadable);
+        $url = 'https://github.com/acme/project/actions/runs/321/attempts/2';
+        $row = ['url' => $url, 'command' => 'composer <ci>', 'coverage' => 'declared', 'observed_jobs_and_steps' => 'test / lint'];
+        $report['remote_verification'] = [
+            $row,
+            ['url' => 'javascript:alert(1)'] + $row,
+            ['url' => $url, 'command' => 'composer check', 'coverage' => 'human_attested', 'attested_by' => '<name>'],
+        ];
+        $audit = $gateway->fromReport($report);
+        self::assertCount(2, $audit->remoteVerification);
+        $renderer = new \voku\AgentUi\View\TemplateRenderer(dirname(__DIR__, 2) . '/templates');
+        $html = $renderer->render('evidence/_remote', ['audit' => $audit]);
+        foreach ([$url, 'Observed CI steps', 'test / lint', 'Human attestation', '&lt;name&gt;', 'composer &lt;ci&gt;'] as $label) {
+            self::assertStringContainsString($label, $html);
+        }
+        self::assertStringNotContainsString('javascript:', $html);
+    }
+
     public function testAReusedPassIsShownAsReusedNotAsAnExecution(): void
     {
         $report = $this->ownerReportWithOneValidationRow([
@@ -74,11 +98,13 @@ final class AuditTrailGatewayTest extends TestCase
             'duration_ms' => null,
             'executed_at' => '2026-11-29T09:35:55+00:00',
             'source' => 'session',
+            'note' => 'Recorded CI URL',
             'reused' => true,
         ]);
 
         $audit = (new AuditTrailGateway($this->root))->fromReport($report);
 
+        self::assertSame('Recorded CI URL', $audit->validation[0]->note);
         self::assertTrue($audit->validation[0]->reused);
         self::assertSame('reused, not executed · recorded 2026-11-29T09:35:55+00:00', $audit->validation[0]->executedLabel());
         $entries = array_values(array_filter($audit->timeline, static fn($entry): bool => $entry->at === '2026-11-29T09:35:55+00:00'));

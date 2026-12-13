@@ -21,6 +21,26 @@ final readonly class WorkflowProgressGateway
         $manifest = (new RunManifestProjector($this->projectRoot))->project($validated->value);
         $progress = (new RunProgressProjector())->projectManifest($manifest);
 
-        return WorkflowProgressSnapshot::fromOwner($progress, DecisionCardSnapshot::fromManifest($this->projectRoot, $manifest));
+        $publication = null;
+        $pipeline = $manifest->references['execution_plan']['pipeline'] ?? null;
+        if (is_array($pipeline) && ($pipeline['state'] ?? null) === 'in_progress' && ($pipeline['current_stage'] ?? null) === 'verify') {
+            $publication = $this->publication(new \voku\AgentLoop\Workflow\WorkflowPipelineCommand($this->projectRoot), $validated->value, $manifest->runId);
+        }
+
+        return WorkflowProgressSnapshot::fromOwner($progress, DecisionCardSnapshot::fromManifest($this->projectRoot, $manifest), $publication);
+    }
+
+    /** @return array{workflow: string, candidate_tree: string, base_commit: string, instruction: string, restriction: string}|null */
+    private function publication(object $owner, string $taskId, string $runId): ?array
+    {
+        // Loop 0.21.36 has no host projection. Never infer publication authority from the stage.
+        $read = [$owner, 'pendingPublication'];
+        $view = is_callable($read) ? $read($taskId, $runId) : null;
+        if (!is_array($view) || !is_string($view['workflow'] ?? null) || !is_string($view['candidate_tree'] ?? null)
+            || !is_string($view['base_commit'] ?? null) || !is_string($view['instruction'] ?? null) || !is_string($view['restriction'] ?? null)) {
+            return null;
+        }
+
+        return $view;
     }
 }
