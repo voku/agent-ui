@@ -8,6 +8,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Fixed
 
+- Requires voku/agent-learning 0.26.1 and syncs its extended `agent-learning-note` skill into `.claude/` and `.codex/`. CI installs 0.26.1, so the committed copies were stale and `ManagedSkillProjectionTest` failed.
 - The test suite no longer depends on the developer's saved agent-loop session or default language. Since 0.25.0, a saved German language made tests that assert agent-ui and agent-loop labels fail locally (11 of 598); PHPUnit now points `AGENT_LOOP_INTERACTION_DIR` at an empty folder under `var/`.
 
 ## [0.25.0] - 2026-12-13
