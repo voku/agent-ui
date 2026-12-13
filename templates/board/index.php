@@ -58,9 +58,10 @@ require __DIR__ . '/../layout/header.php';
 <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
     <div>
         <h1><?= TemplateRenderer::escape($board->title ?? 'Board') ?></h1>
-        <p class="lede">Each card shows independently sourced signals side by side: <strong>Board</strong> is agent-kanban's lane and status,
-            <strong>Workflow</strong> is agent-loop's lifecycle state and next action, and <strong>Execution</strong> is optional runner observations.
-            This page lays them out and adds no semantics of its own.</p>
+        <details class="small note">
+            <summary>How to read the board</summary>
+            <p>agent-kanban supplies lanes and ticket status. agent-loop supplies workflow state and the next action. Execution shows optional runner observations.</p>
+        </details>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn" href="/map">Browse Code Map →</a>
@@ -74,6 +75,34 @@ require __DIR__ . '/../layout/header.php';
         <a href="/board?board=<?= rawurlencode($b->id) ?>"<?= $b->active ? ' aria-current="page"' : '' ?>>
             <span><?= TemplateRenderer::escape($b->title) ?></span>
             <span class="pill pill--muted" style="font-size:11px"><?= $b->cardCount ?></span>
+        </a>
+    <?php endforeach; ?>
+</nav>
+<?php endif; ?>
+
+<?php if ($kindCounts !== [] || $disagreementCount > 0 || $executingCount > 0 || $blockedCount > 0 || $humanDecisionCount > 0 || $attentionUnavailableIds !== []): ?>
+<nav class="board-summary" aria-label="Workflow summary">
+    <?php $decisions = $humanDecisionCount; ?>
+    <a class="board-summary__item<?= $decisions > 0 ? ' board-summary__item--attention' : '' ?>" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_DECISION_REQUIRED)) ?>"<?= $filterWorkflow === BoardAction::FILTER_DECISION_REQUIRED ? ' aria-current="true"' : '' ?>>
+        <strong><?= $decisions ?></strong> <?= $attentionUnavailableIds !== [] ? 'confirmed waiting; Attention visibility incomplete' : 'waiting on a human decision' ?>
+    </a>
+    <?php if ($executingCount > 0 || $filterWorkflow === BoardAction::FILTER_EXECUTING): ?>
+        <a class="board-summary__item" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_EXECUTING)) ?>"<?= $filterWorkflow === BoardAction::FILTER_EXECUTING ? ' aria-current="true"' : '' ?>>
+            <strong><?= $executingCount ?></strong> actively executing
+        </a>
+    <?php endif; ?>
+    <?php if ($blockedCount > 0 || $filterWorkflow === BoardAction::FILTER_BLOCKED): ?>
+        <a class="board-summary__item board-summary__item--blocked" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_BLOCKED)) ?>"<?= $filterWorkflow === BoardAction::FILTER_BLOCKED ? ' aria-current="true"' : '' ?>>
+            <strong><?= $blockedCount ?></strong> blocked / interrupted
+        </a>
+    <?php endif; ?>
+    <a class="board-summary__item<?= $disagreementCount > 0 ? ' board-summary__item--blocked' : '' ?>" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_DISAGREEMENT)) ?>"<?= $filterWorkflow === BoardAction::FILTER_DISAGREEMENT ? ' aria-current="true"' : '' ?>>
+        <strong><?= $disagreementCount ?></strong> board and workflow disagree
+    </a>
+    <?php foreach ($kindCounts as $kind => $count): ?>
+        <?php if ($kind === 'decision_required') { continue; } ?>
+        <a class="board-summary__item" href="<?= TemplateRenderer::escape($workflowHref((string) $kind)) ?>" title="<?= TemplateRenderer::escape(Presentation::nextActionKindHint((string) $kind)) ?>"<?= $filterWorkflow === (string) $kind ? ' aria-current="true"' : '' ?>>
+            <strong><?= $count ?></strong> next: <?= TemplateRenderer::escape(Presentation::label((string) $kind)) ?>
         </a>
     <?php endforeach; ?>
 </nav>
@@ -147,34 +176,6 @@ require __DIR__ . '/../layout/header.php';
     </form>
 </section>
 
-<?php if ($kindCounts !== [] || $disagreementCount > 0 || $executingCount > 0 || $blockedCount > 0 || $humanDecisionCount > 0 || $attentionUnavailableIds !== []): ?>
-<nav class="board-summary" aria-label="Workflow summary">
-    <?php $decisions = $humanDecisionCount; ?>
-    <a class="board-summary__item<?= $decisions > 0 ? ' board-summary__item--attention' : '' ?>" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_DECISION_REQUIRED)) ?>"<?= $filterWorkflow === BoardAction::FILTER_DECISION_REQUIRED ? ' aria-current="true"' : '' ?>>
-        <strong><?= $decisions ?></strong> <?= $attentionUnavailableIds !== [] ? 'confirmed waiting; Attention visibility incomplete' : 'waiting on a human decision' ?>
-    </a>
-    <?php if ($executingCount > 0 || $filterWorkflow === BoardAction::FILTER_EXECUTING): ?>
-        <a class="board-summary__item" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_EXECUTING)) ?>"<?= $filterWorkflow === BoardAction::FILTER_EXECUTING ? ' aria-current="true"' : '' ?>>
-            <strong><?= $executingCount ?></strong> actively executing
-        </a>
-    <?php endif; ?>
-    <?php if ($blockedCount > 0 || $filterWorkflow === BoardAction::FILTER_BLOCKED): ?>
-        <a class="board-summary__item board-summary__item--blocked" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_BLOCKED)) ?>"<?= $filterWorkflow === BoardAction::FILTER_BLOCKED ? ' aria-current="true"' : '' ?>>
-            <strong><?= $blockedCount ?></strong> blocked / interrupted
-        </a>
-    <?php endif; ?>
-    <a class="board-summary__item<?= $disagreementCount > 0 ? ' board-summary__item--blocked' : '' ?>" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_DISAGREEMENT)) ?>"<?= $filterWorkflow === BoardAction::FILTER_DISAGREEMENT ? ' aria-current="true"' : '' ?>>
-        <strong><?= $disagreementCount ?></strong> board and workflow disagree
-    </a>
-    <?php foreach ($kindCounts as $kind => $count): ?>
-        <?php if ($kind === 'decision_required') { continue; } ?>
-        <a class="board-summary__item" href="<?= TemplateRenderer::escape($workflowHref((string) $kind)) ?>" title="<?= TemplateRenderer::escape(Presentation::nextActionKindHint((string) $kind)) ?>"<?= $filterWorkflow === (string) $kind ? ' aria-current="true"' : '' ?>>
-            <strong><?= $count ?></strong> next: <?= TemplateRenderer::escape(Presentation::label((string) $kind)) ?>
-        </a>
-    <?php endforeach; ?>
-</nav>
-<?php endif; ?>
-
 <?php if ($attentionUnavailableIds !== []): ?>
 <section class="panel" role="status" aria-label="Attention availability" style="margin-bottom:16px">
     <p class="note" style="margin:0">
@@ -219,7 +220,7 @@ require __DIR__ . '/../layout/header.php';
 <p class="small faint" data-board-mover style="margin:0 0 8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
     <label for="board-mover">Moving as</label>
     <input id="board-mover" maxlength="200" autocomplete="name" placeholder="your name" data-remember-actor style="font-size:12px;padding:2px 6px">
-    <span>A named move is the human's: agent-loop pauses a task whose card you move from work back to a waiting lane and waits for you. Without a name (or without JavaScript) a move is unattributed. Drag a card onto a lane its buttons offer, or use the buttons.</span>
+    <span>Moving work back to a waiting lane with your name pauses it until you resume. Moves without a name or JavaScript are unattributed.</span></span>
 </p>
 <?php endif; ?>
 
@@ -318,7 +319,10 @@ require __DIR__ . '/../layout/header.php';
                             </dd>
                             <?php if ($flow->nextAction !== '' && $flow->nextAction !== 'none'): ?>
                                 <dd style="margin-top:2px;width:100%">
-                                    <code class="small faint" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:10px;padding:2px 4px;background:var(--surface-muted);border-radius:3px" title="<?= TemplateRenderer::escape($flow->nextAction) ?>"><?= TemplateRenderer::escape($flow->nextAction) ?></code>
+                                    <details class="small board-action"<?= in_array($flow->nextActionKind, ['command', 'command_template', 'decision_required'], true) ? '' : ' open' ?>>
+                                        <summary>Next action</summary>
+                                        <code><?= TemplateRenderer::escape($flow->nextAction) ?></code>
+                                    </details>
                                 </dd>
                             <?php endif; ?>
                         <?php endif; ?>

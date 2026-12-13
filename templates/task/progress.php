@@ -59,14 +59,14 @@ require __DIR__ . '/../layout/header.php';
 <div class="workspace__head" data-workflow-live data-task-id="<?= TemplateRenderer::escape($card->id) ?>" data-progress-url="/task/<?= rawurlencode($card->id) ?>/progress.json">
     <h1>Workflow</h1>
     <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($progress->state)) ?>" data-progress-state><?= TemplateRenderer::escape(Presentation::label($progress->state)) ?></span>
-    <p class="lede">Owner state from agent-loop beside your CLI. This page renders owner projections; it does not decide what happens next.</p>
+
     <p class="small note" data-workflow-live-status aria-live="polite" hidden></p>
     <button type="button" class="btn btn--small" data-workflow-live-retry hidden>Retry updates</button>
 </div>
 
-<div id="workflow-overview" data-workflow-brief data-brief-digest="<?= hash('sha256', $briefHtml) ?>" aria-live="polite"><?= $briefHtml ?></div>
-
 <div id="workflow-approval" data-workflow-decision data-decision-digest="<?= hash('sha256', $decisionHtml) ?>" aria-live="polite"><?= $decisionHtml ?></div>
+
+<div id="workflow-overview" data-workflow-brief data-brief-digest="<?= hash('sha256', $briefHtml) ?>" aria-live="polite"><?= $briefHtml ?></div>
 
 <?php if ($progress->pendingPublication === null && $runner !== null && $runner->installed && !$humanWaiting && ($runner->allowResume || $runner->allowRun)): ?>
     <?php // Shown only while agent-loop-runner reports a legal control and no human decision waits; the UI asserts no readiness of its own. ?>

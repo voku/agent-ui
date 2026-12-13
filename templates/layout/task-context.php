@@ -60,14 +60,17 @@ $taskNavId = $taskContext->taskId;
                 <p class="task-context__decision" data-task-decision-link><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($taskContext->taskId) ?>#decision">Go to the decision agent-loop is waiting for</a></p>
             <?php endif; ?>
         </div>
-        <div class="codeblock">
-            <pre id="task-context-next" data-task-next-action><?= TemplateRenderer::escape($taskContext->nextAction) ?></pre>
-            <button type="button" class="copy" hidden data-copy-target="task-context-next">Copy</button><button type="button" class="terminal-insert" hidden data-terminal-insert-target="task-context-next" title="Paste into the local terminal without pressing Enter">Insert in terminal</button>
-        </div>
-        <?php $cmdRef = Presentation::commandReference($taskContext->nextAction); ?>
-        <p class="small note" data-task-command-reference<?= $cmdRef === null ? ' hidden' : '' ?> style="margin-top:6px">
-            <a data-task-command-link href="/commands#<?= TemplateRenderer::escape($cmdRef ?? '') ?>">View command reference: <code data-task-command-name><?= TemplateRenderer::escape($cmdRef ?? '') ?></code> →</a>
-        </p>
+        <details class="task-command" data-task-command<?= $taskContext->awaitsHumanDecision ? '' : ' open' ?>>
+            <summary>Next action details</summary>
+            <div class="codeblock">
+                <pre id="task-context-next" data-task-next-action><?= TemplateRenderer::escape($taskContext->nextAction) ?></pre>
+                <button type="button" class="copy" hidden data-copy-target="task-context-next">Copy</button><button type="button" class="terminal-insert" hidden data-terminal-insert-target="task-context-next" title="Paste into the local terminal without pressing Enter">Insert in terminal</button>
+            </div>
+            <?php $cmdRef = Presentation::commandReference($taskContext->nextAction); ?>
+            <p class="small note" data-task-command-reference<?= $cmdRef === null ? ' hidden' : '' ?> style="margin-top:6px">
+                <a data-task-command-link href="/commands#<?= TemplateRenderer::escape($cmdRef ?? '') ?>">View command reference: <code data-task-command-name><?= TemplateRenderer::escape($cmdRef ?? '') ?></code> →</a>
+            </p>
+        </details>
     </div>
 </section>
 

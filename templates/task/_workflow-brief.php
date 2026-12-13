@@ -44,7 +44,7 @@ $contractApproved = $contract !== null && $contract->status === TaskContract::AP
         <div>
             <span class="small faint">Contract authority</span>
             <strong><?= $contract === null ? 'No Contract yet' : ($contractApproved ? 'Approved revision ' : 'Not approved · revision ') . ($contract !== null ? (int) $contract->revision : '') ?></strong>
-            <p class="small note"><?= $humanRequired ? 'A human decision is available below.' : 'No recordable human decision is currently projected.' ?></p>
+            <p class="small note"><?= $humanRequired ? 'A human decision is available above.' : 'No recordable human decision is currently projected.' ?></p>
         </div>
     </div>
 

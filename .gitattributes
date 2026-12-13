@@ -9,3 +9,5 @@
 /.gitignore export-ignore
 /.gitattributes export-ignore
 /.editorconfig export-ignore
+
+/docs/276 export-ignore

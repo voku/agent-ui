@@ -50,10 +50,13 @@ use voku\AgentUi\View\TemplateRenderer;
                     <span class="small"><?= TemplateRenderer::escape($choice['effect']) ?></span>
                     <?php if ($choice['command'] !== null): ?>
                         <?php $choiceDomId = $decisionCardDomId . '-choice-' . $index; ?>
-                        <div class="codeblock">
-                            <pre id="<?= TemplateRenderer::escape($choiceDomId) ?>"><?= TemplateRenderer::escape($choice['command']) ?></pre>
-                            <button type="button" class="copy" hidden data-copy-target="<?= TemplateRenderer::escape($choiceDomId) ?>">Copy</button>
-                        </div>
+                        <details class="choice-command">
+                            <summary>CLI command</summary>
+                            <div class="codeblock">
+                                <pre id="<?= TemplateRenderer::escape($choiceDomId) ?>"><?= TemplateRenderer::escape($choice['command']) ?></pre>
+                                <button type="button" class="copy" hidden data-copy-target="<?= TemplateRenderer::escape($choiceDomId) ?>">Copy</button>
+                            </div>
+                        </details>
                     <?php endif; ?>
                 </li>
             <?php endforeach; ?>
@@ -111,15 +114,40 @@ use voku\AgentUi\View\TemplateRenderer;
         </section>
     <?php endif; ?>
 
-    <?php if ($decisionCard->subject !== [] || $decisionCard->surfaces !== []): ?>
+    <?php
+    // Fold only known identifiers and exact repeats. New owner facts and warnings stay visible.
+    $identifiers = [];
+    $visibleFacts = [];
+    foreach ($decisionCard->subject as $fact) {
+        if (in_array($fact['label'], ['task_id', 'run_id', 'contract_path', 'execution_plan_digest', 'subject_digest', 'attention_id'], true)
+            || ($fact['label'] === 'goal' && $fact['value'] === $decisionCard->goal)
+            || (in_array($fact['label'], ['base_commit', 'head_commit'], true) && preg_match('/^[0-9a-f]{40,64}$/D', $fact['value']) === 1)) {
+            $identifiers[] = $fact;
+        } else {
+            $visibleFacts[] = $fact;
+        }
+    }
+    ?>
+    <?php if ($visibleFacts !== [] || $decisionCard->surfaces !== []): ?>
         <dl class="decision-facts">
-            <?php foreach ($decisionCard->subject as $fact): ?>
+            <?php foreach ($visibleFacts as $fact): ?>
                 <div><dt><?= TemplateRenderer::escape($fact['label']) ?></dt><dd><?= TemplateRenderer::escape($fact['value']) ?></dd></div>
             <?php endforeach; ?>
             <?php if ($decisionCard->surfaces !== []): ?>
                 <div><dt>surfaces</dt><dd><?php foreach ($decisionCard->surfaces as $surface): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($surface) ?></code><?php endforeach; ?></dd></div>
             <?php endif; ?>
         </dl>
+    <?php endif; ?>
+
+    <?php if ($identifiers !== []): ?>
+        <details class="decision-metadata">
+            <summary>Decision references</summary>
+            <dl class="decision-facts">
+                <?php foreach ($identifiers as $fact): ?>
+                    <div><dt><?= TemplateRenderer::escape($fact['label']) ?></dt><dd><?= TemplateRenderer::escape($fact['value']) ?></dd></div>
+                <?php endforeach; ?>
+            </dl>
+        </details>
     <?php endif; ?>
 
     <?php if ($decisionCard->unreadableSubjectBlocks !== []): ?>
@@ -202,23 +230,27 @@ use voku\AgentUi\View\TemplateRenderer;
         // With an owner error the section could not be read, so a null value is unknown, not "none".
         // Without one, a null reviewers list is the owner's "preset": each profile keeps its own reviewers.
         $unavailable = $budget['error'] !== null;
+        $defaultPolicy = !$unavailable && $budget['reviewers'] === null && $budget['required_reviewers'] === null
+            && $budget['source'] === 'default' && $budget['reviewers_source'] === 'default' && $budget['required_reviewers_source'] === 'default';
         ?>
         <section class="decision-card__review-policy" data-review-budget>
-            <h4>Review policy</h4>
-            <?php if ($budget['error'] !== null): ?>
-                <p class="small note"><span class="pill pill--attention">invalid</span> <?= TemplateRenderer::escape($budget['error']) ?></p>
-            <?php endif; ?>
-            <dl class="decision-facts">
-                <div><dt>attention_every_changes_required</dt><dd><?= TemplateRenderer::escape($budget['attention_every_changes_required'] === null ? ($unavailable ? 'unavailable' : 'none') : (string) $budget['attention_every_changes_required']) ?>
-                    <span class="faint">· source <?= TemplateRenderer::escape($budget['source']) ?><?php if ($budget['allowed_min'] !== null && $budget['allowed_max'] !== null): ?> · allowed <?= (int) $budget['allowed_min'] ?>–<?= (int) $budget['allowed_max'] ?><?php endif; ?><?php if ($budget['applies_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['applies_to_profiles'])) ?><?php endif; ?></span></dd></div>
-                <div><dt>reviewers</dt><dd><?php if ($budget['reviewers'] === null): ?><?= $unavailable ? 'unavailable' : 'preset <span class="faint">(each profile keeps its own reviewers)</span>' ?><?php else: ?><?php foreach ($budget['reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?><?php endif; ?>
-                    <span class="faint">· source <?= TemplateRenderer::escape($budget['reviewers_source']) ?><?php if ($budget['reviewers_apply_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['reviewers_apply_to_profiles'])) ?><?php endif; ?></span></dd></div>
-                <div><dt>required_reviewers</dt><dd><?php if ($budget['required_reviewers'] === null): ?><?= $unavailable ? 'unavailable' : 'none' ?><?php else: ?><?php foreach ($budget['required_reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?><?php endif; ?>
-                    <span class="faint">· source <?= TemplateRenderer::escape($budget['required_reviewers_source']) ?><?php if ($budget['required_reviewers_apply_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['required_reviewers_apply_to_profiles'])) ?><?php endif; ?></span></dd></div>
-                <?php if ($budget['available_reviewers'] !== []): ?>
-                    <div><dt>available_reviewers</dt><dd><?php foreach ($budget['available_reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?></dd></div>
+            <details<?= $defaultPolicy ? '' : ' open' ?>>
+                <summary>Review policy</summary>
+                <?php if ($budget['error'] !== null): ?>
+                    <p class="small note"><span class="pill pill--attention">invalid</span> <?= TemplateRenderer::escape($budget['error']) ?></p>
                 <?php endif; ?>
-            </dl>
+                <dl class="decision-facts">
+                    <div><dt>attention_every_changes_required</dt><dd><?= TemplateRenderer::escape($budget['attention_every_changes_required'] === null ? ($unavailable ? 'unavailable' : 'none') : (string) $budget['attention_every_changes_required']) ?>
+                        <span class="faint">· source <?= TemplateRenderer::escape($budget['source']) ?><?php if ($budget['allowed_min'] !== null && $budget['allowed_max'] !== null): ?> · allowed <?= (int) $budget['allowed_min'] ?>–<?= (int) $budget['allowed_max'] ?><?php endif; ?><?php if ($budget['applies_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['applies_to_profiles'])) ?><?php endif; ?></span></dd></div>
+                    <div><dt>reviewers</dt><dd><?php if ($budget['reviewers'] === null): ?><?= $unavailable ? 'unavailable' : 'preset <span class="faint">(each profile keeps its own reviewers)</span>' ?><?php else: ?><?php foreach ($budget['reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?><?php endif; ?>
+                        <span class="faint">· source <?= TemplateRenderer::escape($budget['reviewers_source']) ?><?php if ($budget['reviewers_apply_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['reviewers_apply_to_profiles'])) ?><?php endif; ?></span></dd></div>
+                    <div><dt>required_reviewers</dt><dd><?php if ($budget['required_reviewers'] === null): ?><?= $unavailable ? 'unavailable' : 'none' ?><?php else: ?><?php foreach ($budget['required_reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?><?php endif; ?>
+                        <span class="faint">· source <?= TemplateRenderer::escape($budget['required_reviewers_source']) ?><?php if ($budget['required_reviewers_apply_to_profiles'] !== []): ?> · profiles <?= TemplateRenderer::escape(implode(', ', $budget['required_reviewers_apply_to_profiles'])) ?><?php endif; ?></span></dd></div>
+                    <?php if ($budget['available_reviewers'] !== []): ?>
+                        <div><dt>available_reviewers</dt><dd><?php foreach ($budget['available_reviewers'] as $reviewer): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($reviewer) ?></code><?php endforeach; ?></dd></div>
+                    <?php endif; ?>
+                </dl>
+            </details>
         </section>
     <?php endif; ?>
 
