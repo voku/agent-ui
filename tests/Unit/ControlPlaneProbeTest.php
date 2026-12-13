@@ -48,6 +48,40 @@ final class ControlPlaneProbeTest extends TestCase
         self::assertSame('http://localhost:9123', $result['url']);
         self::assertSame('localhost', $seenHost);
         self::assertSame(9123, $seenPort);
+        // An agent-ui whose health response states no language reports none.
+        self::assertNull($result['language']);
+    }
+
+    public function testReadyResultPassesOnTheStatedLanguageWhenItIsAValidTag(): void
+    {
+        $identity = ControlPlaneIdentity::fromProjectRoot($this->root);
+        foreach (['de' => 'de', 'de-DE' => 'de-de', '../de' => null, 7 => null] as $stated => $expected) {
+            $probe = new ControlPlaneProbe(static fn(string $host, int $port): array => [
+                'http_status' => 200,
+                'body' => json_encode([...$identity->payload(), 'language' => $stated], JSON_THROW_ON_ERROR),
+                'error' => null,
+            ]);
+
+            $result = $probe->probe('127.0.0.1', 8088, $identity);
+
+            self::assertSame('ready', $result['status'], (string) $stated);
+            self::assertSame($expected, $result['language'], (string) $stated);
+        }
+    }
+
+    public function testNonReadyResultHasNoLanguage(): void
+    {
+        $identity = ControlPlaneIdentity::fromProjectRoot($this->root);
+        $probe = new ControlPlaneProbe(static fn(string $host, int $port): array => [
+            'http_status' => null,
+            'body' => null,
+            'error' => 'Connection refused',
+        ]);
+
+        $result = $probe->probe('127.0.0.1', 8088, $identity);
+
+        self::assertSame('unreachable', $result['status']);
+        self::assertNull($result['language']);
     }
 
     public function testNoListenerIsUnreachable(): void

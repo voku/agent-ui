@@ -90,6 +90,9 @@ final readonly class Application
     private TerminalAction $terminal;
     private ControlPlaneIdentity $identity;
 
+    /** The language this server's pages render in. */
+    private string $language;
+
     private TemplateRenderer $templates;
 
     public function __construct(string $projectRoot, string $templateRoot)
@@ -115,7 +118,9 @@ final readonly class Application
         $taskContext = new TaskContextComposer($board, $workflow, $decisions);
         $csrf = new CsrfTokenManager();
         $terminal = new TerminalCockpit($projectRoot);
-        $templates = new TemplateRenderer($templateRoot, self::catalog($projectRoot));
+        $catalog = self::catalog($projectRoot);
+        $this->language = $catalog->language;
+        $templates = new TemplateRenderer($templateRoot, $catalog);
         $this->templates = $templates;
         $this->identity = ControlPlaneIdentity::fromProjectRoot($projectRoot);
 
@@ -199,7 +204,7 @@ final readonly class Application
             $route = $this->router->match($request);
 
             return match ($route['route']) {
-                'health' => Response::json($this->identity->payload()),
+                'health' => Response::json([...$this->identity->payload(), 'language' => $this->language]),
                 'home' => ($this->home)(),
                 'setup' => $this->setup->overview($request),
                 'prompts' => $this->prompts->newTask($request),

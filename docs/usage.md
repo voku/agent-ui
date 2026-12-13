@@ -35,6 +35,12 @@ vendor/bin/agent-ui help                              # all commands and options
 `serve` is the default command. Defaults: `--port=8088`, `--host=127.0.0.1`,
 `--root` = current working directory.
 
+`status` checks that the endpoint is agent-ui serving this project. When it is
+ready, it also reports `language`: the language agent-ui's pages render in, as
+the running server resolves it (agent-loop's session, default or
+project language, else English). agent-loop's `enter` offers the agent-ui
+decision overview only when that matches the language the CLI renders.
+
 ### Development run
 
 ```bash
