@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-13
+
 ### Changed
 
 - Requires agent-loop 0.21.38, which ships `MessageCatalog`.
