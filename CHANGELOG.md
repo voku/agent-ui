@@ -6,13 +6,15 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-13
+
 ### Added
 
 - The health response (`/__agent-ui/health`) states `language`, the language the server's pages render in: the agent-loop presentation language when agent-ui has a catalog for it, else `en`. `agent-ui status` passes it on when ready (`language` in `--format=json`, a `Language:` line in text) and gives `null` otherwise. agent-loop's front door uses it to offer the agent-ui decision overview only when it matches the CLI language (voku/agent-loop#1699). The health schema stays 1.
 
 ### Changed
 
-- The task page (`/task/<id>`) renders its own headings, notes, labels, placeholders and buttons in the presentation language. With German, the page around agent-loop's German decision card is German too; it was English. Owner text (card summary, Contract terms, states, the delta's list labels) stays as the owner wrote it. English output is unchanged (voku/agent-loop#1699).
+- The task page (`/task/<id>`) renders its own headings, notes, labels, placeholders and buttons in the presentation language. With German, the page's own text around agent-loop's German decision card is German too; it was English. Owner text (card summary, Contract terms, hints, states, the delta's list labels) stays as the owner wrote it, and the footer and flash messages stay English. English output is unchanged (voku/agent-loop#1699).
 
 ### Fixed
 
