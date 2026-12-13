@@ -21,7 +21,8 @@ final readonly class TemplateRenderer
     }
 
     /**
-     * Templates see $t, the translator, and $language, the language their text renders in.
+     * Templates see $t, the translator, $tc, the translator for a text whose translation
+     * depends on where it stands, and $language, the language their text renders in.
      *
      * @param array<string, mixed> $model
      */
@@ -33,6 +34,7 @@ final readonly class TemplateRenderer
         }
 
         $t = $this->text(...);
+        $tc = $this->contextText(...);
         $language = $this->catalog->language;
         ob_start();
         try {
@@ -55,12 +57,16 @@ final readonly class TemplateRenderer
      */
     public function text(string $english, string|int ...$arguments): string
     {
-        $text = $this->catalog->text($english);
-        if ($arguments === []) {
-            return $text;
-        }
+        return self::fill($this->catalog->text($english), $arguments);
+    }
 
-        return vsprintf($text, array_map(static fn(string|int $argument): string => self::escape((string) $argument), $arguments));
+    /**
+     * Like text(), for an English text that translates differently by context: the catalog
+     * entry "<context>\x04<english>", as in gettext, else the English text.
+     */
+    public function contextText(string $context, string $english, string|int ...$arguments): string
+    {
+        return self::fill($this->catalog->text($english, $context), $arguments);
     }
 
     /**
@@ -71,6 +77,26 @@ final readonly class TemplateRenderer
     public static function english(): Closure
     {
         return (new self(''))->text(...);
+    }
+
+    /**
+     * The context translator for a template included without a renderer: English.
+     *
+     * @return Closure(string, string, string|int...): string
+     */
+    public static function englishInContext(): Closure
+    {
+        return (new self(''))->contextText(...);
+    }
+
+    /** @param array<int|string, string|int> $arguments the variadic arguments, as vsprintf reads them */
+    private static function fill(string $text, array $arguments): string
+    {
+        if ($arguments === []) {
+            return $text;
+        }
+
+        return vsprintf($text, array_map(static fn(string|int $argument): string => self::escape((string) $argument), $arguments));
     }
 
     public static function escape(string $value): string

@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Fixed
+
+- With German, the runner's Run control on the task page reads "Starten"; it shared the German entry of the noun "Run" (agent-loop's Run) and read "Run". Templates get `$tc(context, text)`, which reads agent-loop's `MessageCatalog` context entries (`context\x04text`), for an English text that translates differently by context. English output is unchanged.
+
 ## [0.26.0] - 2026-12-13
 
 ### Added
