@@ -8,6 +8,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- Requires agent-loop 0.21.38, which ships `MessageCatalog`.
 - Board summaries and pending decisions appear earlier. Expand CLI commands, decision references and default review settings on demand (#276).
 - A pending Contract decision is stated once on the Workflow page. Under agent-loop's decision card, the restated goal, scope, non-goals and acceptance criteria open on demand. Without an owner card they stay open. The approve and reject forms stay visible (#276).
 - Setup shows each host's state first. Its prose, plans, install, sync and destructive removal open on demand. Removal still needs its confirmation (#276).
@@ -20,6 +21,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Added
 
+- The decision path follows the project's presentation language. With `prompting.language: de` (or a German host-session or user default in agent-loop), the masthead, task navigation and context, decision card, Workflow decision block and `/coordination/decision` page show agent-ui's own labels in German; `<html lang>` names the rendered language. agent-ui's text is translated by its English source through agent-loop's `MessageCatalog` from `resources/i18n/<lang>.php`; a language without a catalog, or a configuration agent-loop cannot read, renders English. Owner text (the decision card's question, choices and details) stays as agent-loop wrote it. Other pages stay English for now.
 - Contract cards show proposed GitHub Actions coverage. With a Loop version exposing publication and remote verification, the live briefing shows the exact candidate waiting for CI and Evidence links to the accepted Actions attempt (#274).
 
 ## [0.24.0] - 2026-12-13

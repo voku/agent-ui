@@ -27,9 +27,11 @@ use voku\AgentUi\View\TemplateRenderer;
  * @var TaskContext $taskContext     the facts that stay true across views
  * @var string      $taskNavCurrent  the view being rendered, for the navigation below
  */
+/** @var \Closure(string, string|int...): string $t */
+$t ??= TemplateRenderer::english();
 $taskNavId = $taskContext->taskId;
 ?>
-<section class="task-context" aria-label="Task context">
+<section class="task-context" aria-label="<?= $t('Task context') ?>">
     <div class="task-context__identity">
         <p class="task-context__id"><?= TemplateRenderer::escape($taskContext->taskId) ?></p>
         <p class="task-context__title"><?= TemplateRenderer::escape($taskContext->title) ?></p>
@@ -37,11 +39,11 @@ $taskNavId = $taskContext->taskId;
 
     <dl class="task-context__facts">
         <div class="task-context__fact">
-            <dt class="provenance provenance--authority">agent-kanban · lane</dt>
-            <dd class="task-context__value"><?= TemplateRenderer::escape($taskContext->lane) ?><?php if ($taskContext->archived): ?> <span class="pill pill--muted" data-task-archived title="agent-kanban holds this card in its archive; it is read-only">archived</span><?php endif; ?></dd>
+            <dt class="provenance provenance--authority"><?= $t('agent-kanban · lane') ?></dt>
+            <dd class="task-context__value"><?= TemplateRenderer::escape($taskContext->lane) ?><?php if ($taskContext->archived): ?> <span class="pill pill--muted" data-task-archived title="<?= $t('agent-kanban holds this card in its archive; it is read-only') ?>"><?= $t('archived') ?></span><?php endif; ?></dd>
         </div>
         <div class="task-context__fact">
-            <dt class="provenance provenance--authority">agent-loop · run state</dt>
+            <dt class="provenance provenance--authority"><?= $t('agent-loop · run state') ?></dt>
             <dd class="task-context__value">
                 <span data-task-workflow-state class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($taskContext->workflowState)) ?>"><?= TemplateRenderer::escape(Presentation::label($taskContext->workflowState)) ?></span>
             </dd>
@@ -50,25 +52,25 @@ $taskNavId = $taskContext->taskId;
 
     <div class="task-context__next">
         <p class="provenance provenance--authority">
-            agent-loop · canonical next action
+            <?= $t('agent-loop · canonical next action') . "\n" ?>
             <span data-task-next-kind class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($taskContext->nextActionKind)) ?>"><?= TemplateRenderer::escape(Presentation::label($taskContext->nextActionKind)) ?></span>
         </p>
         <p class="task-context__hint" data-task-next-hint><?= TemplateRenderer::escape(Presentation::nextActionKindHint($taskContext->nextActionKind)) ?></p>
         <div data-task-decision-slot>
             <?php if ($taskContext->awaitsHumanDecision): ?>
                 <?php // The decision link follows the typed owner projection, not the next-action kind. ?>
-                <p class="task-context__decision" data-task-decision-link><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($taskContext->taskId) ?>#decision">Go to the decision agent-loop is waiting for</a></p>
+                <p class="task-context__decision" data-task-decision-link><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($taskContext->taskId) ?>#decision"><?= $t('Go to the decision agent-loop is waiting for') ?></a></p>
             <?php endif; ?>
         </div>
         <details class="task-command" data-task-command<?= $taskContext->awaitsHumanDecision ? '' : ' open' ?>>
-            <summary>Next action details</summary>
+            <summary><?= $t('Next action details') ?></summary>
             <div class="codeblock">
                 <pre id="task-context-next" data-task-next-action><?= TemplateRenderer::escape($taskContext->nextAction) ?></pre>
-                <button type="button" class="copy" hidden data-copy-target="task-context-next">Copy</button><button type="button" class="terminal-insert" hidden data-terminal-insert-target="task-context-next" title="Paste into the local terminal without pressing Enter">Insert in terminal</button>
+                <button type="button" class="copy" hidden data-copy-target="task-context-next"><?= $t('Copy') ?></button><button type="button" class="terminal-insert" hidden data-terminal-insert-target="task-context-next" title="<?= $t('Paste into the local terminal without pressing Enter') ?>"><?= $t('Insert in terminal') ?></button>
             </div>
             <?php $cmdRef = Presentation::commandReference($taskContext->nextAction); ?>
             <p class="small note" data-task-command-reference<?= $cmdRef === null ? ' hidden' : '' ?> style="margin-top:6px">
-                <a data-task-command-link href="/commands#<?= TemplateRenderer::escape($cmdRef ?? '') ?>">View command reference: <code data-task-command-name><?= TemplateRenderer::escape($cmdRef ?? '') ?></code> →</a>
+                <a data-task-command-link href="/commands#<?= TemplateRenderer::escape($cmdRef ?? '') ?>"><?= $t('View command reference:') ?> <code data-task-command-name><?= TemplateRenderer::escape($cmdRef ?? '') ?></code> →</a>
             </p>
         </details>
     </div>

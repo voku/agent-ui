@@ -10,6 +10,8 @@ use voku\AgentKanban\Exception\ConfigurationException as BoardConfigurationExcep
 use voku\AgentKanban\Exception\ConflictException as BoardConflictException;
 use voku\AgentKanban\Exception\ValidationException as BoardValidationException;
 use voku\AgentLearning\ValidationException as LearningValidationException;
+use voku\AgentLoop\Presentation\MessageCatalog;
+use voku\AgentLoop\Workflow\WorkflowPresentationLanguage;
 use voku\AgentUi\Feature\Board\BoardAction;
 use voku\AgentUi\Feature\Commands\CommandsAction;
 use voku\AgentUi\Feature\Context\ContextAction;
@@ -113,7 +115,7 @@ final readonly class Application
         $taskContext = new TaskContextComposer($board, $workflow, $decisions);
         $csrf = new CsrfTokenManager();
         $terminal = new TerminalCockpit($projectRoot);
-        $templates = new TemplateRenderer($templateRoot);
+        $templates = new TemplateRenderer($templateRoot, self::catalog($projectRoot));
         $this->templates = $templates;
         $this->identity = ControlPlaneIdentity::fromProjectRoot($projectRoot);
 
@@ -167,6 +169,18 @@ final readonly class Application
         $this->humanDecision = new HumanDecisionAction($decisions, $csrf);
         $this->runner = new RunnerAction($runner, $csrf);
         $this->terminal = new TerminalAction($terminal, $csrf);
+    }
+
+    /** agent-ui's own text in the configured presentation language; English when that cannot be read. */
+    private static function catalog(string $projectRoot): MessageCatalog
+    {
+        try {
+            $language = WorkflowPresentationLanguage::resolve($projectRoot)->language;
+        } catch (Throwable) {
+            $language = MessageCatalog::SOURCE_LANGUAGE;
+        }
+
+        return MessageCatalog::forLanguage($language, dirname(__DIR__, 2) . '/resources/i18n');
     }
 
     public function handle(Request $request): Response
