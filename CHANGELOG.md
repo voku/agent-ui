@@ -9,6 +9,14 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 ### Changed
 
 - Board summaries and pending decisions appear earlier. Expand CLI commands, decision references and default review settings on demand (#276).
+- A pending Contract decision is stated once on the Workflow page. Under agent-loop's decision card, the restated goal, scope, non-goals and acceptance criteria open on demand. Without an owner card they stay open. The approve and reject forms stay visible (#276).
+- Setup shows each host's state first. Its prose, plans, install, sync and destructive removal open on demand. Removal still needs its confirmation (#276).
+
+### Fixed
+
+- The task overview no longer shows an empty box when the card has no status, priority or assignee.
+- Long paths in decision-card facts wrap inside their column instead of overlapping the next one.
+- The review-policy value field shows the input hint agent-loop's wizard gives for reviewer lists only on those questions, not on the integer question (#274).
 
 ### Added
 

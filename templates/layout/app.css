@@ -1243,7 +1243,7 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .decision-facts > div { min-width: 0; }
 .decision-facts dt { overflow-wrap: anywhere; color: var(--ink-faint); font-size: 11.5px; }
 .decision-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
-.decision-facts__chip { display: inline-block; margin: 0 4px 4px 0; }
+.decision-facts__chip { display: inline-block; max-width: 100%; margin: 0 4px 4px 0; overflow-wrap: anywhere; }
 .decision-reject { margin-top: 14px; }
 .decision-kind { border: 0; padding: 0; margin: 0 0 10px; display: grid; gap: 4px; }
 .decision-kind legend { padding: 0; margin-bottom: 4px; color: var(--ink-soft); }

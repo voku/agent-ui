@@ -114,6 +114,37 @@ final class ReviewPolicyPageTest extends TestCase
         self::assertStringNotContainsString('data-review-policy-change', $html);
     }
 
+    public function testEachValueFieldShowsOnlyTheInputHintTheOwnersWizardGivesForItsKind(): void
+    {
+        $html = $this->setupPage([]);
+
+        self::assertMatchesRegularExpression('#name="review_reviewers__value" value="[^"]*" placeholder="comma-separated, in order, or preset">#', $html);
+        self::assertMatchesRegularExpression('#name="review_required_reviewers__value" value="[^"]*" placeholder="comma-separated, or none">#', $html);
+        // An integer question gets no reviewer-list hint.
+        self::assertMatchesRegularExpression('#name="review_attention_every_changes_required__value" value="[^"]*">#', $html);
+    }
+
+    public function testEachSetupHostLeadsWithItsStateAndFoldsItsActionsAndProse(): void
+    {
+        $html = $this->setupPage([]);
+
+        self::assertSame(1, preg_match_all('#<div class="grid">(.*?)</div>\s*<p class="eyebrow">Review policy#s', $html, $grid));
+        $panels = preg_split('#<section class="panel">#', $grid[1][0]) ?: [];
+        array_shift($panels);
+        self::assertNotSame([], $panels);
+        foreach ($panels as $panel) {
+            $fold = strpos($panel, '<details data-setup-host-details>');
+            self::assertNotFalse($fold, 'each host folds its details');
+            self::assertLessThan($fold, strpos($panel, '<dl class="facts">'), 'the state facts stay visible');
+            foreach (['Host/user action:', 'Owner next action:', 'action="/setup/'] as $folded) {
+                $at = strpos($panel, $folded);
+                if ($at !== false) {
+                    self::assertGreaterThan($fold, $at, $folded . ' is inside the disclosure');
+                }
+            }
+        }
+    }
+
     public function testEachQuestionOffersOnlyTheActionsTheOwnerAllows(): void
     {
         $html = $this->setupPage([]);
