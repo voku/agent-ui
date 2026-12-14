@@ -11,6 +11,7 @@ use voku\AgentLoop\Run\GovernedRunStore;
 use voku\AgentLoop\Workflow\DecisionHistory;
 use voku\AgentLoop\Workflow\ReviewAcknowledgement;
 use voku\AgentLoop\Workflow\ReviewAcknowledgementStore;
+use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentLoop\Workflow\WorkflowLearningRoot;
 use voku\AgentLoop\Workflow\WorkflowReportCommand;
 
@@ -98,6 +99,7 @@ final readonly class AuditTrailGateway
         $validation = $this->validation($report['validation'] ?? null);
         $approvalAt = $this->nullableString($approval, 'at');
         $approvalBy = $this->nullableString($approval, 'by');
+        $approvalDelegated = ($approval['policy'] ?? null) === TaskContract::APPROVAL_POLICY_DELEGATED;
 
         $timeline = [];
         if ($approvalAt !== null) {
@@ -106,7 +108,7 @@ final readonly class AuditTrailGateway
                 'contract_approved',
                 'Contract approved',
                 'Revision ' . (string) ($this->nullableInt($contract, 'revision') ?? 0)
-                    . ($approvalBy === null ? '' : ' by ' . $approvalBy) . '.',
+                    . ($approvalBy === null ? '' : ' by ' . $approvalBy . ($approvalDelegated ? ' (delegated approval, not a human approval)' : '')) . '.',
             );
         }
         foreach ($validation as $item) {
@@ -180,6 +182,7 @@ final readonly class AuditTrailGateway
             timeline: $timeline,
             verificationEvidenceUnreadable: array_key_exists('remote_verification', $report) && $report['remote_verification'] === null,
             remoteVerification: self::remoteVerification($report['remote_verification'] ?? null),
+            approvalDelegated: $approvalDelegated,
         );
     }
 
