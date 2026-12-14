@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-14
+
 ### Changed
 
 - With German, the text the page script writes reads German too:
