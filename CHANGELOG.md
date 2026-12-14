@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Renovate PRs for the direct skill owners now bring their managed assets along. Renovate raises the `voku/agent-loop`, `voku/agent-learning` and `voku/agent-recall-compiler` floors on each release, and the new `managed-assets-sync` workflow regenerates the committed Claude and Codex skills, subagents and instructions with `agent-loop setup install-assets` on Renovate's own PRs, adding them to the same PR and dispatching CI for that head. It commits nothing when nothing changed, and refuses when the sync would overwrite locally edited or project-owned content or touch other files. Releases of `voku/agent-session` and `voku/agent-skills`, which reach agent-ui only through agent-loop, are not covered and still need a manual sync. `ManagedSkillProjectionTest` names the exact command on drift.
+
 ### Fixed
 
 - Setup no longer offers "update managed assets" right after an install when the managed skills and subagents are already byte-identical to their sources: agent-ui now requires voku/agent-loop ^0.21.41, whose install plan leaves such entries out (#274 finding 8, voku/agent-loop#1809).

@@ -56,7 +56,11 @@ final class ManagedSkillProjectionTest extends TestCase
                 'unverifiable' => [],
             ],
             $projection->buckets(),
-            sprintf('Committed %s %s differ from current owner sources. Use the agent-loop setup install-assets command, then review and commit its generated diff.', $host, $kind->value),
+            sprintf(
+                'Committed %1$s %2$s differ from the installed owner sources. Run `vendor/bin/agent-loop setup install-assets --agent=%1$s --skip-git-config` against the dependencies this run resolved, then review and commit its diff. When only the lowest-supported job fails, raise the floor of the owner that changed (composer.json require or conflict) instead. Renovate PRs for voku/agent-loop, voku/agent-learning and voku/agent-recall-compiler get this commit from the managed-assets-sync workflow.',
+                $host,
+                $kind->value,
+            ),
         );
     }
 }
