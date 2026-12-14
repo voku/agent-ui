@@ -44,7 +44,7 @@ require __DIR__ . '/../layout/header.php';
     <p class="eyebrow" style="margin-top:20px">Blind Spots &amp; Warnings</p>
     <section class="panel panel--attention stack">
         <?php foreach ($plan->blindSpots as $spot): ?>
-            <p style="margin:0"><strong>[<?= TemplateRenderer::escape($spot->kind) ?>]</strong> <?= TemplateRenderer::escape($spot->description) ?></p>
+            <p style="margin:0"><strong>[<?= TemplateRenderer::escape($spot->kind) ?>]</strong> <?= TemplateRenderer::escape($spot->message) ?></p>
         <?php endforeach; ?>
     </section>
 <?php endif; ?>
