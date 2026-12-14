@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-14
+
 ### Changed
 
 - With German, the rest of the task path reads German too:
