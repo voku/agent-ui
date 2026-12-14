@@ -17,6 +17,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
   A notice is kept as its English text and arguments and translated when it is shown. A state agent-ui has no label for keeps its neutral English label, and owner text, such as the exception message on an error page, stays as the owner sent it. English output is unchanged (voku/agent-loop#1699).
 
+### Fixed
+
+- The Code Map context page now displays blind-spot warnings without failing to render the page.
+
 ## [0.26.1] - 2026-12-13
 
 ### Fixed
