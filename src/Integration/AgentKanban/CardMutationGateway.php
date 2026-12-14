@@ -66,7 +66,13 @@ final readonly class CardMutationGateway
             }
         }
 
-        return sprintf('%s-%d', $prefix, $max + 1);
+        // An archived card keeps its ID, and the owner refuses to create a card under it.
+        $next = $max + 1;
+        while ($context->repository->isIdentityOccupied(CardId::of($prefix, $next))) {
+            ++$next;
+        }
+
+        return sprintf('%s-%d', $prefix, $next);
     }
 
     /**

@@ -47,6 +47,27 @@ final class CardMutationGatewayTest extends TestCase
         self::assertSame('TEST-1', $gateway->suggestNextId());
     }
 
+    public function testSuggestionSkipsIdsAnArchivedCardStillHolds(): void
+    {
+        // agent-kanban refuses to create a card under an ID an archived card keeps.
+        mkdir($this->root . '/.agent-loop/todo/archive', 0o775, true);
+        file_put_contents($this->root . '/.agent-loop/todo/kanban.config.json', json_encode([
+            'projectPrefix' => 'TEST',
+            'cardDirectory' => 'todo/cards',
+            'archiveDirectory' => 'todo/archive',
+        ], JSON_THROW_ON_ERROR));
+        file_put_contents($this->root . '/.agent-loop/todo/cards/TEST-1.md', "# TEST-1: Live\n\n- **Lane:** BACKLOG\n- **Status:** todo\n");
+        file_put_contents($this->root . '/.agent-loop/todo/archive/TEST-2.md', "# TEST-2: Done\n\n- **Lane:** BACKLOG\n- **Status:** done\n");
+        file_put_contents($this->root . '/.agent-loop/todo/archive/TEST-3.md', "# TEST-3: Done\n\n- **Lane:** BACKLOG\n- **Status:** done\n");
+
+        $gateway = new CardMutationGateway($this->root);
+        $suggested = $gateway->suggestNextId();
+        self::assertSame('TEST-4', $suggested);
+
+        $created = $gateway->create(cardId: $suggested, title: 'Accepted by the owner', lane: 'BACKLOG', status: 'todo');
+        self::assertSame('TEST-4', $created->id);
+    }
+
     public function testCreatesCardAndUpdatesFields(): void
     {
         $gateway = new CardMutationGateway($this->root);

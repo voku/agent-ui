@@ -18,6 +18,8 @@ final readonly class BoardSnapshot
         public ?string $id = null,
         public ?string $title = null,
         public array $boards = [],
+        /** Cards agent-kanban holds in this board's archive; counted only when the board has no active cards. */
+        public int $archivedCount = 0,
     ) {
     }
 }

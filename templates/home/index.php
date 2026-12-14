@@ -151,11 +151,18 @@ foreach ($work as $item) {
     </div>
 <?php endif; ?>
 <?php if ($board->cards === []): ?>
+    <?php $cliBoardOption = count($board->boards) > 1 && $board->id !== null ? ' --board=' . escapeshellarg($board->id) : ''; ?>
     <section class="panel">
+        <?php if ($board->archivedCount === 1): ?>
+        <p class="empty"><?= $t('This board has no active cards. agent-kanban holds %d archived card for it.', $board->archivedCount) ?></p>
+        <?php elseif ($board->archivedCount > 1): ?>
+        <p class="empty"><?= $t('This board has no active cards. agent-kanban holds %d archived cards for it.', $board->archivedCount) ?></p>
+        <?php else: ?>
         <p class="empty"><?= $t('This board has no cards yet.') ?></p>
+        <?php endif; ?>
         <p class="note"><?= $t('Cards are agent-kanban\'s to create. From the project root:') ?>
 
-            <code>vendor/bin/agent-loop board card create --generate-id --title="…"</code>.</p>
+            <code>vendor/bin/agent-loop board card create<?= TemplateRenderer::escape($cliBoardOption) ?> --generate-id --title="…"</code>.</p>
     </section>
 <?php endif; ?>
 <div class="lanes">
