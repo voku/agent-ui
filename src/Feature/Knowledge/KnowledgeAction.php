@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Feature\Knowledge;
 
-use InvalidArgumentException;
 use Throwable;
 use voku\AgentLearning\Catalog\FindingProjection;
 use voku\AgentLearning\Catalog\ProposalProjection;
 use voku\AgentUi\Feature\Task\TaskContextComposer;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentLearning\LearningCatalogGateway;
@@ -77,7 +77,7 @@ final readonly class KnowledgeAction
     {
         $finding = $this->learning->finding($findingId);
         if ($finding === null) {
-            throw new InvalidArgumentException('Learning finding not found.');
+            throw new RequestRejected('Learning finding not found.');
         }
 
         return Response::html($this->templates->render('knowledge/finding', [
@@ -92,7 +92,7 @@ final readonly class KnowledgeAction
     {
         $proposal = $this->learning->proposal($proposalId);
         if ($proposal === null) {
-            throw new InvalidArgumentException('Learning proposal not found.');
+            throw new RequestRejected('Learning proposal not found.');
         }
 
         return Response::html($this->templates->render('knowledge/proposal', [
@@ -105,7 +105,7 @@ final readonly class KnowledgeAction
     {
         $guidance = $this->learning->guidance($guidanceId);
         if ($guidance === null) {
-            throw new InvalidArgumentException('Durable guidance not found.');
+            throw new RequestRejected('Durable guidance not found.');
         }
 
         return Response::html($this->templates->render('knowledge/guidance', [

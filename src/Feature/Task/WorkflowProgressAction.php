@@ -10,6 +10,7 @@ use Throwable;
 use voku\AgentLoop\Execution\AttentionRequest;
 use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjection;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
@@ -80,7 +81,7 @@ final readonly class WorkflowProgressAction
         $card = $this->board->card($taskId);
         $html = $this->decisions->reviewHtml($card->id);
         if ($html === null) {
-            throw new InvalidArgumentException('agent-loop has no human review page for this task in its current state.');
+            throw new RequestRejected('agent-loop has no human review page for this task in its current state.');
         }
 
         return new Response($html, 200, [
@@ -101,7 +102,7 @@ final readonly class WorkflowProgressAction
         $card = $this->board->card($taskId);
         $html = $this->decisions->explanationHtml($card->id, $digest);
         if ($html === null) {
-            throw new InvalidArgumentException('agent-loop has no saved decision explanation for this task.');
+            throw new RequestRejected('agent-loop has no saved decision explanation for this task.');
         }
 
         return new Response($html, 200, [

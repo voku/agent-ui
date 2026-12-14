@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Feature\Knowledge;
 
-use InvalidArgumentException;
 use Throwable;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentLoop\DreamGateway;
@@ -56,7 +56,7 @@ final readonly class DreamAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
         if (($request->body['confirm_write'] ?? '') !== 'write') {
-            throw new InvalidArgumentException('Writing candidates was not confirmed, so nothing was written.');
+            throw new RequestRejected('Writing candidates was not confirmed, so nothing was written.');
         }
 
         $report = $this->dream->writeCandidates();

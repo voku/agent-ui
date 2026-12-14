@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Integration\AgentLoop;
 
-use InvalidArgumentException;
 use Throwable;
 use voku\AgentLoop\Execution\AttentionRequest;
 use voku\AgentLoop\Execution\AttentionResolution;
@@ -18,6 +17,7 @@ use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjection;
 use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjector;
 use voku\AgentLoop\Workflow\WorkflowHumanDecisionService;
 use voku\AgentLoop\Workflow\WorkflowHumanReviewCommand;
+use voku\AgentUi\Http\RequestRejected;
 
 final readonly class HumanDecisionGateway
 {
@@ -147,26 +147,26 @@ final readonly class HumanDecisionGateway
     public function approve(string $taskId, string $actor, int $expectedRevision, ?string $expectedHead = null, ?string $digest = null): void
     {
         if ($expectedRevision < 1) {
-            throw new InvalidArgumentException('A positive expected Contract revision is required.');
+            throw new RequestRejected('A positive expected Contract revision is required.');
         }
 
         try {
             $this->service->approveContract($taskId, $actor, $expectedRevision, $expectedHead, ...self::context($digest));
         } catch (\RuntimeException $exception) {
-            throw new InvalidArgumentException('Contract approval refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
+            throw new RequestRejected('Contract approval refused by agent-loop: %s', [$exception->getMessage()], $exception);
         }
     }
 
     public function reject(string $taskId, string $actor, int $expectedRevision, string $reason, ?string $expectedHead = null, ?string $digest = null): void
     {
         if ($expectedRevision < 1) {
-            throw new InvalidArgumentException('A positive expected Contract revision is required.');
+            throw new RequestRejected('A positive expected Contract revision is required.');
         }
 
         try {
             $this->service->rejectContract($taskId, $actor, $expectedRevision, $reason, $expectedHead, ...self::context($digest));
         } catch (\RuntimeException $exception) {
-            throw new InvalidArgumentException('Contract rejection refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
+            throw new RequestRejected('Contract rejection refused by agent-loop: %s', [$exception->getMessage()], $exception);
         }
     }
 
@@ -177,13 +177,13 @@ final readonly class HumanDecisionGateway
     public function requestChanges(string $taskId, string $actor, int $expectedRevision, string $reason, ?string $expectedHead = null, ?string $digest = null): void
     {
         if ($expectedRevision < 1) {
-            throw new InvalidArgumentException('A positive expected Contract revision is required.');
+            throw new RequestRejected('A positive expected Contract revision is required.');
         }
 
         try {
             $this->service->requestContractChanges($taskId, $actor, $expectedRevision, $reason, $expectedHead, ...self::context($digest));
         } catch (\RuntimeException $exception) {
-            throw new InvalidArgumentException('Change request refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
+            throw new RequestRejected('Change request refused by agent-loop: %s', [$exception->getMessage()], $exception);
         }
     }
 
@@ -286,17 +286,17 @@ final readonly class HumanDecisionGateway
     {
         $attentionId = trim($attentionId);
         if ($attentionId === '') {
-            throw new InvalidArgumentException('A non-empty attention ID is required.');
+            throw new RequestRejected('A non-empty attention ID is required.');
         }
         $actor = trim($actor);
         if ($actor === '') {
-            throw new InvalidArgumentException('A non-empty actor is required to resolve Attention.');
+            throw new RequestRejected('A non-empty actor is required to resolve Attention.');
         }
 
         try {
             $current = $this->service->pendingAttention($taskId);
         } catch (Throwable $exception) {
-            throw new InvalidArgumentException('Attention is no longer current: ' . $exception->getMessage(), previous: $exception);
+            throw new RequestRejected('Attention is no longer current: %s', [$exception->getMessage()], $exception);
         }
         if ($current === null
             || $current->attention->id !== $attentionId
@@ -305,13 +305,13 @@ final readonly class HumanDecisionGateway
             || $current->attempt !== $reviewed['attempt']
             || $current->candidateRevision !== $reviewed['candidate_revision']
             || $current->headCommit !== $reviewed['head_commit']) {
-            throw new InvalidArgumentException('The Attention you reviewed has changed; reload the workspace before resolving it.');
+            throw new RequestRejected('The Attention you reviewed has changed; reload the workspace before resolving it.');
         }
 
         try {
             $this->service->resolveAttention($taskId, $attentionId, $actor, $response, $current);
         } catch (Throwable $exception) {
-            throw new InvalidArgumentException('Attention resolution refused by agent-loop: ' . $exception->getMessage(), previous: $exception);
+            throw new RequestRejected('Attention resolution refused by agent-loop: %s', [$exception->getMessage()], $exception);
         }
     }
 }

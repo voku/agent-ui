@@ -10,6 +10,7 @@ use voku\AgentLoop\Execution\ExecutionBinding;
 use voku\AgentLoop\Execution\ExecutionGateway;
 use voku\AgentLoopRunner\Application\RunnerControlService;
 use voku\AgentLoopRunner\Application\RunnerStatus;
+use voku\AgentUi\Http\RequestRejected;
 
 final readonly class RunnerGateway implements RunnerGatewayInterface
 {
@@ -116,7 +117,7 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
     private function service(): RunnerControlService
     {
         if (!$this->installed()) {
-            throw new InvalidArgumentException('agent-loop-runner is not installed for this project.');
+            throw new RequestRejected('agent-loop-runner is not installed for this project.');
         }
 
         return new RunnerControlService($this->projectRoot);
@@ -125,7 +126,7 @@ final readonly class RunnerGateway implements RunnerGatewayInterface
     private function assertAllowed(RunnerStatus $status, string $control): void
     {
         if (!$status->allows($control)) {
-            throw new InvalidArgumentException('Runner control is no longer available in the current owner projection: ' . $control . '.');
+            throw new RequestRejected('Runner control is no longer available in the current owner projection: %s.', [$control]);
         }
     }
 }

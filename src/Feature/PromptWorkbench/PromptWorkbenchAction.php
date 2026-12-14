@@ -10,6 +10,7 @@ use voku\AgentRecallCompiler\OperatingPromptRecipe;
 use voku\AgentRecallCompiler\OperatingPromptRequest;
 use voku\AgentUi\Feature\Task\TaskContextComposer;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
@@ -70,36 +71,39 @@ final readonly class PromptWorkbenchAction
             $action = $request->body['action'] ?? '';
             if ($action === 'select') {
                 if ($selectedRecipeId === '') {
-                    $errors[] = 'Choose an operating-prompt recipe explicitly.';
+                    $errors[] = new RequestRejected('Choose an operating-prompt recipe explicitly.');
                 } else {
                     try {
                         $this->catalog->recipe($selectedRecipeId);
                     } catch (InvalidArgumentException $exception) {
-                        $errors[] = $exception->getMessage();
+                        $errors[] = self::rejection($exception);
                     }
                 }
             } elseif ($action === 'generate') {
                 if ($taskId === '') {
-                    $errors[] = 'Task ID is required.';
+                    $errors[] = new RequestRejected('Task ID is required.');
                 }
                 if (!$taskAware && $goal === '') {
-                    $errors[] = 'Goal is required for a new task prompt.';
+                    $errors[] = new RequestRejected('Goal is required for a new task prompt.');
                 }
                 if ($selectedRecipeId === '') {
-                    $errors[] = 'Choose an operating-prompt recipe explicitly.';
+                    $errors[] = new RequestRejected('Choose an operating-prompt recipe explicitly.');
                 }
 
                 if ($errors === []) {
                     try {
                         $recipe = $this->catalog->recipe($selectedRecipeId);
                         if ($additionalInstruction !== '' && !$recipe->allowsAdditionalInstruction()) {
-                            $errors[] = 'Selected recipe does not allow additional developer instructions.';
+                            $errors[] = new RequestRejected('Selected recipe does not allow additional developer instructions.');
                         }
 
                         $arguments = $this->normalizeArguments($request->body, $recipe);
                         $preview = $this->catalog->preview(new OperatingPromptRequest($recipe->id, $arguments));
                         if (!$preview->validation->valid) {
-                            $errors = array_merge($errors, $preview->validation->errors);
+                            // Recall's validation errors stay as Recall gives them.
+                            foreach ($preview->validation->errors as $validationError) {
+                                $errors[] = new RequestRejected('%s', [$validationError]);
+                            }
                         }
 
                         if ($errors === []) {
@@ -122,11 +126,11 @@ final readonly class PromptWorkbenchAction
                             }
                         }
                     } catch (InvalidArgumentException $exception) {
-                        $errors[] = $exception->getMessage();
+                        $errors[] = self::rejection($exception);
                     }
                 }
             } else {
-                $errors[] = 'Unknown prompt workbench action.';
+                $errors[] = new RequestRejected('Unknown prompt workbench action.');
             }
         }
 
@@ -141,7 +145,7 @@ final readonly class PromptWorkbenchAction
             additionalInstruction: $additionalInstruction,
             context: $context,
             composition: $composition,
-            errors: array_values(array_unique($errors)),
+            errors: PromptApplicabilityEvaluator::unique($errors),
         );
         $status = $errors === [] ? 200 : 400;
 
@@ -233,5 +237,11 @@ final readonly class PromptWorkbenchAction
         }
 
         return $rawValue;
+    }
+
+    /** agent-ui's own refusal as it is; any other message (an owner's) as an argument, as given. */
+    private static function rejection(InvalidArgumentException $exception): RequestRejected
+    {
+        return $exception instanceof RequestRejected ? $exception : new RequestRejected('%s', [$exception->getMessage()]);
     }
 }

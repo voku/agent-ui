@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Feature\Map;
 
-use InvalidArgumentException;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentMap\CodeSearchGateway;
 use voku\AgentUi\Integration\AgentMap\MapGraphSnapshot;
@@ -78,7 +78,7 @@ final readonly class MapAction
 
         $symbol = $this->map->symbol($id);
         if ($symbol === null) {
-            throw new InvalidArgumentException(sprintf('Symbol "%s" not found in the code map.', $id));
+            throw new RequestRejected('Symbol "%s" not found in the code map.', [$id]);
         }
 
         return Response::html($this->templates->render('map/symbol', [
@@ -104,16 +104,16 @@ final readonly class MapAction
         if ($plan === null) {
             $readiness = $this->map->readiness();
             if ($readiness->status === 'stale') {
-                throw new InvalidArgumentException(sprintf(
+                throw new RequestRejected(
                     'The code map is stale (%d changed file(s)). Run "vendor/bin/agent-map refresh" before generating an edit context plan.',
-                    count($readiness->staleEntries),
-                ));
+                    [count($readiness->staleEntries)],
+                );
             }
             if ($readiness->status === 'missing') {
-                throw new InvalidArgumentException('No code map index found. Run "vendor/bin/agent-map build" first.');
+                throw new RequestRejected('No code map index found. Run "vendor/bin/agent-map build" first.');
             }
 
-            throw new InvalidArgumentException(sprintf('Could not generate edit context plan for target "%s". Target must use Class::method syntax and exist in the map.', $target));
+            throw new RequestRejected('Could not generate edit context plan for target "%s". Target must use Class::method syntax and exist in the map.', [$target]);
         }
 
         return Response::html($this->templates->render('map/context', [
@@ -181,13 +181,13 @@ final readonly class MapAction
         if ($impact === null) {
             $readiness = $this->map->readiness();
             if ($readiness->status === 'missing') {
-                throw new InvalidArgumentException('No code map index found. Run "vendor/bin/agent-map build" first.');
+                throw new RequestRejected('No code map index found. Run "vendor/bin/agent-map build" first.');
             }
 
-            throw new InvalidArgumentException(sprintf(
+            throw new RequestRejected(
                 'agent-map does not know an indexed node for target "%s". Use a symbol id from the map, or Class::method syntax.',
-                $target,
-            ));
+                [$target],
+            );
         }
 
         return Response::html($this->templates->render('map/impact', [

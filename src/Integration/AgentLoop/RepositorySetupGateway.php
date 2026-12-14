@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Integration\AgentLoop;
 
-use InvalidArgumentException;
 use voku\AgentLoop\Init\ManagedAssetChangePlan;
 use voku\AgentLoop\Init\ManagedAssetMutationResult;
 use voku\AgentLoop\Init\RepositorySetupHostReview;
 use voku\AgentLoop\Init\RepositorySetupOperation;
 use voku\AgentLoop\Init\RepositorySetupProjection;
 use voku\AgentLoop\Init\RepositorySetupService;
+use voku\AgentUi\Http\RequestRejected;
 
 final readonly class RepositorySetupGateway
 {
@@ -92,10 +92,10 @@ final readonly class RepositorySetupGateway
     private function assertPlan(ManagedAssetChangePlan $plan, string $planId, string $expectedState): void
     {
         if ($planId === '' || !hash_equals($plan->planId(), $planId)) {
-            throw new InvalidArgumentException('Setup plan changed. Review the current plan before applying it.');
+            throw new RequestRejected('Setup plan changed. Review the current plan before applying it.');
         }
         if ($expectedState === '' || !$plan->expectedState->matches($expectedState)) {
-            throw new InvalidArgumentException('Setup state changed. Review the current plan before applying it.');
+            throw new RequestRejected('Setup state changed. Review the current plan before applying it.');
         }
     }
 }

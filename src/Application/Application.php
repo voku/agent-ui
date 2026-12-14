@@ -38,6 +38,7 @@ use voku\AgentUi\Feature\Task\WorkflowProgressAction;
 use voku\AgentUi\Feature\Terminal\TerminalAction;
 use voku\AgentUi\Feature\Work\WorkAction;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Http\Router;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
@@ -306,9 +307,14 @@ final readonly class Application
                 'Reported by agent-learning while reading the Learning repository. Nothing was changed. Durable guidance files such as MEMORY.md are bound to their applied proposals, so edit them through a proposal or repair the record as the message says.',
             );
         } catch (InvalidArgumentException $exception) {
+            // agent-ui's own refusal reads in the page's language; any other message stays as given.
+            $message = $exception instanceof RequestRejected
+                ? $exception->translated($this->templates->plainText(...))
+                : $exception->getMessage();
+
             return $request->method === 'POST'
-                ? $this->errorPage(400, 'Request rejected', $exception->getMessage())
-                : $this->errorPage(404, 'Page not found', $exception->getMessage());
+                ? $this->errorPage(400, 'Request rejected', $message)
+                : $this->errorPage(404, 'Page not found', $message);
         } catch (Throwable $exception) {
             error_log('agent-ui request failed: ' . $exception->getMessage());
 
@@ -324,7 +330,8 @@ final readonly class Application
      * route back into the app was the browser's back button.
      *
      * The heading and note are agent-ui's own English text and read in the page's language.
-     * The message is usually the owner's exception message and stays as the owner sent it.
+     * The message is an owner's exception message, which stays as the owner sent it, or
+     * agent-ui's own refusal (RequestRejected), which the caller has already translated.
      */
     private function errorPage(int $status, string $heading, string $message, ?string $note = null): Response
     {
