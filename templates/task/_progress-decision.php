@@ -11,6 +11,7 @@ use voku\AgentUi\View\TemplateRenderer;
 /** @var array{card: CardSnapshot, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, decision_explanation?: ?\voku\AgentUi\Integration\AgentLoop\DecisionExplanationSnapshot, contract: ?TaskContract, csrf_token: string, pending_attention?: ?AttentionRequest, attention_decision?: ?WorkflowAttentionProjection, attention_history?: list<AttentionResolution>, head_commit?: ?string} $model */
 /** @var \Closure(string, string|int...): string $t */
 $t ??= TemplateRenderer::english();
+$stateLabel ??= TemplateRenderer::englishStateLabel();
 $card = $model['card'];
 $decisions = $model['human_decisions'];
 $decisionCard = $model['decision_card'] ?? null;
@@ -60,7 +61,7 @@ if ($explanation?->digest !== null) {
     <section class="panel panel--attention">
         <div class="action__head">
             <div>
-                <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($pendingAttention->kind->value)) ?>"><?= TemplateRenderer::escape(Presentation::label($pendingAttention->kind->value)) ?></span>
+                <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($pendingAttention->kind->value)) ?>"><?= TemplateRenderer::escape($stateLabel($pendingAttention->kind->value)) ?></span>
                 <strong style="margin-left:8px"><?= $t('Attention required: stage %s', $pendingAttention->stageId ?? 'execution') ?></strong>
             </div>
             <span class="small faint"><?= $t('created %s', $pendingAttention->createdAt) ?></span>

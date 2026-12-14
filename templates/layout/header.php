@@ -6,6 +6,7 @@ use voku\AgentUi\View\TemplateRenderer;
 /** @var string|null $projectLabel */
 /** @var \Closure(string, string|int...): string $t */
 $t ??= TemplateRenderer::english();
+$plain ??= TemplateRenderer::englishPlainText();
 $nav ??= null;
 $projectLabel ??= null;
 $searchQuery ??= '';
@@ -127,7 +128,7 @@ $favicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><l
     </div>
 </header>
 <main class="wrap" id="main">
-<?php $notice = (new FlashNotice())->take(); ?>
+<?php $notice = (new FlashNotice())->take($plain); ?>
 <?php if ($notice !== null): ?>
     <p class="notice" role="status"><?= TemplateRenderer::escape($notice) ?></p>
 <?php endif; ?>

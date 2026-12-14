@@ -27,7 +27,7 @@ final readonly class HumanDecisionAction
         $returnPath = $this->returnPath($taskId, $request);
         $actor = $this->required($request, 'actor', 200);
 
-        $recorded = match ($route) {
+        match ($route) {
             'approve' => $this->approve($taskId, $actor, $request),
             'reject' => $this->reject($taskId, $actor, $request),
             'review_ack' => $this->acknowledgeReview($taskId, $actor, $request),
@@ -35,20 +35,18 @@ final readonly class HumanDecisionAction
             'attention' => $this->attention($taskId, $actor, $request),
         };
 
-        $this->notice->record($recorded);
-
         return Response::redirect($returnPath);
     }
 
-    private function approve(string $taskId, string $actor, Request $request): string
+    private function approve(string $taskId, string $actor, Request $request): void
     {
         $revision = $this->revision($request, 'approve');
         $this->decisions->approve($taskId, $actor, $revision, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null);
 
-        return sprintf('agent-loop recorded the Contract approval for %s by %s.', $taskId, $actor);
+        $this->notice->record('agent-loop recorded the Contract approval for %s by %s.', $taskId, $actor);
     }
 
-    private function reject(string $taskId, string $actor, Request $request): string
+    private function reject(string $taskId, string $actor, Request $request): void
     {
         $revision = $this->revision($request, 'reject');
         $reason = $this->required($request, 'reason', 4000);
@@ -56,14 +54,16 @@ final readonly class HumanDecisionAction
         if ($kind === 'change_request') {
             $this->decisions->requestChanges($taskId, $actor, $revision, $reason, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null);
 
-            return sprintf('agent-loop recorded a change request on Contract revision %d for %s by %s. It stays unapproved until a revised revision is approved.', $revision, $taskId, $actor);
+            $this->notice->record('agent-loop recorded a change request on Contract revision %d for %s by %s. It stays unapproved until a revised revision is approved.', $revision, $taskId, $actor);
+
+            return;
         }
         if ($kind !== 'rejection') {
             throw new InvalidArgumentException('The decision kind must be change_request or rejection.');
         }
         $this->decisions->reject($taskId, $actor, $revision, $reason, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null);
 
-        return sprintf('agent-loop recorded the rejection of Contract revision %d for %s by %s. The task stays blocked until a human decides to re-plan it.', $revision, $taskId, $actor);
+        $this->notice->record('agent-loop recorded the rejection of Contract revision %d for %s by %s. The task stays blocked until a human decides to re-plan it.', $revision, $taskId, $actor);
     }
 
     private function revision(Request $request, string $verb): int
@@ -93,15 +93,15 @@ final readonly class HumanDecisionAction
         return $head;
     }
 
-    private function acknowledgeReview(string $taskId, string $actor, Request $request): string
+    private function acknowledgeReview(string $taskId, string $actor, Request $request): void
     {
         $digest = $this->required($request, 'report_sha256', 80);
         $this->decisions->acknowledgeReview($taskId, $digest, $actor);
 
-        return sprintf('agent-loop recorded the review acknowledgement by %s for report %s.', $actor, $digest);
+        $this->notice->record('agent-loop recorded the review acknowledgement by %s for report %s.', $actor, $digest);
     }
 
-    private function learning(string $taskId, string $actor, Request $request): string
+    private function learning(string $taskId, string $actor, Request $request): void
     {
         $decision = $this->required($request, 'decision', 40);
         if (!in_array($decision, ['no_durable_learning', 'follow_up_required'], true)) {
@@ -121,10 +121,10 @@ final readonly class HumanDecisionAction
             $followUpRef,
         );
 
-        return sprintf('agent-learning recorded the "%s" decision for %s.', str_replace('_', ' ', $decision), $taskId);
+        $this->notice->record('agent-learning recorded the "%s" decision for %s.', str_replace('_', ' ', $decision), $taskId);
     }
 
-    private function attention(string $taskId, string $actor, Request $request): string
+    private function attention(string $taskId, string $actor, Request $request): void
     {
         $attentionId = $this->required($request, 'attention_id', 120);
         $responseValue = trim($request->body['response'] ?? '');
@@ -146,9 +146,11 @@ final readonly class HumanDecisionAction
             'head_commit' => $head,
         ]);
 
-        return $response === null
-            ? sprintf('agent-loop recorded the Attention resolution for %s (%s) by %s.', $taskId, $attentionId, $actor)
-            : sprintf('agent-loop recorded the Attention resolution for %s (%s) by %s with a response for the resumed stage.', $taskId, $attentionId, $actor);
+        if ($response === null) {
+            $this->notice->record('agent-loop recorded the Attention resolution for %s (%s) by %s.', $taskId, $attentionId, $actor);
+        } else {
+            $this->notice->record('agent-loop recorded the Attention resolution for %s (%s) by %s with a response for the resumed stage.', $taskId, $attentionId, $actor);
+        }
     }
 
     private function returnPath(string $taskId, Request $request): string

@@ -6,6 +6,17 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- With German, the rest of the task path reads German too:
+  - the state words on the task page, its decision card and the task context (workflow state, next-step kind, Attention kind, review currency, why-now kind, outcome and proof states);
+  - the next-step hint;
+  - the same labels and hint in `/task/<id>/progress.json`, and the state and step pills of the Workflow tab (`/task/<id>/progress`), which polls it, so a live update keeps their language;
+  - the notice after a card, board or decision action;
+  - the error page's heading, explanation and navigation.
+
+  A notice is kept as its English text and arguments and translated when it is shown. A state agent-ui has no label for keeps its neutral English label, and owner text, such as the exception message on an error page, stays as the owner sent it. English output is unchanged (voku/agent-loop#1699).
+
 ### Fixed
 
 - The Code Map context page now displays blind-spot warnings without failing to render the page.

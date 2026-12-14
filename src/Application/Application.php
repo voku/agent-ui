@@ -291,7 +291,7 @@ final readonly class Application
             if ($request->method !== 'POST') {
                 error_log('agent-ui request failed: ' . $exception->getMessage());
 
-                return $this->errorPage(500, 'Something went wrong', 'Operation failed. Inspect the local server log for details.');
+                return $this->errorPage(500, 'Something went wrong', $this->templates->plainText('Operation failed. Inspect the local server log for details.'));
             }
 
             return $this->errorPage(400, 'Request rejected', $exception->getMessage(), 'Reported by agent-kanban, which refused this change.');
@@ -312,7 +312,7 @@ final readonly class Application
         } catch (Throwable $exception) {
             error_log('agent-ui request failed: ' . $exception->getMessage());
 
-            return $this->errorPage(500, 'Something went wrong', 'Operation failed. Inspect the local server log for details.');
+            return $this->errorPage(500, 'Something went wrong', $this->templates->plainText('Operation failed. Inspect the local server log for details.'));
         }
     }
 
@@ -322,15 +322,18 @@ final readonly class Application
      * A mistyped URL, an expired CSRF token and an owner failure used to drop
      * the operator onto an unstyled stub with no navigation, so the fastest
      * route back into the app was the browser's back button.
+     *
+     * The heading and note are agent-ui's own English text and read in the page's language.
+     * The message is usually the owner's exception message and stays as the owner sent it.
      */
     private function errorPage(int $status, string $heading, string $message, ?string $note = null): Response
     {
         try {
             return Response::html($this->templates->render('error/index', [
                 'status' => $status,
-                'heading' => $heading,
+                'heading' => $this->templates->plainText($heading),
                 'message' => $message,
-                'note' => $note,
+                'note' => $note === null ? null : $this->templates->plainText($note),
             ]), $status);
         } catch (Throwable) {
             // The layout itself is unavailable; say so rather than rendering nothing.
