@@ -8,6 +8,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- With German, the Knowledge pages read German: the overview (`/knowledge`) and its Findings, Proposals, rules, archive and analytics tabs, a Finding, a Proposal, a guidance item, the Dream review and a task's Learning tab. This covers headings, labels, notes, empty states, buttons, aria labels and titles, and the sentences that say why a Finding cannot become a LearningNote yet (`FindingPromotionSnapshot::blockerLabel()` takes the page's plain-text translator). Finding, Proposal, guidance and LearningNote states use the page's state labels, with new German labels for `acknowledged`, `applied`, `archived`, `consolidated`, `invalidated`, `validated`, `review_needed`, `source_missing` and `no_hashable_repository_evidence`; an unknown token keeps its neutral English label. Owner text stays as recorded: observations, reasons, proposed changes, Dream warnings and decisions, identifiers, blocker identifiers and status-filter values. The Learning tab explains in German why no notes or delivered precedents can be listed; its note on why a delivered precedent's origin cannot be followed still reads English, because `DeliveredPrecedentComposer` builds it outside this slice's scope. English and other untranslated pages render the same bytes as before (voku/agent-loop#1699).
 - With German, a task's Work, Evidence, Context, History and Edit pages read German, as does the read-only page shown when agent-loop cannot provide the workflow projection. This covers headings, labels, notes, buttons, placeholders, aria labels and titles, and the Evidence page's Executed column. Owner text stays as the owner wrote it: goals, paths, commands, reasons, recorded actors, event texts and the Recall policy values.
 - State words on these pages use the page's state labels. New German labels cover:
   - review and Learning states such as `unacknowledged`, `passed`, `no_durable_learning` and `not_decided`;
@@ -18,6 +19,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
   An unknown token keeps its neutral English label.
 
 English and other untranslated pages render the same bytes as before (voku/agent-loop#1699).
+
+### Fixed
+
+- The committed Claude and Codex skills match agent-learning 0.26.2 and agent-skills v0.3.1 again (`agent-learning-consumer`, `agent-learning-ctx-evidence`, `agent-skill-promotion`, `code-review-simplicity`); agent-ui now requires agent-learning `^0.26.2` and conflicts with agent-skills below v0.3.1, so the lowest supported install ships the same skill sources.
 
 ## [0.28.0] - 2026-12-14
 

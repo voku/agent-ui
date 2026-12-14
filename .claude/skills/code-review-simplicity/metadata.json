@@ -1,8 +1,8 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "skill": {
     "name": "code-review-simplicity",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "Simplicity-focused review lens for identifying unnecessary complexity, dead logic, unclear naming, duplicated behavior, and maintainability drag during code review.",
     "author": "Agent Skills Team",
     "license": "MIT",
@@ -70,7 +70,7 @@
   ],
   "meta": {
     "created": "2026-05-26",
-    "last_updated": "2026-09-14",
+    "last_updated": "2026-12-14",
     "rule_count": 5,
     "structure_version": "2.0",
     "canonical_sources": [

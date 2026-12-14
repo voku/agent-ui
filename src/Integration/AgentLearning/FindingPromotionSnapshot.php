@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Integration\AgentLearning;
 
+use Closure;
 use voku\AgentLearning\LearningNotePromotionReadiness;
 
 /**
@@ -39,16 +40,21 @@ final readonly class FindingPromotionSnapshot
      *
      * An identifier this build does not know is rendered as itself rather than
      * guessed at, so a newer owner never has its vocabulary silently reworded.
+     *
+     * @param (Closure(string, string|int...): string)|null $plain the page's plain-text translator
      */
-    public static function blockerLabel(string $blocker): string
+    public static function blockerLabel(string $blocker, ?Closure $plain = null): string
     {
+        // A page passes its plain-text translator; without one the label stays English.
+        $plain ??= static fn(string $text): string => $text;
+
         return match ($blocker) {
-            LearningNotePromotionReadiness::BLOCKER_MISSING => 'the Finding no longer exists',
-            LearningNotePromotionReadiness::BLOCKER_STATUS => 'its state is not one a note can come from',
-            LearningNotePromotionReadiness::BLOCKER_CLASSIFICATION => 'nobody classified it as one to keep',
-            LearningNotePromotionReadiness::BLOCKER_PATTERN_KEY => 'it has no pattern key to file it under',
-            LearningNotePromotionReadiness::BLOCKER_VALIDATION_CASE => 'it has no validation case saying when it applies',
-            LearningNotePromotionReadiness::BLOCKER_VALIDATED_CONCLUSION => 'it records no validated conclusion',
+            LearningNotePromotionReadiness::BLOCKER_MISSING => $plain('the Finding no longer exists'),
+            LearningNotePromotionReadiness::BLOCKER_STATUS => $plain('its state is not one a note can come from'),
+            LearningNotePromotionReadiness::BLOCKER_CLASSIFICATION => $plain('nobody classified it as one to keep'),
+            LearningNotePromotionReadiness::BLOCKER_PATTERN_KEY => $plain('it has no pattern key to file it under'),
+            LearningNotePromotionReadiness::BLOCKER_VALIDATION_CASE => $plain('it has no validation case saying when it applies'),
+            LearningNotePromotionReadiness::BLOCKER_VALIDATED_CONCLUSION => $plain('it records no validated conclusion'),
             default => $blocker,
         };
     }
