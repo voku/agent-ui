@@ -6,9 +6,12 @@ namespace voku\AgentUi\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use voku\AgentLearning\FindingCreator;
+use voku\AgentLearning\LearningNotePromotionReadiness;
 use voku\AgentLoop\Execution\AttentionKind;
 use voku\AgentLoop\Execution\AttentionRequest;
 use voku\AgentLoop\Presentation\MessageCatalog;
+use voku\AgentLoop\ProjectLayout;
 use voku\AgentLoop\Run\RunProgressStep;
 use voku\AgentLoop\Workflow\HostFrontDoorApplication;
 use voku\AgentLoop\Workflow\TaskContractStore;
@@ -18,6 +21,7 @@ use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
+use voku\AgentUi\Integration\AgentLearning\FindingPromotionSnapshot;
 use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
 use voku\AgentUi\Integration\AgentLoop\ValidationAuditSnapshot;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerSnapshot;
@@ -55,6 +59,12 @@ final class GermanDecisionPathTest extends TestCase
         'history/index.php',
         'task/edit.php',
         'task/attention-unavailable.php',
+        'knowledge/index.php',
+        'knowledge/finding.php',
+        'knowledge/proposal.php',
+        'knowledge/guidance.php',
+        'knowledge/dream.php',
+        'knowledge/task.php',
     ];
 
     /** Sources whose notices (FlashNotice::record) and error pages read in the page's language. */
@@ -312,6 +322,8 @@ final class GermanDecisionPathTest extends TestCase
             'observed', 'no_contract', 'no_base_commit', 'project_root_unavailable', 'not_a_git_work_tree', 'base_commit_unknown', 'git_failed',
             'captured', 'refused', 'verified', 'inferred', 'no_durable_learning', 'findings_recorded', 'follow_up_required', 'not_decided',
             'unrecorded', 'carried', 'associated', 'rejection',
+            'acknowledged', 'applied', 'archived', 'consolidated', 'invalidated', 'validated',
+            'review_needed', 'source_missing', 'no_hashable_repository_evidence',
         ];
         foreach ($states as $state) {
             self::assertNotSame($english->stateLabel($state), $german->stateLabel($state), ($state ?? 'null') . ' needs a German label');
@@ -724,6 +736,107 @@ final class GermanDecisionPathTest extends TestCase
             self::assertStringContainsString(self::catalog('de')->text($text), $german);
         }
         self::assertStringContainsString('<p>Owner message.</p>', $german, 'the owner\'s message stays the owner\'s');
+    }
+
+    /**
+     * The Knowledge pages read German around agent-learning's records; the records, their
+     * identifiers and the owner's own text stay as recorded.
+     */
+    public function testTheKnowledgePagesReadGerman(): void
+    {
+        $this->createTaskWithPendingContract();
+        $finding = (new FindingCreator())->createValidated(
+            root: (new ProjectLayout($this->root))->learningRoot(),
+            taskId: 'APP-1',
+            session: 'session-APP-1',
+            createdBy: 'tester',
+            scope: ['src/Greeter.php'],
+            observation: 'Der Gruß war zu knapp.',
+            evidence: [['type' => 'manual_verification', 'summary' => 'Reproduced.']],
+            hypothesis: 'A longer greeting reads friendlier.',
+            validatedConclusion: 'Greet by name.',
+            confidence: 'high',
+            sensitivity: 'public',
+        )->finding->id;
+        $proposal = $this->root . '/.agent-loop/learning/proposals/approved';
+        if (!mkdir($proposal, 0o775, true)) {
+            throw new RuntimeException('Unable to create the proposal fixture.');
+        }
+        file_put_contents($proposal . '/proposal.2026-03-01.001.json', json_encode([
+            'id' => 'proposal.2026-03-01.001', 'created_at' => '2026-03-01T09:00:00+00:00', 'action' => 'REPLACE',
+            'target_type' => 'skill', 'target' => 'greeter-skill', 'scope' => ['src/Greeter.php'], 'source_findings' => [$finding],
+            'old' => 'Before.', 'new' => 'After.', 'reason' => 'Greet by name.', 'boundary' => 'Greeter only.',
+            'validation' => ['php -l src/Greeter.php'], 'status' => 'approved', 'proposed_by' => 'agent',
+            'approved_by' => 'maintainer', 'approved_at' => '2026-03-02T10:00:00+00:00',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+        $pages = [
+            '/knowledge' => ['Reusable knowledge', 'Needs attention', 'Status counts from Learning', 'Finding states'],
+            '/knowledge?tab=analytics' => ['Terminal proposal breakdown', 'Cohort', 'Consolidation Distributions'],
+            '/knowledge/findings/' . $finding => ['Will this be seen again?', 'Validated conclusion', 'Derived proposals'],
+            '/knowledge/proposals/proposal.2026-03-01.001' => ['Proposed durable change', 'Source lineage', 'Proposed by'],
+            '/knowledge/guidance/proposal.2026-03-01.001' => ['Usefulness evidence', 'Canonical target', 'Validation success'],
+            '/knowledge/dream' => ['Reviewable decisions', 'Candidate queue', 'Outcome coverage'],
+            '/task/APP-1/learning' => ['What this task taught us', 'Precedents Recall delivered', 'Outcome records', 'No persisted compiled context exists for this task. Viewing this page never recompiles Recall.'],
+        ];
+
+        foreach ($pages as $path => $texts) {
+            $html = $this->knowledgePage($path);
+            foreach ($texts as $text) {
+                self::assertTrue(self::shows($html, $text), $path . ' shows ' . $text);
+            }
+        }
+        self::assertStringContainsString('<span class="pill pill--attention">validated</span>', $this->knowledgePage('/knowledge/findings/' . $finding));
+
+        $this->configureLanguage('de');
+        $german = self::catalog('de');
+        foreach ($pages as $path => $texts) {
+            $html = $this->knowledgePage($path);
+            self::assertStringContainsString('<html lang="de">', $html, $path);
+            foreach ($texts as $text) {
+                self::assertNotSame($text, $german->text($text), $text . ' needs a German translation');
+                self::assertTrue(self::shows($html, $german->text($text)), $path . ' shows the German for ' . $text);
+                self::assertFalse(self::shows($html, $text), $path . ' still shows ' . $text);
+            }
+        }
+
+        $findingPage = $this->knowledgePage('/knowledge/findings/' . $finding);
+        self::assertStringContainsString('<span class="pill pill--attention">validiert</span>', $findingPage, 'the Finding state reads German');
+        self::assertStringContainsString('Nichts wird dieses Finding je wieder zeigen', $findingPage);
+        self::assertStringContainsString('niemand hat es als behaltenswert eingestuft', $findingPage, 'the blocker sentence reads German');
+        self::assertStringContainsString('(classification_not_add_learning_note)', $findingPage, 'the owner\'s blocker identifier stays as recorded');
+        self::assertStringContainsString('Der Gruß war zu knapp.', $findingPage, 'the owner\'s observation stays the owner\'s');
+        self::assertStringContainsString('<title>Dream · Wissen · agent-ui</title>', $this->knowledgePage('/knowledge/dream'));
+        $unavailable = 'Learning\'s lineage projection is absent or behind the durable records, so the notes derived from this task cannot be listed yet. Viewing this page never rebuilds it; rebuild it through agent-learning.';
+        self::assertStringContainsString('>' . TemplateRenderer::escape($german->text($unavailable)) . '<', $this->knowledgePage('/task/APP-1/learning'), 'the Learning tab explains in German why no notes are listed');
+
+        $plain = (new TemplateRenderer(dirname(__DIR__, 2) . '/templates', $german))->plainText(...);
+        self::assertSame('es hat keinen Musterschlüssel, unter dem es abgelegt werden kann', FindingPromotionSnapshot::blockerLabel(LearningNotePromotionReadiness::BLOCKER_PATTERN_KEY, $plain));
+        self::assertSame('it has no pattern key to file it under', FindingPromotionSnapshot::blockerLabel(LearningNotePromotionReadiness::BLOCKER_PATTERN_KEY));
+        foreach ([
+            LearningNotePromotionReadiness::BLOCKER_MISSING,
+            LearningNotePromotionReadiness::BLOCKER_STATUS,
+            LearningNotePromotionReadiness::BLOCKER_CLASSIFICATION,
+            LearningNotePromotionReadiness::BLOCKER_PATTERN_KEY,
+            LearningNotePromotionReadiness::BLOCKER_VALIDATION_CASE,
+            LearningNotePromotionReadiness::BLOCKER_VALIDATED_CONCLUSION,
+        ] as $blocker) {
+            $english = FindingPromotionSnapshot::blockerLabel($blocker);
+            self::assertNotSame($blocker, $english, $blocker . ' has an English sentence');
+            self::assertNotSame($english, FindingPromotionSnapshot::blockerLabel($blocker, $plain), $blocker . ' reads German');
+        }
+        self::assertSame('some_new_blocker', FindingPromotionSnapshot::blockerLabel('some_new_blocker', $plain), 'an unknown blocker stays the owner\'s identifier');
+    }
+
+    private function knowledgePage(string $path): string
+    {
+        // The pages here carry at most one query parameter, such as ?tab=analytics.
+        [$route, $query] = array_pad(explode('?', $path, 2), 2, '');
+        [$name, $value] = array_pad(explode('=', $query, 2), 2, '');
+        $parameters = $name === '' ? [] : [$name => $value];
+        $response = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('GET', $route, query: $parameters));
+        self::assertSame(200, $response->status, $path);
+
+        return $response->body;
     }
 
     private static function shows(string $html, string $text): bool
