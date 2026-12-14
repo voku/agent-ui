@@ -47,7 +47,8 @@ final readonly class TerminalAction
 
             return self::handoff($this->cockpit->open($taskId, $request->body['host'] ?? 'shell'));
         } catch (RuntimeException $exception) {
-            $this->notice->record('Terminal cockpit: ' . $exception->getMessage());
+            // The cockpit's message stays as given; only agent-ui's prefix reads in the page's language.
+            $this->notice->record('Terminal cockpit: %s', $exception->getMessage());
 
             return Response::redirect($taskPage);
         }

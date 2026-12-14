@@ -119,7 +119,7 @@ final readonly class KnowledgeAction
         return Response::html($this->templates->render('knowledge/task', [
             'learning' => $this->learning->task($taskId),
             'precedents' => $this->learning->taskPrecedents($taskId),
-            'delivered' => $this->delivered->forTask($taskId),
+            'delivered' => $this->delivered->forTask($taskId, $this->templates->plainText(...)),
             'downstream_deliveries' => $this->delivered->downstreamDeliveries(),
             'task_context' => $this->taskContext->forTask($taskId),
             'project_label' => $this->projectPrefix(),

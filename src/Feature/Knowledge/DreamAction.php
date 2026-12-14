@@ -61,9 +61,11 @@ final readonly class DreamAction
 
         $report = $this->dream->writeCandidates();
         $written = count($report->outcome->writtenCandidateIds);
-        $this->notice->record($written === 0
-            ? 'agent-learning wrote no candidate Proposals: every reviewable decision was already a candidate or suppressed.'
-            : sprintf('agent-learning wrote %d candidate Proposal(s). They are candidates only and need review before any becomes guidance.', $written));
+        if ($written === 0) {
+            $this->notice->record('agent-learning wrote no candidate Proposals: every reviewable decision was already a candidate or suppressed.');
+        } else {
+            $this->notice->record('agent-learning wrote %d candidate Proposal(s). They are candidates only and need review before any becomes guidance.', $written);
+        }
 
         return Response::redirect($written === 0 ? '/knowledge/dream' : '/knowledge?tab=proposals');
     }

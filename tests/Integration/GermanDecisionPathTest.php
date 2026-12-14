@@ -17,6 +17,7 @@ use voku\AgentLoop\Workflow\HostFrontDoorApplication;
 use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentLoop\Workflow\Transparency\ReviewCurrency;
 use voku\AgentLoopRunner\Runtime\AttemptStatus;
+use voku\AgentRecallCompiler\CanonicalJson;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
@@ -73,11 +74,18 @@ final class GermanDecisionPathTest extends TestCase
         'map/symbol.php',
         'map/_source-lines.php',
         'search/index.php',
+        'setup/index.php',
+        'coordination/index.php',
+        'prompts/index.php',
+        'prompts/_form.php',
+        'prompts/_result.php',
+        'commands/index.php',
     ];
 
     /** Sources outside the templates that write agent-ui's own text through a $plain('...') closure. */
     private const array PLAIN_TEXT_SOURCES = [
         'src/Feature/Search/GlobalSearch.php',
+        'src/Feature/Knowledge/DeliveredPrecedentComposer.php',
     ];
 
     /** Sources whose notices (FlashNotice::record) and error pages read in the page's language. */
@@ -85,6 +93,9 @@ final class GermanDecisionPathTest extends TestCase
         'src/Feature/Task/TaskAction.php',
         'src/Feature/Board/BoardAction.php',
         'src/Feature/HumanDecision/HumanDecisionAction.php',
+        'src/Feature/Setup/SetupAction.php',
+        'src/Feature/Knowledge/DreamAction.php',
+        'src/Feature/Terminal/TerminalAction.php',
     ];
 
     private string $root;
@@ -348,6 +359,8 @@ final class GermanDecisionPathTest extends TestCase
             'review_needed', 'source_missing', 'no_hashable_repository_evidence',
             // agent-map's readiness of its index, its search index and a source window
             'missing', 'stale', 'invalid', 'failed', 'absent', 'unsupported', 'not_indexed',
+            // agent-loop's setup runtime, selection and integration states, and the Prompt Workbench's start state
+            'available', 'unprobed', 'explicit', 'auto', 'conflict', 'manual', 'not_declared', 'start',
         ];
         foreach ($states as $state) {
             self::assertNotSame($english->stateLabel($state), $german->stateLabel($state), ($state ?? 'null') . ' needs a German label');
@@ -926,6 +939,150 @@ final class GermanDecisionPathTest extends TestCase
         } finally {
             $fixture->remove();
         }
+    }
+
+    /**
+     * The Setup, Coordination, Prompt Workbench and Commands pages read German around the
+     * owners' text; a generated prompt keeps the owner's bytes, so it differs from the English
+     * page's only where agent-loop's envelope names the project's language. The notices after a
+     * Setup, Dream or Terminal action and a delivered precedent's origin note read German too.
+     */
+    public function testTheSetupCoordinationPromptAndCommandPagesReadGerman(): void
+    {
+        $this->createTaskWithPendingContract();
+        $pages = [
+            '/setup' => ['Repository setup', 'Install / update managed assets', 'Committed (plans read this)'],
+            '/coordination' => ['Every task agent-loop knows of, grouped by its canonical next action. This view is read-only and grants no authority.', 'full card on the task page'],
+            '/prompts' => ['Generate deterministic prompt', 'What do you need now?', 'Load selected recipe', 'Choose a recipe to see the inputs it declares.'],
+            '/commands' => ['Commands Reference', 'Filter commands', 'All groups'],
+            '/commands?q=zzzqqq' => ['No commands match your filter criteria.'],
+        ];
+        $page = function (string $path): string {
+            [$route, $query] = array_pad(explode('?', $path, 2), 2, '');
+            [$name, $value] = array_pad(explode('=', $query, 2), 2, '');
+            $response = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('GET', $route, query: $name === '' ? [] : [$name => $value]));
+            self::assertSame(200, $response->status, $path);
+
+            return $response->body;
+        };
+        $generate = function (): array {
+            $response = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('POST', '/prompts', body: [
+                '_csrf' => (new CsrfTokenManager())->token(),
+                'action' => 'generate',
+                'recipe' => 'continue-until-done',
+                'task_id' => 'APP-9',
+                'goal' => 'Make the greeting friendlier.',
+                'arg_done_condition' => 'All approved acceptance criteria pass.',
+            ]));
+            self::assertSame(200, $response->status, strip_tags($response->body));
+            if (preg_match('#<pre id="workbench-prompt" class="workbench__prompt">([^<]*)</pre>#', $response->body, $prompt) !== 1) {
+                self::fail('The page shows no generated prompt.');
+            }
+            // The first digest of the result is the prompt bytes' one (the form above shows each recipe's template digest).
+            if (preg_match('#sha256:([0-9a-f]{64})</dd></div>#', (string) strstr($response->body, 'id="generated-prompt"'), $digest) !== 1) {
+                self::fail('The page shows no prompt digest.');
+            }
+
+            return [html_entity_decode($prompt[1], ENT_QUOTES), $digest[1], $response->body];
+        };
+
+        foreach ($pages as $path => $texts) {
+            $html = $page($path);
+            foreach ($texts as $text) {
+                self::assertTrue(self::shows($html, $text), $path . ' shows ' . $text);
+            }
+        }
+        preg_match_all('#<p class="workbench__group">([^<]*)</p>#', $page('/prompts') . $page('/task/APP-1/prompts'), $groups);
+        self::assertContains('Need help moving forward?', $groups[1]);
+        [$englishPrompt, $englishDigest] = $generate();
+
+        $this->configureLanguage('de');
+        $german = self::catalog('de');
+        foreach ($pages as $path => $texts) {
+            $html = $page($path);
+            self::assertStringContainsString('<html lang="de">', $html, $path);
+            foreach ($texts as $text) {
+                self::assertNotSame($text, $german->text($text), $text . ' needs a German translation');
+                self::assertTrue(self::shows($html, $german->text($text)), $path . ' shows the German for ' . $text);
+                self::assertFalse(self::shows($html, $text), $path . ' still shows ' . $text);
+            }
+        }
+        $coordination = $page('/coordination');
+        self::assertStringContainsString('<title>Koordination · agent-ui</title>', $coordination);
+        self::assertStringContainsString('<h2>Menschliche Entscheidung erforderlich <span class="board-switcher__count">', $coordination, 'Coordination\'s own group name reads German');
+        $prompts = $page('/prompts') . $page('/task/APP-1/prompts');
+        foreach (array_unique($groups[1]) as $group) {
+            self::assertStringContainsString('<p class="workbench__group">' . TemplateRenderer::escape($german->text($group)) . '</p>', $prompts, 'the recipe group ' . $group . ' reads German');
+        }
+        self::assertStringContainsString('Brauchst du Hilfe beim Weiterkommen?', $prompts);
+
+        [$germanPrompt, $germanDigest, $germanPage] = $generate();
+        self::assertStringContainsString('>Erzeugter Prompt<', $germanPage);
+        self::assertSame(hash('sha256', $germanPrompt), $germanDigest, 'the shown digest is the digest of the prompt bytes');
+        self::assertSame(hash('sha256', $englishPrompt), $englishDigest);
+        self::assertStringContainsString('Write explanatory prose in de;', $germanPrompt, 'agent-loop\'s envelope names the project language');
+        self::assertSame($englishPrompt, str_replace('Write explanatory prose in de;', 'Write explanatory prose in en;', $germanPrompt), 'agent-ui adds no German to the prompt');
+
+        // The notices after a Setup, Dream or Terminal action; the cockpit's own message stays as given.
+        $renderer = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', $german);
+        $notice = new FlashNotice();
+        $notice->record('agent-loop applied the install/update plan for %s.', 'claude');
+        self::assertSame('agent-loop hat den Installations-/Aktualisierungsplan für claude angewendet.', $notice->take($renderer->plainText(...)));
+        $notice->record('agent-learning wrote %d candidate Proposal(s). They are candidates only and need review before any becomes guidance.', 2);
+        self::assertStringStartsWith('agent-learning hat 2 Kandidaten-Proposal(s) geschrieben.', (string) $notice->take($renderer->plainText(...)));
+        $notice->record('Terminal cockpit: %s', 'tmux is 100% <missing>');
+        self::assertSame('Terminal-Cockpit: tmux is 100% <missing>', $notice->take($renderer->plainText(...)));
+
+        // A delivered precedent Recall recorded without its note: agent-ui's origin note reads German.
+        $this->writeRecallPrecedentWithoutNote('APP-1');
+        $learning = $page('/task/APP-1/learning');
+        self::assertStringContainsString('Recall hat nicht festgehalten, welche Notiz das ist, daher lässt sich ihre Herkunft nicht verfolgen.', $learning);
+        $this->configureLanguage('en');
+        self::assertStringContainsString('Recall did not record which note this is, so its origin cannot be followed.', $page('/task/APP-1/learning'));
+    }
+
+    /** A compiled Recall context for $taskId whose one Learning precedent names no note. */
+    private function writeRecallPrecedentWithoutNote(string $taskId): void
+    {
+        $directory = $this->root . '/.agent-loop/recall/' . $taskId;
+        if (!is_dir($directory) && !mkdir($directory, 0o775, true)) {
+            throw new RuntimeException('Unable to create the Recall fixture.');
+        }
+        $bundle = ['schema_version' => '1.0', 'task' => ['id' => $taskId, 'revision' => 1], 'outcome_stats' => []];
+        $bundleSha256 = CanonicalJson::digest($bundle);
+        $bundleJson = CanonicalJson::pretty($bundle);
+        $selectionJson = CanonicalJson::pretty([
+            'schema_version' => '1.0',
+            'bundle_sha256' => $bundleSha256,
+            'selected_constraints' => [],
+            'evaluated_guidance' => [],
+            'warnings' => [],
+            'context_explain' => [[
+                'id' => 'learning-precedent:legacy',
+                'kind' => 'learning_precedent',
+                'what' => 'Written before the note field existed',
+                'why' => 'Deterministic LearningNote relevance: scope_match.',
+                'how' => 'LearningNoteRecallProvider exact path-scope/tag selection.',
+                'authority' => 'learning_precedent',
+                'use' => 'historical_precedent_not_instruction',
+                'state' => 'verified',
+                'selected' => true,
+                'source_ref' => 'agent-learning:legacy',
+                'evidence_ids' => [],
+            ]],
+        ]);
+        file_put_contents($directory . '/recall.bundle.json', $bundleJson);
+        file_put_contents($directory . '/selection-report.json', $selectionJson);
+        file_put_contents($directory . '/meta.json', CanonicalJson::pretty([
+            'schema_version' => '1.0',
+            'task_id' => $taskId,
+            'compilation_id' => 'compile.' . $taskId,
+            'bundle_sha256' => $bundleSha256,
+            'output_hashes' => [
+                'recall.bundle.json' => hash('sha256', $bundleJson),
+                'selection-report.json' => hash('sha256', $selectionJson),
+            ],
+        ]));
     }
 
     private function knowledgePage(string $path): string
