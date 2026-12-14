@@ -27,7 +27,7 @@ final readonly class SearchAction
 
         return Response::html($this->templates->render('search/index', [
             'query' => $query,
-            'results' => $this->search->search($query),
+            'results' => $this->search->search($query, $this->templates->plainText(...), $this->templates->stateLabel(...)),
         ]));
     }
 }

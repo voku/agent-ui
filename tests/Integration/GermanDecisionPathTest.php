@@ -65,6 +65,19 @@ final class GermanDecisionPathTest extends TestCase
         'knowledge/guidance.php',
         'knowledge/dream.php',
         'knowledge/task.php',
+        'map/index.php',
+        'map/context.php',
+        'map/graph.php',
+        'map/impact.php',
+        'map/source.php',
+        'map/symbol.php',
+        'map/_source-lines.php',
+        'search/index.php',
+    ];
+
+    /** Sources outside the templates that write agent-ui's own text through a $plain('...') closure. */
+    private const array PLAIN_TEXT_SOURCES = [
+        'src/Feature/Search/GlobalSearch.php',
     ];
 
     /** Sources whose notices (FlashNotice::record) and error pages read in the page's language. */
@@ -218,6 +231,15 @@ final class GermanDecisionPathTest extends TestCase
                 $keys[self::literal($context) . "\x04" . self::literal($key)] = $template;
             }
         }
+        foreach (self::PLAIN_TEXT_SOURCES as $file) {
+            $source = (string) file_get_contents(dirname(__DIR__, 2) . '/' . $file);
+            preg_match_all('/\$plain\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'/', $source, $matches);
+            self::assertNotEmpty($matches[1], $file . ' uses no translated text');
+            self::assertSame(substr_count($source, '$plain('), count($matches[1]), $file . ' passes $plain a text this test cannot see');
+            foreach ($matches[1] as $key) {
+                $keys[self::literal($key)] = $file;
+            }
+        }
 
         $missing = [];
         foreach ($keys as $english => $template) {
@@ -324,6 +346,8 @@ final class GermanDecisionPathTest extends TestCase
             'unrecorded', 'carried', 'associated', 'rejection',
             'acknowledged', 'applied', 'archived', 'consolidated', 'invalidated', 'validated',
             'review_needed', 'source_missing', 'no_hashable_repository_evidence',
+            // agent-map's readiness of its index, its search index and a source window
+            'missing', 'stale', 'invalid', 'failed', 'absent', 'unsupported', 'not_indexed',
         ];
         foreach ($states as $state) {
             self::assertNotSame($english->stateLabel($state), $german->stateLabel($state), ($state ?? 'null') . ' needs a German label');
@@ -825,6 +849,83 @@ final class GermanDecisionPathTest extends TestCase
             self::assertNotSame($english, FindingPromotionSnapshot::blockerLabel($blocker, $plain), $blocker . ' reads German');
         }
         self::assertSame('some_new_blocker', FindingPromotionSnapshot::blockerLabel('some_new_blocker', $plain), 'an unknown blocker stays the owner\'s identifier');
+    }
+
+    /**
+     * The Map and Search pages read German around agent-map's answer: symbol names, paths and
+     * the owners' identifiers stay as reported, and an English project keeps its English pages.
+     */
+    public function testTheMapAndSearchPagesReadGerman(): void
+    {
+        $fixture = new MapFixture('agent_ui_german_map_');
+        try {
+            $greeter = "<?php\n\nnamespace App;\n\nfinal class Greeter\n{\n    public function greet(string \$name): string\n    {\n        return 'hello ' . \$name;\n    }\n}\n";
+            $fixture->writeMap([[
+                'path' => 'src/Greeter.php',
+                'sha256' => $fixture->writeFile('src/Greeter.php', $greeter),
+                'namespace' => 'App',
+                'symbols' => [MapFixture::classSymbol('Greeter', 'App\\Greeter', 5, 11, [MapFixture::method('greet', 7, 10)])],
+            ]], sourceDigest: 'sha256:map-current');
+            $fixture->writeFile('.agent-loop/todo/board.md', "# Board Metadata\n\n- **Project prefix:** APP\n");
+            $pages = [
+                '/map' => ['Code Search &amp; Architecture', 'Search Index Readiness', 'Show source preview for each hit'],
+                '/map?q=Greeter' => ['Result Provenance', 'Channel ranks', 'none — no derived index answered'],
+                '/map/graph' => ['Evidence boundaries', 'Edges &amp; evidence'],
+                '/map/symbol?id=class:App\\Greeter' => ['Symbol Facts', 'Open Source', 'No incoming callers recorded in the map index.'],
+                '/map/source?path=src/Greeter.php' => ['Symbols in this file', 'Indexed symbols'],
+                '/map/impact?target=method:App\\Greeter::greet' => ['What can notice a change here', 'Blast Radius', 'Nothing in the indexed map depends on this node.'],
+                '/search?q=symbol Greeter' => ['What are you looking for?', 'Symbols'],
+                '/search?q=finding Greeter' => ['Unavailable — not searched.', 'This project has no Learning root, so agent-learning has nothing to search.'],
+            ];
+            $page = static function (string $path) use ($fixture): string {
+                // Each page here carries at most one query parameter.
+                [$route, $query] = array_pad(explode('?', $path, 2), 2, '');
+                [$name, $value] = array_pad(explode('=', $query, 2), 2, '');
+                $parameters = $name === '' ? [] : [$name => $value];
+                $response = (new Application($fixture->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('GET', $route, query: $parameters));
+                self::assertSame(200, $response->status, $path);
+
+                return $response->body;
+            };
+            // Beyond self::shows(): a source's reason follows its heading on the next line.
+            $shows = static fn(string $html, string $text): bool => self::shows($html, $text) || str_contains($html, "\n                    " . $text . ' ');
+
+            foreach ($pages as $path => $texts) {
+                $html = $page($path);
+                foreach ($texts as $text) {
+                    self::assertTrue($shows($html, $text), $path . ' shows ' . $text);
+                }
+            }
+            self::assertStringContainsString('matched in agent-map query', $page('/search?q=symbol Greeter'));
+
+            $fixture->writeFile('.agent-loop/init.json', json_encode(['prompting' => ['language' => 'de']], JSON_THROW_ON_ERROR));
+            $german = self::catalog('de');
+            foreach ($pages as $path => $texts) {
+                $html = $page($path);
+                self::assertStringContainsString('<html lang="de">', $html, $path);
+                foreach ($texts as $text) {
+                    self::assertNotSame($text, $german->text($text), $text . ' needs a German translation');
+                    self::assertTrue($shows($html, $german->text($text)), $path . ' shows the German for ' . $text);
+                    self::assertFalse($shows($html, $text), $path . ' still shows ' . $text);
+                }
+            }
+            $map = $page('/map');
+            self::assertStringContainsString('<title>Code-Suche · agent-ui</title>', $map);
+            self::assertMatchesRegularExpression('/<span class="pill pill--ok">\s*bereit\s*<\/span>/', $map, 'agent-map\'s readiness state reads German');
+            $symbols = $page('/search?q=symbol Greeter');
+            self::assertStringContainsString('gefunden in Abfrage von agent-map', $symbols);
+            self::assertStringContainsString('App\\Greeter', $symbols, 'the symbol name stays agent-map\'s');
+            self::assertStringContainsString('<code>src/Greeter.php:5-11</code>', $page('/map/symbol?id=class:App\\Greeter'), 'the path stays as indexed');
+
+            // A changed file leaves the map stale: /search says so with the state label /map shows.
+            $fixture->writeFile('src/Greeter.php', $greeter . "// changed\n");
+            self::assertMatchesRegularExpression('/<span class="pill pill--attention">\s*veraltet\s*<\/span>/', $page('/map'));
+            self::assertStringContainsString('agent-map meldet für seinen Index den Zustand „veraltet“ (1 Datei(en) seit dem Aufbau geändert)', $page('/search?q=symbol Greeter'));
+            $fixture->writeFile('.agent-loop/init.json', json_encode(['prompting' => ['language' => 'en']], JSON_THROW_ON_ERROR));
+            self::assertStringContainsString('agent-map reports its index as stale (1 file(s) changed since it was built)', $page('/search?q=symbol Greeter'), 'an English page keeps the token');
+        } finally {
+            $fixture->remove();
+        }
     }
 
     private function knowledgePage(string $path): string

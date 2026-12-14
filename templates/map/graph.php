@@ -4,12 +4,22 @@ use voku\AgentUi\Integration\AgentMap\MapGraphNode;
 use voku\AgentUi\Integration\AgentMap\MapGraphSnapshot;
 use voku\AgentUi\Integration\AgentMap\MapReadinessSnapshot;
 use voku\AgentUi\View\TemplateRenderer;
+$t ??= TemplateRenderer::english();
+$plain ??= TemplateRenderer::englishPlainText();
+$stateLabel ??= TemplateRenderer::englishStateLabel();
 
 /** @var array{readiness: MapReadinessSnapshot, graph: MapGraphSnapshot|null} $model */
 $readiness = $model['readiness'];
 $graph = $model['graph'];
+// agent-ui's own title for the projection's scope; agent-map's region label stays as the owner wrote it.
+$graphTitle = static fn (MapGraphSnapshot $snapshot): string => match ($snapshot->scope) {
+    'architecture' => $plain('Architecture regions'),
+    'files' => $plain('File coupling overview'),
+    'region' => $plain('%s · file coupling', (string) $snapshot->regionLabel),
+    default => $snapshot->title,
+};
 
-$title = 'Architecture Graph · agent-ui';
+$title = $plain('Architecture Graph') . ' · agent-ui';
 $nav = 'map';
 $projectLabel = null;
 require __DIR__ . '/../layout/header.php';
@@ -85,39 +95,39 @@ $nodeTargets = [];
 foreach ($graph?->nodes ?? [] as $node) {
     $isRegion = $graph?->scope === 'architecture' && $node->regionId !== null;
     $nodeTargets[$node->id] = $isRegion
-        ? ['href' => '/map/graph?region=' . rawurlencode((string) $node->regionId), 'label' => 'Drill into region']
-        : ['href' => '/map?q=' . rawurlencode($node->file ?? $node->label), 'label' => 'Search the code map'];
+        ? ['href' => '/map/graph?region=' . rawurlencode((string) $node->regionId), 'label' => $plain('Drill into region')]
+        : ['href' => '/map?q=' . rawurlencode($node->file ?? $node->label), 'label' => $plain('Search the code map')];
 }
 ?>
 
-<p class="crumbs"><a href="/map">Code Map</a><span>/</span><a href="/map/graph">Graph</a><?php if ($graph?->regionLabel !== null): ?><span>/</span><?= TemplateRenderer::escape($graph->regionLabel) ?><?php endif; ?></p>
+<p class="crumbs"><a href="/map"><?= $t('Code Map') ?></a><span>/</span><a href="/map/graph"><?= $t('Graph') ?></a><?php if ($graph?->regionLabel !== null): ?><span>/</span><?= TemplateRenderer::escape($graph->regionLabel) ?><?php endif; ?></p>
 
 <div class="page-head">
-    <h1><?= TemplateRenderer::escape($graph?->title ?? 'Architecture Graph') ?></h1>
-    <p class="lede">Human-readable architecture and file coupling projected from agent-map. The UI presents owner-derived regions, weights and signals; it does not invent a second architecture model.</p>
+    <h1><?= TemplateRenderer::escape($graph === null ? $plain('Architecture Graph') : $graphTitle($graph)) ?></h1>
+    <p class="lede"><?= $t('Human-readable architecture and file coupling projected from agent-map. The UI presents owner-derived regions, weights and signals; it does not invent a second architecture model.') ?></p>
 </div>
 
 <?php if ($readiness->status === 'stale'): ?>
     <section class="panel panel--attention">
-        <strong>Map is stale.</strong>
-        <p class="note">This graph reflects the indexed snapshot, not necessarily the current working tree. Refresh agent-map before treating it as current evidence.</p>
+        <strong><?= $t('Map is stale.') ?></strong>
+        <p class="note"><?= $t('This graph reflects the indexed snapshot, not necessarily the current working tree. Refresh agent-map before treating it as current evidence.') ?></p>
     </section>
 <?php endif; ?>
 
 <?php if ($graph === null): ?>
     <section class="panel <?= $readiness->status === 'missing' ? '' : 'panel--danger' ?>">
-        <h2>No usable code map</h2>
+        <h2><?= $t('No usable code map') ?></h2>
         <?php if ($readiness->status === 'missing'): ?>
-            <p class="muted">Build the project map first with <code>vendor/bin/agent-map build --root=.</code></p>
+            <p class="muted"><?= $t('Build the project map first with <code>vendor/bin/agent-map build --root=.</code>') ?></p>
         <?php else: ?>
-            <p class="muted">agent-map could not provide a graph projection from the current map.</p>
+            <p class="muted"><?= $t('agent-map could not provide a graph projection from the current map.') ?></p>
             <?php if ($readiness->failure !== null): ?><p class="note"><?= TemplateRenderer::escape($readiness->failure) ?></p><?php endif; ?>
         <?php endif; ?>
     </section>
 <?php else: ?>
     <?php if ($graph->breadcrumbs !== []): ?>
-        <p class="crumbs" aria-label="Architecture region path">
-            <a href="/map/graph">Architecture</a>
+        <p class="crumbs" aria-label="<?= $t('Architecture region path') ?>">
+            <a href="/map/graph"><?= $t('Architecture') ?></a>
             <?php foreach ($graph->breadcrumbs as $crumb): ?>
                 <span>/</span><a href="/map/graph?region=<?= rawurlencode($crumb['id']) ?>"><?= TemplateRenderer::escape($crumb['label']) ?></a>
             <?php endforeach; ?>
@@ -125,14 +135,14 @@ foreach ($graph?->nodes ?? [] as $node) {
     <?php endif; ?>
 
     <?php if ($graph->availableRegions !== []): ?>
-        <nav class="panel" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;margin-bottom:16px" aria-label="Available architecture regions">
-            <span class="small faint" style="font-weight:600;margin-right:4px">Regions:</span>
-            <a href="/map/graph" class="pill <?= $graph->scope === 'architecture' ? 'pill--accent' : 'pill--neutral' ?>" style="text-decoration:none">All regions (<?= count($graph->availableRegions) ?>)</a>
+        <nav class="panel" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;margin-bottom:16px" aria-label="<?= $t('Available architecture regions') ?>">
+            <span class="small faint" style="font-weight:600;margin-right:4px"><?= $t('Regions:') ?></span>
+            <a href="/map/graph" class="pill <?= $graph->scope === 'architecture' ? 'pill--accent' : 'pill--neutral' ?>" style="text-decoration:none"><?= $t('All regions (%d)', count($graph->availableRegions)) ?></a>
             <?php foreach ($graph->availableRegions as $regionItem): ?>
                 <a href="/map/graph?region=<?= rawurlencode($regionItem['id']) ?>"
                    class="pill <?= ($graph->regionId === $regionItem['id']) ? 'pill--accent' : 'pill--neutral' ?>"
                    style="text-decoration:none"
-                   title="<?= TemplateRenderer::escape($regionItem['label']) ?> (<?= $regionItem['fileCount'] ?> files)">
+                   title="<?= $t('%s (%d files)', $regionItem['label'], $regionItem['fileCount']) ?>">
                     <?= TemplateRenderer::escape($regionItem['label']) ?> <span class="faint">(<?= $regionItem['fileCount'] ?>)</span>
                 </a>
             <?php endforeach; ?>
@@ -141,70 +151,70 @@ foreach ($graph?->nodes ?? [] as $node) {
 
     <section class="panel panel--accent">
         <div class="action__head">
-            <strong><?= TemplateRenderer::escape($graph->scope === 'architecture' ? 'Architecture overview' : 'File coupling') ?></strong>
-            <span class="pill pill--neutral"><?= count($graph->nodes) ?> / <?= $graph->totalNodeCount ?> nodes</span>
-            <span class="pill pill--neutral"><?= count($graph->edges) ?> / <?= $graph->totalEdgeCount ?> edges</span>
+            <strong><?= TemplateRenderer::escape($graph->scope === 'architecture' ? $plain('Architecture overview') : $plain('File coupling')) ?></strong>
+            <span class="pill pill--neutral"><?= $t('%d / %d nodes', count($graph->nodes), $graph->totalNodeCount) ?></span>
+            <span class="pill pill--neutral"><?= $t('%d / %d edges', count($graph->edges), $graph->totalEdgeCount) ?></span>
         </div>
         <dl class="kv" style="margin-top:12px">
-            <dt>Source</dt><dd>agent-map discovery projection</dd>
-            <dt>Map digest</dt><dd><span class="mono small"><?= TemplateRenderer::escape(substr($graph->mapDigest, 0, 20)) ?>…</span></dd>
-            <dt>Ranking</dt><dd>weighted degree for nodes, coupling weight for edges</dd>
+            <dt><?= $t('Source') ?></dt><dd><?= $t('agent-map discovery projection') ?></dd>
+            <dt><?= $t('Map digest') ?></dt><dd><span class="mono small"><?= TemplateRenderer::escape(substr($graph->mapDigest, 0, 20)) ?>…</span></dd>
+            <dt><?= $t('Ranking') ?></dt><dd><?= $t('weighted degree for nodes, coupling weight for edges') ?></dd>
         </dl>
         <?php if ($graph->isTruncated()): ?>
-            <p class="note">The visualization is intentionally bounded. It shows the strongest <?= count($graph->nodes) ?> nodes and <?= count($graph->edges) ?> connecting edges instead of asking your browser to negotiate with the entire repository at once.</p>
+            <p class="note"><?= $t('The visualization is intentionally bounded. It shows the strongest %d nodes and %d connecting edges instead of asking your browser to negotiate with the entire repository at once.', count($graph->nodes), count($graph->edges)) ?></p>
         <?php endif; ?>
     </section>
 
-    <p class="eyebrow">Evidence boundaries</p>
-    <section class="panel" aria-label="Map evidence coverage">
-        <p class="note">This view is a bounded coupling projection, not a runtime trace, dependency-completeness proof or security audit. An absent edge does not establish that two components are independent.</p>
+    <p class="eyebrow"><?= $t('Evidence boundaries') ?></p>
+    <section class="panel" aria-label="<?= $t('Map evidence coverage') ?>">
+        <p class="note"><?= $t('This view is a bounded coupling projection, not a runtime trace, dependency-completeness proof or security audit. An absent edge does not establish that two components are independent.') ?></p>
         <dl class="kv">
-            <dt>Analysis backend</dt><dd><code><?= TemplateRenderer::escape($readiness->backend) ?></code></dd>
-            <dt>Indexed files</dt><dd><?= $readiness->fileCount ?></dd>
-            <dt>Indexed source relations</dt><dd><?= $readiness->relationCount ?></dd>
-            <dt>Index diagnostics</dt><dd><?= $readiness->diagnosticCount ?></dd>
-            <dt>Displayed graph</dt><dd><?= count($graph->nodes) ?> / <?= $graph->totalNodeCount ?> nodes; <?= count($graph->edges) ?> / <?= $graph->totalEdgeCount ?> edges</dd>
+            <dt><?= $t('Analysis backend') ?></dt><dd><code><?= TemplateRenderer::escape($readiness->backend) ?></code></dd>
+            <dt><?= $t('Indexed files') ?></dt><dd><?= $readiness->fileCount ?></dd>
+            <dt><?= $t('Indexed source relations') ?></dt><dd><?= $readiness->relationCount ?></dd>
+            <dt><?= $t('Index diagnostics') ?></dt><dd><?= $readiness->diagnosticCount ?></dd>
+            <dt><?= $t('Displayed graph') ?></dt><dd><?= $t('%d / %d nodes; %d / %d edges', count($graph->nodes), $graph->totalNodeCount, count($graph->edges), $graph->totalEdgeCount) ?></dd>
         </dl>
         <?php if (str_contains($readiness->backend, 'structural-only')): ?>
-            <p class="note">Structural-only analysis does not resolve semantic call targets. Missing calls are unavailable evidence, not proof that calls do not exist.</p>
+            <p class="note"><?= $t('Structural-only analysis does not resolve semantic call targets. Missing calls are unavailable evidence, not proof that calls do not exist.') ?></p>
         <?php endif; ?>
         <?php if ($readiness->relationCount === 0): ?>
-            <p class="note">The index reports zero source relations. Check the indexed scope and backend capabilities before treating an empty graph as meaningful.</p>
+            <p class="note"><?= $t('The index reports zero source relations. Check the indexed scope and backend capabilities before treating an empty graph as meaningful.') ?></p>
         <?php elseif ($graph->edges === []): ?>
-            <p class="note">The index contains source relations, but no coupling edges connect the displayed nodes. Region filtering, graph bounds or relation coverage can explain this result.</p>
+            <p class="note"><?= $t('The index contains source relations, but no coupling edges connect the displayed nodes. Region filtering, graph bounds or relation coverage can explain this result.') ?></p>
         <?php endif; ?>
         <?php if ($readiness->diagnosticCount > 0): ?>
-            <p class="note">The index contains diagnostics. Review them before making completeness claims about the graph.</p>
+            <p class="note"><?= $t('The index contains diagnostics. Review them before making completeness claims about the graph.') ?></p>
         <?php endif; ?>
     </section>
 
     <?php if ($graph->nodes !== []): ?>
-        <p class="eyebrow">Start exploring</p>
-        <section class="panel" aria-label="Map orientation">
-            <p class="note">These are the first <?= min(3, count($graph->nodes)) ?> nodes in agent-map's coupling ranking. This is a reading order, not an application execution flow.</p>
+        <p class="eyebrow"><?= $t('Start exploring') ?></p>
+        <section class="panel" aria-label="<?= $t('Map orientation') ?>">
+            <p class="note"><?= $t('These are the first %d nodes in agent-map\'s coupling ranking. This is a reading order, not an application execution flow.', min(3, count($graph->nodes))) ?></p>
             <ol class="stack">
                 <?php foreach (array_slice($graph->nodes, 0, 3) as $node): ?>
                     <li>
                         <a href="<?= TemplateRenderer::escape($nodeTargets[$node->id]['href']) ?>"><?= TemplateRenderer::escape($node->label) ?></a>
-                        <span class="small muted"><?= $node->kind === 'file' ? 'File' : 'Region' ?> · weighted degree <?= number_format($node->weight, 2, '.', '') ?></span>
+                        <span class="small muted"><?= $node->kind === 'file' ? $t('File') : $t('Region') ?> · <?= $t('weighted degree %s', number_format($node->weight, 2, '.', '')) ?></span>
                     </li>
                 <?php endforeach; ?>
             </ol>
         </section>
     <?php endif; ?>
 
-    <p class="eyebrow">Graph</p>
+    <p class="eyebrow"><?= $t('Graph') ?></p>
     <section class="panel graph-explorer" style="overflow-x:auto" data-graph-explorer>
         <?php if ($graph->nodes === []): ?>
-            <p class="empty">No graph nodes are available for this scope.</p>
+            <p class="empty"><?= $t('No graph nodes are available for this scope.') ?></p>
         <?php else: ?>
             <div class="graph-explorer__bar" data-graph-toolbar hidden>
-                <span class="small faint">View</span>
-                <button type="button" class="btn btn--small" data-graph-zoom="in" aria-label="Zoom in">+</button>
-                <button type="button" class="btn btn--small" data-graph-zoom="out" aria-label="Zoom out">&minus;</button>
-                <button type="button" class="btn btn--small" data-graph-zoom="fit">Fit</button>
-                <span class="small faint">Drag to pan, scroll to zoom, click a node to focus its neighbourhood.</span>
-                <button type="button" class="btn btn--small" data-graph-clear hidden>Clear focus</button>
+                <span class="small faint"><?= $t('View') ?></span>
+                <button type="button" class="btn btn--small" data-graph-zoom="in" aria-label="<?= $t('Zoom in') ?>">+</button>
+                <button type="button" class="btn btn--small" data-graph-zoom="out" aria-label="<?= $t('Zoom out') ?>">&minus;</button>
+                <button type="button" class="btn btn--small" data-graph-zoom="fit"><?= $t('Fit') ?></button>
+                <span class="small faint"><?= $t('Drag to pan, scroll to zoom, click a node to focus its neighbourhood.') ?></span>
+                <button type="button" class="btn btn--small" data-graph-clear hidden><?= $t('Clear focus') ?></button>
             </div>
             <?php
             $maximumEdgeWeight = 0.0;
@@ -223,8 +233,8 @@ foreach ($graph?->nodes ?? [] as $node) {
                     .graph-node-link:hover rect { fill: var(--surface-alt); stroke: var(--accent); stroke-width: 2.5px; }
                     .graph-node-link:focus rect { stroke: var(--accent); stroke-width: 3px; }
                 </style>
-                <title id="map-graph-title"><?= TemplateRenderer::escape($graph->title) ?></title>
-                <desc id="map-graph-desc">A bounded agent-map coupling graph. Nodes are ordered by weighted degree and edges by coupling weight. The tables below contain the same information.</desc>
+                <title id="map-graph-title"><?= TemplateRenderer::escape($graphTitle($graph)) ?></title>
+                <desc id="map-graph-desc"><?= $t('A bounded agent-map coupling graph. Nodes are ordered by weighted degree and edges by coupling weight. The tables below contain the same information.') ?></desc>
 
                 <?php foreach ($graph->edges as $edge): ?>
                     <?php
@@ -254,7 +264,7 @@ foreach ($graph?->nodes ?? [] as $node) {
                         stroke="var(--ink-faint)"
                         stroke-opacity="0.38"
                         stroke-width="<?= number_format($strokeWidth, 2, '.', '') ?>"
-                    ><title><?= TemplateRenderer::escape($sourceLabel . ' ↔ ' . $targetLabel . ' · weight ' . number_format($edge->weight, 2, '.', '') . ($signalParts !== [] ? ' · ' . implode(', ', $signalParts) : '')) ?></title></line>
+                    ><title><?= TemplateRenderer::escape($sourceLabel . ' ↔ ' . $targetLabel . ' · ' . $plain('weight %s', number_format($edge->weight, 2, '.', '')) . ($signalParts !== [] ? ' · ' . implode(', ', $signalParts) : '')) ?></title></line>
                 <?php endforeach; ?>
 
                 <?php foreach ($graph->nodes as $node): ?>
@@ -262,11 +272,11 @@ foreach ($graph?->nodes ?? [] as $node) {
                     $position = $positions[$node->id] ?? ['x' => 500.0, 'y' => 350.0];
                     $displayLabel = strlen($node->label) > 22 ? substr($node->label, 0, 21) . '…' : $node->label;
                     $subtitle = $node->kind === 'file'
-                        ? 'weight ' . number_format($node->weight, 1, '.', '')
-                        : $node->fileCount . ' files · ' . number_format($node->weight, 1, '.', '');
+                        ? $plain('weight %s', number_format($node->weight, 1, '.', ''))
+                        : $plain('%d files', $node->fileCount) . ' · ' . number_format($node->weight, 1, '.', '');
                     $nodeTitle = $node->kind === 'file' && $node->file !== null
-                        ? $node->file . ' · weighted degree ' . number_format($node->weight, 2, '.', '')
-                        : $node->label . ' · ' . $node->fileCount . ' files · external coupling ' . number_format($node->weight, 2, '.', '');
+                        ? $node->file . ' · ' . $plain('weighted degree %s', number_format($node->weight, 2, '.', ''))
+                        : $node->label . ' · ' . $plain('%d files', $node->fileCount) . ' · ' . $plain('external coupling %s', number_format($node->weight, 2, '.', ''));
                     // Node identities are owner strings — a file node's id is its
                     // repository path — so the neighbour set travels as JSON
                     // rather than as a delimiter a path could contain.
@@ -297,7 +307,7 @@ foreach ($graph?->nodes ?? [] as $node) {
                     </a>
                 <?php endforeach; ?>
             </svg>
-            <p class="note"><?= $graph->scope === 'architecture' ? 'Select a region to drill down into its strongest file couplings.' : 'Select a file to search the code map for its symbols and context.' ?></p>
+            <p class="note"><?= $graph->scope === 'architecture' ? $t('Select a region to drill down into its strongest file couplings.') : $t('Select a file to search the code map for its symbols and context.') ?></p>
 
             <?php // Every panel below is rendered from the same snapshot the graph
                   // and the tables use. The enhancement script only reveals one of
@@ -307,14 +317,14 @@ foreach ($graph?->nodes ?? [] as $node) {
                      id="graph-detail-<?= TemplateRenderer::escape($node->id) ?>"
                      data-graph-detail="<?= TemplateRenderer::escape($node->id) ?>"
                      role="group"
-                     aria-label="<?= TemplateRenderer::escape($node->label) ?> detail"
+                     aria-label="<?= $t('%s detail', $node->label) ?>"
                      tabindex="-1"
                      hidden>
                     <div class="action__head">
                         <strong><?= TemplateRenderer::escape($node->label) ?></strong>
                         <span class="pill pill--neutral"><?= TemplateRenderer::escape($node->kind) ?></span>
-                        <span class="pill pill--neutral"><?= $node->fileCount ?> file<?= $node->fileCount === 1 ? '' : 's' ?></span>
-                        <span class="pill pill--neutral">weighted degree <?= number_format($node->weight, 3, '.', '') ?></span>
+                        <span class="pill pill--neutral"><?= $node->fileCount === 1 ? $t('%d file', $node->fileCount) : $t('%d files', $node->fileCount) ?></span>
+                        <span class="pill pill--neutral"><?= $t('weighted degree %s', number_format($node->weight, 3, '.', '')) ?></span>
                     </div>
                     <?php if ($node->file !== null): ?>
                         <p class="mono small" style="margin-top:8px"><?= TemplateRenderer::escape($node->file) ?></p>
@@ -322,34 +332,34 @@ foreach ($graph?->nodes ?? [] as $node) {
                     <div class="graph-detail__links">
                         <a class="btn btn--small" href="<?= TemplateRenderer::escape($nodeTargets[$node->id]['href']) ?>"><?= TemplateRenderer::escape($nodeTargets[$node->id]['label']) ?></a>
                         <?php if ($node->file !== null): ?>
-                            <a class="btn btn--small" href="/map/source?path=<?= rawurlencode($node->file) ?>">Open source</a>
+                            <a class="btn btn--small" href="/map/source?path=<?= rawurlencode($node->file) ?>"><?= $t('Open source') ?></a>
                         <?php endif; ?>
                     </div>
                     <?php $neighbours = $neighbourIds[$node->id] ?? []; ?>
                     <?php if ($neighbours === []): ?>
-                        <p class="note">No coupling edge in this bounded view connects this node.</p>
+                        <p class="note"><?= $t('No coupling edge in this bounded view connects this node.') ?></p>
                     <?php else: ?>
-                        <p class="small faint" style="margin-top:12px">Coupled with <?= count($neighbours) ?> displayed node<?= count($neighbours) === 1 ? '' : 's' ?>:</p>
+                        <p class="small faint" style="margin-top:12px"><?= count($neighbours) === 1 ? $t('Coupled with %d displayed node:', count($neighbours)) : $t('Coupled with %d displayed nodes:', count($neighbours)) ?></p>
                         <div class="graph-detail__neighbours">
                             <?php foreach ($neighbours as $neighbourId): ?>
                                 <button type="button" class="pill pill--neutral" data-graph-select="<?= TemplateRenderer::escape($neighbourId) ?>"><?= TemplateRenderer::escape($nodesById[$neighbourId]->label ?? $neighbourId) ?></button>
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
-                    <p class="note">Focus dims the rest of the drawing only. The tables below always list the complete bounded projection.</p>
+                    <p class="note"><?= $t('Focus dims the rest of the drawing only. The tables below always list the complete bounded projection.') ?></p>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
     </section>
 
-    <p class="eyebrow">Nodes</p>
+    <p class="eyebrow"><?= $t('Nodes') ?></p>
     <section class="panel">
         <?php if ($graph->nodes === []): ?>
-            <p class="empty">No nodes.</p>
+            <p class="empty"><?= $t('No nodes.') ?></p>
         <?php else: ?>
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Node</th><th>Kind</th><th>Files</th><th>Weighted degree</th></tr></thead>
+                    <thead><tr><th><?= $t('Node') ?></th><th><?= $t('Kind') ?></th><th><?= $t('Files') ?></th><th><?= $t('Weighted degree') ?></th></tr></thead>
                     <tbody>
                     <?php foreach ($graph->nodes as $node): ?>
                         <tr>
@@ -373,14 +383,14 @@ foreach ($graph?->nodes ?? [] as $node) {
         <?php endif; ?>
     </section>
 
-    <p class="eyebrow">Edges &amp; evidence</p>
+    <p class="eyebrow"><?= $t('Edges &amp; evidence') ?></p>
     <section class="panel">
         <?php if ($graph->edges === []): ?>
-            <p class="empty">No coupling edges connect the displayed nodes.</p>
+            <p class="empty"><?= $t('No coupling edges connect the displayed nodes.') ?></p>
         <?php else: ?>
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Source</th><th>Target</th><th>Weight</th><th>Signals</th></tr></thead>
+                    <thead><tr><th><?= $t('Source') ?></th><th><?= $t('Target') ?></th><th><?= $t('Weight') ?></th><th><?= $t('Signals') ?></th></tr></thead>
                     <tbody>
                     <?php foreach ($graph->edges as $edge): ?>
                         <?php
