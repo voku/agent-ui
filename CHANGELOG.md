@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-14
+
 ### Changed
 
 - With German, the Overview, the board, the new-card form, the Workflow tab (its developer briefing included, also in `progress.json`) and the Contract page read German, as does the footer on every page: headings, labels, buttons, help text, filter options, placeholders, aria labels and titles. Owner text stays as the owner wrote it: card titles, lanes, board statuses, the Contract's goal and paths, commands and step labels.
