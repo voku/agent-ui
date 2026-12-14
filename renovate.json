@@ -9,6 +9,21 @@
         "phpunit/phpunit"
       ],
       "allowedVersions": "<13"
+    },
+    {
+      "description": "Direct owners of the skills and subagents agent-ui commits: raise the floor on every release, so this PR's test and lowest-supported jobs resolve the same version of these owners, and the managed-assets-sync workflow regenerates their assets in the same PR. voku/agent-session and voku/agent-skills also supply skills but arrive only through agent-loop, so their releases get no PR here.",
+      "matchManagers": [
+        "composer"
+      ],
+      "matchPackageNames": [
+        "voku/agent-loop",
+        "voku/agent-learning",
+        "voku/agent-recall-compiler"
+      ],
+      "rangeStrategy": "bump"
     }
+  ],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
   ]
 }

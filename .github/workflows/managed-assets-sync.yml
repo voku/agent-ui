@@ -1,0 +1,170 @@
+name: Managed assets sync
+
+# On a Renovate dependency PR, regenerate the committed managed skills, subagents and instructions with
+# agent-loop's own install-assets command against the dependencies CI's test job resolves, and add them to
+# that same PR as one commit. Nothing is committed when nothing changed, when a dry run would overwrite a
+# locally edited managed entry or an unmanaged (project-owned) target, or when files outside the managed
+# asset paths would change. ManagedSkillProjectionTest stays the independent guard in CI.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: managed-assets-sync-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    # Only Renovate's own PRs from a branch of this repository; never forks or other authors.
+    if: >-
+      github.event.pull_request.user.login == 'renovate[bot]'
+      && github.actor == 'renovate[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && startsWith(github.event.pull_request.head.ref, 'renovate/')
+    runs-on: ubuntu-latest
+    # Dependency installation and asset generation run without any write credential.
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+      # The same resolution as CI's test job: no lock is committed, so this installs the newest allowed graph.
+      - run: composer install --no-interaction --prefer-dist
+      - name: Refuse to overwrite local or project-owned content
+        run: |
+          set -euo pipefail
+          for host in claude codex; do
+            out=$(vendor/bin/agent-loop setup install-assets --agent="$host" --skip-git-config --dry-run 2>&1) || { echo "$out"; exit 1; }
+            echo "$out"
+            if grep -E 'would be lost|\[FAIL\]|unmanaged target' <<<"$out"; then
+              echo "::error::install-assets would overwrite local or project-owned content for $host; sync it by hand and review the diff."
+              exit 1
+            fi
+          done
+      - name: Regenerate managed assets
+        run: |
+          set -euo pipefail
+          for host in claude codex; do
+            vendor/bin/agent-loop setup install-assets --agent="$host" --skip-git-config
+          done
+      - name: Check that a second sync would change nothing
+        run: |
+          set -euo pipefail
+          for host in claude codex; do
+            out=$(vendor/bin/agent-loop setup install-assets --agent="$host" --skip-git-config --dry-run 2>&1)
+            if grep -E '^\[DRY-RUN\] sync (skills|subagents): (install|update|replace|remove)' <<<"$out"; then
+              echo "::error::install-assets does not converge for $host."
+              exit 1
+            fi
+          done
+      - name: Collect the managed-asset diff
+        id: diff
+        run: |
+          set -euo pipefail
+          changes=$(git status --porcelain --untracked-files=all)
+          if [ -z "$changes" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$changes"
+          unexpected=$(cut -c4- <<<"$changes" | grep -vE '^"?(\.claude|\.codex)/(skills|agents)/|^(AGENTS|CLAUDE)\.md$' || true)
+          if [ -n "$unexpected" ]; then
+            echo "::error::install-assets changed files outside the managed asset paths:"
+            echo "$unexpected"
+            exit 1
+          fi
+          git add -A -- .claude .codex AGENTS.md CLAUDE.md
+          git diff --cached --binary > managed-assets.patch
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: managed-assets-patch
+          path: managed-assets.patch
+          retention-days: 3
+
+  commit:
+    needs: generate
+    if: needs.generate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    # Only this job can write: it applies the generated patch, pushes it and dispatches CI. It runs no
+    # dependency or project code.
+    permissions:
+      contents: write
+      actions: write
+    env:
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GH_TOKEN: ${{ github.token }}
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: managed-assets-patch
+          path: ${{ runner.temp }}/patch
+      - name: Commit the regenerated managed assets
+        run: |
+          set -euo pipefail
+          git apply --index "$RUNNER_TEMP/patch/managed-assets.patch"
+          # The patch comes from the job that ran dependency code: check its paths again here, before anything
+          # is committed with a write credential.
+          unexpected=$(git diff --cached --no-renames --name-only | grep -vE '^(\.claude|\.codex)/(skills|agents)/|^(AGENTS|CLAUDE)\.md$' || true)
+          if [ -n "$unexpected" ]; then
+            echo "::error::The generated patch touches files outside the managed asset paths:"
+            echo "$unexpected"
+            exit 1
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'chore(deps): sync managed assets' \
+                     -m "Regenerated with agent-loop setup install-assets for claude and codex against the dependencies this Renovate PR resolves (base $HEAD_SHA)."
+      - name: Push without overwriting a newer branch head
+        run: |
+          set -euo pipefail
+          remote=$(git ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)
+          if [ "$remote" = "$HEAD_SHA" ]; then
+            # A plain push: GitHub refuses it when the branch moved meanwhile.
+            git push origin "HEAD:refs/heads/$HEAD_REF"
+            echo "SYNC_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # A re-run after an earlier attempt pushed but failed to start CI: reuse that commit when it is exactly
+          # this sync on top of the same Renovate head, and only dispatch CI again.
+          git fetch --no-tags --depth=2 origin "refs/heads/$HEAD_REF"
+          if [ "$(git rev-parse FETCH_HEAD^)" = "$HEAD_SHA" ] \
+            && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+            echo "The sync commit $remote is already on $HEAD_REF; dispatching CI for it."
+            echo "SYNC_SHA=$remote" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "::error::$HEAD_REF moved from $HEAD_SHA to $remote; the synchronize event of the new head syncs again."
+          exit 1
+      - name: Run CI on the pushed head
+        run: |
+          set -euo pipefail
+          # Pushes made with this token start no workflow, but a dispatch does.
+          gh workflow run ci.yml --repo "$REPOSITORY" --ref "$HEAD_REF"
+          for attempt in $(seq 1 30); do
+            run=$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?event=workflow_dispatch&head_sha=$SYNC_SHA" --jq '.workflow_runs[0].html_url // empty')
+            if [ -n "$run" ]; then
+              echo "CI for $SYNC_SHA: $run"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::No CI run started for $SYNC_SHA."
+          exit 1
