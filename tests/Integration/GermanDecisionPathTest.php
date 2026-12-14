@@ -549,7 +549,136 @@ final class GermanDecisionPathTest extends TestCase
         if (preg_match('/<p data-error-message>([^<]*)<\/p>/', $response->body, $message) !== 1) {
             self::fail('The error page shows no message.');
         }
-        self::assertArrayNotHasKey(html_entity_decode($message[1]), $german, 'the owner\'s message stays as the owner sent it');
+        self::assertSame('agent-kanban hat keine Karte für die Aufgabe APP-404.', html_entity_decode($message[1], ENT_QUOTES), 'agent-ui\'s own refusal reads German (see testAgentUiRefusalsReadGermanAndKeepTheOwnersMessage for an owner\'s message)');
+    }
+
+    /**
+     * agent-ui's own refusals keep their English source text and arguments: the error page and
+     * the Prompt Workbench show them in the page's language, an owner's message stays an argument
+     * as given, and an English page keeps the English text it always had.
+     */
+    public function testAgentUiRefusalsReadGermanAndKeepTheOwnersMessage(): void
+    {
+        /** @var array<string, string> $german */
+        $german = require dirname(__DIR__, 2) . '/resources/i18n/de.php';
+        $sources = self::rejectionSources();
+        self::assertGreaterThan(50, count($sources));
+        foreach ($sources as $english => $file) {
+            if ($english === '%s') {
+                // An owner's message as the whole refusal: it stays as the owner gave it.
+                continue;
+            }
+            self::assertArrayHasKey($english, $german, $file . ' has no German entry for: ' . $english);
+            preg_match_all('/%(?:\d+\$)?[sd]/', $english, $placeholders);
+            preg_match_all('/%(?:\d+\$)?[sd]/', $german[$english], $translated);
+            self::assertSame($placeholders[0], $translated[0], 'Placeholders differ for: ' . $english);
+        }
+
+        $this->createTaskWithPendingContract();
+        $handle = fn(Request $request) => (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle($request);
+        $message = static function (string $body): string {
+            if (preg_match('/<p data-error-message>([^<]*)<\/p>/', $body, $message) !== 1) {
+                self::fail('The error page shows no message.');
+            }
+
+            return html_entity_decode($message[1], ENT_QUOTES);
+        };
+        $requests = [
+            'missing card' => [404, new Request('GET', '/task/APP-404')],
+            'expired form' => [400, new Request('POST', '/task/APP-1/approve', body: ['_csrf' => 'stale', 'revision' => '1', 'actor' => 'Lars'])],
+            'stale revision' => [400, new Request('POST', '/task/APP-1/approve', body: ['_csrf' => (new CsrfTokenManager())->token(), 'revision' => '7', 'actor' => 'Lars'])],
+        ];
+        /** @var array<string, string> $english */
+        $english = [];
+        foreach ($requests as $name => [$status, $request]) {
+            $response = $handle($request);
+            self::assertSame($status, $response->status, $name);
+            $english[$name] = $message($response->body);
+        }
+        self::assertSame('agent-kanban holds no card for task APP-404.', $english['missing card']);
+        self::assertSame('Invalid CSRF token.', $english['expired form']);
+        self::assertStringStartsWith('Contract approval refused by agent-loop: ', $english['stale revision']);
+        $ownerReason = substr($english['stale revision'], strlen('Contract approval refused by agent-loop: '));
+        self::assertNotSame('', $ownerReason);
+
+        $this->configureLanguage('de');
+        /** @var array<string, string> $shown */
+        $shown = [];
+        foreach ($requests as $name => [$status, $request]) {
+            $response = $handle($request);
+            self::assertSame($status, $response->status, $name);
+            self::assertStringContainsString('<html lang="de">', $response->body, $name);
+            $shown[$name] = $message($response->body);
+        }
+        self::assertSame('agent-kanban hat keine Karte für die Aufgabe APP-404.', $shown['missing card']);
+        self::assertSame('Ungültiges CSRF-Token.', $shown['expired form']);
+        self::assertSame('agent-loop hat die Freigabe des Contracts abgelehnt: ' . $ownerReason, $shown['stale revision'], 'agent-loop\'s reason stays as agent-loop gave it');
+
+        // The Prompt Workbench lists its own refusals in German, and Recall's or Loop's text as given.
+        $workbench = static function (array $fields) use ($handle): string {
+            /** @var array<string, string> $body */
+            $body = ['_csrf' => (new CsrfTokenManager())->token(), ...$fields];
+            $response = $handle(new Request('POST', '/prompts', body: $body));
+            self::assertSame(400, $response->status);
+            if (preg_match('#<ul class="workbench__errors">(.*?)</ul>#s', $response->body, $list) !== 1) {
+                self::fail('The Workbench lists no refusal.');
+            }
+            preg_match_all('#<li>([^<]*)</li>#', $list[1], $items);
+
+            return implode("\n", array_map(static fn(string $item): string => html_entity_decode($item, ENT_QUOTES), $items[1]));
+        };
+        self::assertSame("Die Aufgaben-ID ist erforderlich.\nFür den Prompt einer neuen Aufgabe ist ein Ziel erforderlich.\nWähle ausdrücklich ein Rezept für den Arbeits-Prompt.", $workbench(['action' => 'generate']));
+        self::assertSame('Unbekannte Aktion der Prompt Workbench.', $workbench(['action' => 'zzz']));
+        $authority = $workbench(['action' => 'generate', 'recipe' => 'test-driven-development', 'task_id' => 'APP-1', 'goal' => 'Make the greeting friendlier.']);
+        self::assertSame("Das Rezept test-driven-development braucht eine bestehende Aufgabe mit aktuellem Owner-Zustand.\nDas Rezept test-driven-development braucht die aktuelle Änderungsbefugnis des Workflows.", $authority);
+
+        $this->configureLanguage('en');
+        self::assertSame("Recipe test-driven-development requires an existing task with current owner state.\nRecipe test-driven-development requires current workflow mutation authority.", $workbench(['action' => 'generate', 'recipe' => 'test-driven-development', 'task_id' => 'APP-1', 'goal' => 'Make the greeting friendlier.']));
+        self::assertSame('Unknown prompt workbench action.', $workbench(['action' => 'zzz']));
+    }
+
+    /**
+     * The literal English source text of every `new RequestRejected(...)` in src/, keyed by
+     * text, read with PHP's tokenizer; a refusal whose text is not a literal fails the test.
+     *
+     * @return array<string, string>
+     */
+    private static function rejectionSources(): array
+    {
+        $root = dirname(__DIR__, 2);
+        $sources = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/src', \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $relative = substr($file->getPathname(), strlen($root) + 1);
+            $tokens = token_get_all((string) file_get_contents($file->getPathname()));
+            foreach ($tokens as $index => $token) {
+                if (!is_array($token) || $token[0] !== T_NEW) {
+                    continue;
+                }
+                $cursor = $index + 1;
+                while (is_array($tokens[$cursor] ?? null) && $tokens[$cursor][0] === T_WHITESPACE) {
+                    $cursor++;
+                }
+                if (!is_array($tokens[$cursor] ?? null) || $tokens[$cursor][1] !== 'RequestRejected') {
+                    continue;
+                }
+                $cursor++;
+                while (($tokens[$cursor] ?? null) === '(' || (is_array($tokens[$cursor] ?? null) && $tokens[$cursor][0] === T_WHITESPACE)) {
+                    $cursor++;
+                }
+                $argument = $tokens[$cursor] ?? null;
+                self::assertTrue(
+                    is_array($argument) && $argument[0] === T_CONSTANT_ENCAPSED_STRING && $argument[1][0] === "'",
+                    $relative . ' passes RequestRejected a text that is not a literal, so it cannot be translated',
+                );
+                $sources[self::literal(substr($argument[1], 1, -1))] ??= $relative;
+            }
+        }
+
+        return $sources;
     }
 
     /**

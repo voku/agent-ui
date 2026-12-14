@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use voku\AgentLoop\Workflow\WorkflowPromptEnvelope;
 use voku\AgentRecallCompiler\OperatingPromptRecipe;
 use voku\AgentUi\Feature\PromptWorkbench\PromptApplicabilityEvaluator;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationSnapshot;
 
 final class PromptApplicabilityEvaluatorTest extends TestCase
@@ -22,7 +23,7 @@ final class PromptApplicabilityEvaluatorTest extends TestCase
         );
 
         self::assertCount(1, $errors);
-        self::assertStringContainsString('requires current workflow mutation authority', $errors[0]);
+        self::assertStringContainsString('requires current workflow mutation authority', $errors[0]->getMessage());
     }
 
     /** Prove execution dispatch cannot escape the current task/authority boundary. */
@@ -35,8 +36,8 @@ final class PromptApplicabilityEvaluatorTest extends TestCase
         );
 
         self::assertCount(2, $errors);
-        self::assertStringContainsString('requires an existing task', $errors[0]);
-        self::assertStringContainsString('requires current workflow mutation authority', $errors[1]);
+        self::assertStringContainsString('requires an existing task', $errors[0]->getMessage());
+        self::assertStringContainsString('requires current workflow mutation authority', $errors[1]->getMessage());
     }
 
     /** Prove owner disagreements remain visible blockers rather than advisory decoration. */
@@ -58,8 +59,10 @@ final class PromptApplicabilityEvaluatorTest extends TestCase
 
         self::assertSame(
             ['agent-loop [run.contract_revision_mismatch]: Run and Contract revisions differ.'],
-            $errors,
+            array_map(static fn(RequestRejected $error): string => $error->getMessage(), $errors),
         );
+        // The owner's text is the argument, so no page language changes it.
+        self::assertSame('%s', $errors[0]->english);
     }
 
     /** Prove unverifiable persisted Recall context blocks Copy. */
@@ -72,7 +75,7 @@ final class PromptApplicabilityEvaluatorTest extends TestCase
         );
 
         self::assertCount(1, $errors);
-        self::assertStringContainsString('could not be verified', $errors[0]);
+        self::assertStringContainsString('could not be verified', $errors[0]->getMessage());
     }
 
     /** Prove read-only start recipes remain usable before mutation authority exists. */

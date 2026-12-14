@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Feature\Board;
 
-use InvalidArgumentException;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentKanban\CardMutationGateway;
@@ -258,7 +258,7 @@ final readonly class BoardAction
     {
         $value = trim($request->body[$key] ?? '');
         if ($value === '' || strlen($value) > $maxLength || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new InvalidArgumentException(sprintf('%s must be a non-empty value of at most %d bytes.', $key, $maxLength));
+            throw new RequestRejected('%s must be a non-empty value of at most %d bytes.', [$key, $maxLength]);
         }
 
         return $value;
@@ -271,7 +271,7 @@ final readonly class BoardAction
             return null;
         }
         if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new InvalidArgumentException(sprintf('%s contains invalid characters.', $key));
+            throw new RequestRejected('%s contains invalid characters.', [$key]);
         }
 
         return $value;

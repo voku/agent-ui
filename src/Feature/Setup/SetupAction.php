@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use voku\AgentLoop\Init\RepositorySetupOperation;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentLoop\RepositorySetupGateway;
 use voku\AgentUi\Integration\AgentLoop\ReviewPolicyGateway;
@@ -58,7 +59,7 @@ final readonly class SetupAction
             'setup_remove' => $this->remove($agent, $request),
             'setup_sync_policy' => $this->syncPolicy($agent),
             'setup_sync_git' => $this->syncGit(),
-            default => throw new InvalidArgumentException('Unknown setup action.'),
+            default => throw new RequestRejected('Unknown setup action.'),
         };
 
         // English source text with its arguments, so the notice reads in the page's language.
@@ -89,7 +90,7 @@ final readonly class SetupAction
         // undo, so the form states the intent explicitly rather than relying on
         // the button label alone.
         if (($request->body['confirm_remove'] ?? '') !== 'remove') {
-            throw new InvalidArgumentException('Removal was not confirmed, so nothing was removed.');
+            throw new RequestRejected('Removal was not confirmed, so nothing was removed.');
         }
 
         $this->requireLegal($agent, [RepositorySetupOperation::REMOVE_ASSETS]);
@@ -117,7 +118,7 @@ final readonly class SetupAction
             }
         }
         if (!in_array(RepositorySetupOperation::SYNC_GIT_INTEGRATION, $legal, true)) {
-            throw new InvalidArgumentException('Git integration sync is not currently a legal owner action.');
+            throw new RequestRejected('Git integration sync is not currently a legal owner action.');
         }
         $this->setup->syncGitIntegration();
     }
@@ -131,6 +132,6 @@ final readonly class SetupAction
             }
         }
 
-        throw new InvalidArgumentException('That setup action is not currently legal for this host.');
+        throw new RequestRejected('That setup action is not currently legal for this host.');
     }
 }

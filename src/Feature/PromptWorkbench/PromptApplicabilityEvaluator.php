@@ -6,12 +6,18 @@ namespace voku\AgentUi\Feature\PromptWorkbench;
 
 use voku\AgentLoop\Workflow\WorkflowPromptEnvelope;
 use voku\AgentRecallCompiler\OperatingPromptRecipe;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationSnapshot;
 
 final readonly class PromptApplicabilityEvaluator
 {
     /**
-     * @return list<string>
+     * Why the selected recipe may not become a prompt now, as agent-ui's own
+     * refusals: English source text with its arguments, translated where shown.
+     * An owner's text (Loop's disagreements, Recall's context problem) is an
+     * argument of '%s' and stays as the owner gave it.
+     *
+     * @return list<RequestRejected>
      */
     public function errors(
         OperatingPromptRecipe $recipe,
@@ -21,32 +27,43 @@ final readonly class PromptApplicabilityEvaluator
         $errors = [];
 
         if ($recipe->requiresTaskContext() && $workflow->mode !== WorkflowPromptEnvelope::MODE_CONTINUE) {
-            $errors[] = 'Recipe ' . $recipe->id . ' requires an existing task with current owner state.';
+            $errors[] = new RequestRejected('Recipe %s requires an existing task with current owner state.', [$recipe->id]);
         }
 
         foreach ($workflow->disagreements as $disagreement) {
-            $errors[] = sprintf(
+            $errors[] = new RequestRejected('%s', [sprintf(
                 '%s [%s]: %s',
                 $disagreement['owner'],
                 $disagreement['code'],
                 $disagreement['message'],
-            );
+            )]);
         }
 
         if ($recipe->requiresMutationAuthority() && !$workflow->mutationAllowed) {
-            $message = 'Recipe ' . $recipe->id . ' requires current workflow mutation authority';
-            if ($workflow->state !== null) {
-                $message .= '; current state is ' . $workflow->state;
-            }
-            if ($workflow->nextAction !== null && $workflow->nextAction !== '') {
-                $message .= '. Canonical next action: ' . $workflow->nextAction;
-            }
-            $errors[] = $message . '.';
+            $state = $workflow->state;
+            $nextAction = $workflow->nextAction !== null && $workflow->nextAction !== '' ? $workflow->nextAction : null;
+            $errors[] = match (true) {
+                $state !== null && $nextAction !== null => new RequestRejected(
+                    'Recipe %s requires current workflow mutation authority; current state is %s. Canonical next action: %s.',
+                    [$recipe->id, $state, $nextAction],
+                ),
+                $state !== null => new RequestRejected(
+                    'Recipe %s requires current workflow mutation authority; current state is %s.',
+                    [$recipe->id, $state],
+                ),
+                $nextAction !== null => new RequestRejected(
+                    'Recipe %s requires current workflow mutation authority. Canonical next action: %s.',
+                    [$recipe->id, $nextAction],
+                ),
+                default => new RequestRejected('Recipe %s requires current workflow mutation authority.', [$recipe->id]),
+            };
         }
 
         if ($context !== null) {
             if ($context->status === ContextExplanationSnapshot::INVALID) {
-                $errors[] = $context->problem ?? 'Persisted Recall context is invalid.';
+                $errors[] = $context->problem !== null
+                    ? new RequestRejected('%s', [$context->problem])
+                    : new RequestRejected('Persisted Recall context is invalid.');
             }
 
             $explanation = $context->explanation;
@@ -56,17 +73,34 @@ final readonly class PromptApplicabilityEvaluator
                     && $explanation->compilationId !== null
                     && !hash_equals($workflow->recallCompilationId, $explanation->compilationId)
                 ) {
-                    $errors[] = 'Recall context compilation does not match the current workflow envelope.';
+                    $errors[] = new RequestRejected('Recall context compilation does not match the current workflow envelope.');
                 }
                 if (
                     $workflow->recallBundleSha256 !== null
                     && !hash_equals($workflow->recallBundleSha256, $explanation->bundleSha256)
                 ) {
-                    $errors[] = 'Recall context bundle does not match the current workflow envelope.';
+                    $errors[] = new RequestRejected('Recall context bundle does not match the current workflow envelope.');
                 }
             }
         }
 
-        return array_values(array_unique($errors));
+        return self::unique($errors);
+    }
+
+    /**
+     * The refusals once each, by the English text they show; the first of equal ones is kept.
+     *
+     * @param list<RequestRejected> $errors
+     *
+     * @return list<RequestRejected>
+     */
+    public static function unique(array $errors): array
+    {
+        $unique = [];
+        foreach ($errors as $error) {
+            $unique[$error->getMessage()] ??= $error;
+        }
+
+        return array_values($unique);
     }
 }

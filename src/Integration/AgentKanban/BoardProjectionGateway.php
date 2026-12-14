@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace voku\AgentUi\Integration\AgentKanban;
 
 use DateTimeInterface;
-use InvalidArgumentException;
 use voku\AgentKanban\Cli\BoardContext;
 use voku\AgentKanban\Cli\BoardContextFactory;
 use voku\AgentKanban\Domain\Card;
@@ -14,6 +13,7 @@ use voku\AgentKanban\Domain\CardRestore;
 use voku\AgentKanban\Exception\NotFoundException;
 use voku\AgentKanban\Transition\TransitionPolicy;
 use voku\AgentLoop\ProjectLayout;
+use voku\AgentUi\Http\RequestRejected;
 
 final class BoardProjectionGateway
 {
@@ -110,11 +110,7 @@ final class BoardProjectionGateway
             // this control plane. Without this the operator got a 500 and a log
             // line for a mistyped task id, or for a governed task agent-loop knows
             // and agent-kanban has no card for.
-            throw new InvalidArgumentException(
-                'agent-kanban holds no card for task ' . $taskId . '.',
-                0,
-                $exception,
-            );
+            throw new RequestRejected('agent-kanban holds no card for task %s.', [$taskId], $exception);
         }
 
         $transitions = (new TransitionPolicy($context->config))->allowedTargets($loaded->lane);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Security;
 
-use InvalidArgumentException;
+use voku\AgentUi\Http\RequestRejected;
 
 final readonly class CsrfTokenManager
 {
@@ -27,7 +27,7 @@ final readonly class CsrfTokenManager
     {
         $current = $_SESSION[self::SESSION_KEY] ?? null;
         if (!is_string($token) || !is_string($current) || !hash_equals($current, $token)) {
-            throw new InvalidArgumentException('Invalid CSRF token.');
+            throw new RequestRejected('Invalid CSRF token.');
         }
     }
 }

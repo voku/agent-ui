@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace voku\AgentUi\Feature\PromptWorkbench;
 
 use voku\AgentRecallCompiler\OperatingPromptRecipe;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationSnapshot;
 
 final readonly class PromptWorkbenchViewModel
@@ -12,7 +13,7 @@ final readonly class PromptWorkbenchViewModel
     /**
      * @param list<OperatingPromptRecipe> $recipes
      * @param array<string, string> $argumentValues
-     * @param list<string> $errors
+     * @param list<RequestRejected> $errors why no prompt was generated, translated where shown
      */
     public function __construct(
         public bool $taskAware,

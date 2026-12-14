@@ -10,6 +10,7 @@ use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentKanban\CardMutationGateway;
@@ -118,7 +119,7 @@ final readonly class TaskAction
     {
         $card = $this->board->card($taskId);
         if ($card->archived) {
-            throw new InvalidArgumentException('agent-kanban holds ' . $taskId . ' in its archive, which is read-only. Restore the card with agent-kanban to edit it.');
+            throw new RequestRejected('agent-kanban holds %s in its archive, which is read-only. Restore the card with agent-kanban to edit it.', [$taskId]);
         }
         $lanes = $this->cardMutation->availableLanes($card->boardId);
 
@@ -211,11 +212,11 @@ final readonly class TaskAction
 
         $disposition = $this->required($request, 'disposition', 20);
         if (!in_array($disposition, ['completed', 'dropped'], true)) {
-            throw new InvalidArgumentException('The archive disposition must be completed or dropped.');
+            throw new RequestRejected('The archive disposition must be completed or dropped.');
         }
         $archivedBy = $this->required($request, 'actor', 200);
         if (preg_match('/[\r\n\t]/', $archivedBy) === 1) {
-            throw new InvalidArgumentException('The archiving name must be one line.');
+            throw new RequestRejected('The archiving name must be one line.');
         }
         $expectedRevision = $this->optionalString($request, 'expected_revision');
 
@@ -237,7 +238,7 @@ final readonly class TaskAction
 
         $restoredBy = $this->required($request, 'actor', 200);
         if (preg_match('/[\r\n\t]/', $restoredBy) === 1) {
-            throw new InvalidArgumentException('The restoring name must be one line.');
+            throw new RequestRejected('The restoring name must be one line.');
         }
         $expectedRevision = $this->optionalString($request, 'expected_revision');
 
@@ -357,7 +358,7 @@ final readonly class TaskAction
     {
         $value = trim($request->body[$key] ?? '');
         if ($value === '' || strlen($value) > $maxLength || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new InvalidArgumentException(sprintf('%s must be a non-empty value of at most %d bytes.', $key, $maxLength));
+            throw new RequestRejected('%s must be a non-empty value of at most %d bytes.', [$key, $maxLength]);
         }
 
         return $value;
@@ -370,7 +371,7 @@ final readonly class TaskAction
             return null;
         }
         if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new InvalidArgumentException(sprintf('%s contains invalid characters.', $key));
+            throw new RequestRejected('%s contains invalid characters.', [$key]);
         }
 
         return $value;

@@ -4,6 +4,7 @@ use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
 $t ??= TemplateRenderer::english();
+$plain ??= TemplateRenderer::englishPlainText();
 $stateLabel ??= TemplateRenderer::englishStateLabel();
 
 /*
@@ -24,7 +25,7 @@ $ownerState = static fn (string $token): string => $stateLabel($token) === Templ
 <section class="panel panel--attention" aria-labelledby="prompt-errors">
     <h2 id="prompt-errors"><?= $t('Prompt not generated') ?></h2>
     <ul class="workbench__errors">
-        <?php foreach ($workbench->errors as $error): ?><li><?= TemplateRenderer::escape($error) ?></li><?php endforeach; ?>
+        <?php foreach ($workbench->errors as $error): ?><li><?= TemplateRenderer::escape($error->translated($plain)) ?></li><?php endforeach; ?>
     </ul>
 </section>
 <?php endif; ?>
