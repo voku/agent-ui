@@ -19,6 +19,7 @@ use voku\AgentUi\View\TemplateRenderer;
  */
 /** @var \Closure(string, string|int...): string $t */
 $t ??= TemplateRenderer::english();
+$stateLabel ??= TemplateRenderer::englishStateLabel();
 ?>
 <article class="decision-card" aria-label="<?= TemplateRenderer::escape($decisionCard->title) ?>">
     <p class="provenance provenance--authority"><?= $t('agent-loop · decision card') ?></p>
@@ -71,7 +72,7 @@ $t ??= TemplateRenderer::english();
     <?php elseif ($decisionCard->proposedOutcomes !== null): ?>
         <?php $outcomes = $decisionCard->proposedOutcomes; ?>
         <section class="decision-card__outcomes" lang="<?= TemplateRenderer::escape($decisionCard->language) ?>" data-proposed-outcomes>
-            <h4><?= $t('Proposed outcomes') ?> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($outcomes['state'])) ?>"><?= TemplateRenderer::escape(Presentation::label($outcomes['state'])) ?></span> <span class="small faint"><?= $t('not verified') ?></span></h4>
+            <h4><?= $t('Proposed outcomes') ?> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($outcomes['state'])) ?>"><?= TemplateRenderer::escape($stateLabel($outcomes['state'])) ?></span> <span class="small faint"><?= $t('not verified') ?></span></h4>
             <h5><?= $t('Acceptance criteria') ?></h5>
             <?php if ($outcomes['acceptance_criteria'] === []): ?>
                 <p class="small faint"><?= $t('none declared') ?></p>
@@ -170,7 +171,7 @@ $t ??= TemplateRenderer::english();
                 <ol class="small">
                     <?php foreach ($interview['questions'] as $question): ?>
                         <li data-interview-question="<?= TemplateRenderer::escape($question['id']) ?>">
-                            <code><?= TemplateRenderer::escape($question['id']) ?></code> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($question['status'])) ?>"><?= TemplateRenderer::escape(Presentation::label($question['status'])) ?></span>
+                            <code><?= TemplateRenderer::escape($question['id']) ?></code> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($question['status'])) ?>"><?= TemplateRenderer::escape($stateLabel($question['status'])) ?></span>
                             <?= TemplateRenderer::escape($question['question']) ?>
                             <span class="faint"><?= $t('· asked by %s (%s)', $question['asked_by'], $question['asked_by_role']) ?></span>
                             <?php if ($question['why'] !== null): ?><br><span class="faint"><?= $t('why:') ?></span> <?= TemplateRenderer::escape($question['why']) ?><?php endif; ?>
@@ -277,7 +278,7 @@ $t ??= TemplateRenderer::english();
 
     <div class="decision-card__grid">
         <section>
-            <h4><?= $t('Why now') ?> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($decisionCard->whyNowKind)) ?>"><?= TemplateRenderer::escape(Presentation::label($decisionCard->whyNowKind)) ?></span></h4>
+            <h4><?= $t('Why now') ?> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($decisionCard->whyNowKind)) ?>"><?= TemplateRenderer::escape($stateLabel($decisionCard->whyNowKind)) ?></span></h4>
             <p class="small"><?= TemplateRenderer::escape($decisionCard->whyNowSummary) ?></p>
             <?php if ($decisionCard->whyNowChanges !== []): ?>
                 <ul class="small"><?php foreach ($decisionCard->whyNowChanges as $change): ?><li><?= TemplateRenderer::escape($change) ?></li><?php endforeach; ?></ul>
@@ -301,12 +302,12 @@ $t ??= TemplateRenderer::english();
         </section>
         <section>
             <h4><?= $t('Proof') ?></h4>
-            <p class="small"><?= $t('Validation') ?> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($decisionCard->validationState)) ?>"><?= TemplateRenderer::escape(Presentation::label($decisionCard->validationState)) ?></span>
+            <p class="small"><?= $t('Validation') ?> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($decisionCard->validationState)) ?>"><?= TemplateRenderer::escape($stateLabel($decisionCard->validationState)) ?></span>
                 <?php if ($decisionCard->validationDetail !== null): ?> <?= TemplateRenderer::escape($decisionCard->validationDetail) ?><?php endif; ?></p>
             <?php if ($decisionCard->plannedValidation !== []): ?>
                 <p class="small"><?= $t('Planned:') ?> <?php foreach ($decisionCard->plannedValidation as $command): ?><code class="decision-facts__chip"><?= TemplateRenderer::escape($command) ?></code><?php endforeach; ?></p>
             <?php endif; ?>
-            <p class="small"><?= $t('Review') ?> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($decisionCard->reviewState)) ?>"><?= TemplateRenderer::escape(Presentation::label($decisionCard->reviewState)) ?></span>
+            <p class="small"><?= $t('Review') ?> <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($decisionCard->reviewState)) ?>"><?= TemplateRenderer::escape($stateLabel($decisionCard->reviewState)) ?></span>
                 <?php if ($decisionCard->reviewDetail !== null): ?> <?= TemplateRenderer::escape($decisionCard->reviewDetail) ?><?php endif; ?></p>
         </section>
     </div>

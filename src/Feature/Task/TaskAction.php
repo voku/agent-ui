@@ -172,7 +172,7 @@ final readonly class TaskAction
             expectedRevision: $expectedRevision,
         );
 
-        $this->notice->record(sprintf('Card %s updated successfully.', $taskId));
+        $this->notice->record('Card %s updated successfully.', $taskId);
 
         return Response::redirect('/task/' . rawurlencode($taskId));
     }
@@ -187,9 +187,11 @@ final readonly class TaskAction
 
         $this->cardMutation->move($taskId, $targetLane, actor: $actor, expectedRevision: $expectedRevision);
 
-        $this->notice->record($actor === null
-            ? sprintf('Card %s moved to %s.', $taskId, $targetLane)
-            : sprintf('Card %s moved to %s by %s.', $taskId, $targetLane, $actor));
+        if ($actor === null) {
+            $this->notice->record('Card %s moved to %s.', $taskId, $targetLane);
+        } else {
+            $this->notice->record('Card %s moved to %s by %s.', $taskId, $targetLane, $actor);
+        }
 
         $returnTo = $this->optionalString($request, 'return_to');
         $redirectTarget = ($returnTo !== null && str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//') && !str_contains($returnTo, '\\') && preg_match('/[\x00-\x1F\x7F]/', $returnTo) !== 1)
@@ -219,7 +221,7 @@ final readonly class TaskAction
 
         $this->cardMutation->archive($taskId, $disposition, $archivedBy, expectedRevision: $expectedRevision);
 
-        $this->notice->record(sprintf('Card %s archived as %s by %s.', $taskId, $disposition, $archivedBy));
+        $this->notice->record('Card %s archived as %s by %s.', $taskId, $disposition, $archivedBy);
 
         return Response::redirect('/task/' . rawurlencode($taskId));
     }
@@ -241,7 +243,7 @@ final readonly class TaskAction
 
         $this->cardMutation->restore($taskId, $restoredBy, expectedRevision: $expectedRevision);
 
-        $this->notice->record(sprintf('Card %s restored by %s.', $taskId, $restoredBy));
+        $this->notice->record('Card %s restored by %s.', $taskId, $restoredBy);
 
         return Response::redirect('/task/' . rawurlencode($taskId));
     }
@@ -256,7 +258,7 @@ final readonly class TaskAction
 
         $this->cardMutation->claim($taskId, $actor, moveToDoing: $moveToDoing, expectedRevision: $expectedRevision);
 
-        $this->notice->record(sprintf('Card %s claimed by %s.', $taskId, $actor));
+        $this->notice->record('Card %s claimed by %s.', $taskId, $actor);
 
         return Response::redirect('/task/' . rawurlencode($taskId));
     }
@@ -270,7 +272,7 @@ final readonly class TaskAction
 
         $this->cardMutation->release($taskId, $actor, expectedRevision: $expectedRevision);
 
-        $this->notice->record(sprintf('Card %s claim released.', $taskId));
+        $this->notice->record('Card %s claim released.', $taskId);
 
         return Response::redirect('/task/' . rawurlencode($taskId));
     }
@@ -335,7 +337,7 @@ final readonly class TaskAction
             );
         }
 
-        $this->notice->record(sprintf('Contract revision %d proposed and awaiting approval.', $contract->revision));
+        $this->notice->record('Contract revision %d proposed and awaiting approval.', $contract->revision);
 
         return Response::redirect('/task/' . rawurlencode($taskId));
     }

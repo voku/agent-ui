@@ -29,6 +29,8 @@ use voku\AgentUi\View\TemplateRenderer;
  */
 /** @var \Closure(string, string|int...): string $t */
 $t ??= TemplateRenderer::english();
+$stateLabel ??= TemplateRenderer::englishStateLabel();
+$nextActionHint ??= TemplateRenderer::englishNextActionHint();
 $taskNavId = $taskContext->taskId;
 ?>
 <section class="task-context" aria-label="<?= $t('Task context') ?>">
@@ -45,7 +47,7 @@ $taskNavId = $taskContext->taskId;
         <div class="task-context__fact">
             <dt class="provenance provenance--authority"><?= $t('agent-loop · run state') ?></dt>
             <dd class="task-context__value">
-                <span data-task-workflow-state class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($taskContext->workflowState)) ?>"><?= TemplateRenderer::escape(Presentation::label($taskContext->workflowState)) ?></span>
+                <span data-task-workflow-state class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($taskContext->workflowState)) ?>"><?= TemplateRenderer::escape($stateLabel($taskContext->workflowState)) ?></span>
             </dd>
         </div>
     </dl>
@@ -53,9 +55,9 @@ $taskNavId = $taskContext->taskId;
     <div class="task-context__next">
         <p class="provenance provenance--authority">
             <?= $t('agent-loop · canonical next action') . "\n" ?>
-            <span data-task-next-kind class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($taskContext->nextActionKind)) ?>"><?= TemplateRenderer::escape(Presentation::label($taskContext->nextActionKind)) ?></span>
+            <span data-task-next-kind class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($taskContext->nextActionKind)) ?>"><?= TemplateRenderer::escape($stateLabel($taskContext->nextActionKind)) ?></span>
         </p>
-        <p class="task-context__hint" data-task-next-hint><?= TemplateRenderer::escape(Presentation::nextActionKindHint($taskContext->nextActionKind)) ?></p>
+        <p class="task-context__hint" data-task-next-hint><?= TemplateRenderer::escape($nextActionHint($taskContext->nextActionKind)) ?></p>
         <div data-task-decision-slot>
             <?php if ($taskContext->awaitsHumanDecision): ?>
                 <?php // The decision link follows the typed owner projection, not the next-action kind. ?>

@@ -6,9 +6,13 @@ namespace voku\AgentUi\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use voku\AgentLoop\Execution\AttentionKind;
 use voku\AgentLoop\Presentation\MessageCatalog;
+use voku\AgentLoop\Run\RunProgressStep;
 use voku\AgentLoop\Workflow\TaskContractStore;
+use voku\AgentLoop\Workflow\Transparency\ReviewCurrency;
 use voku\AgentUi\Application\Application;
+use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
 use voku\AgentUi\Security\CsrfTokenManager;
@@ -29,6 +33,14 @@ final class GermanDecisionPathTest extends TestCase
         'task/_progress-decision.php',
         'coordination/decision.php',
         'task/index.php',
+        'error/index.php',
+    ];
+
+    /** Sources whose notices (FlashNotice::record) and error pages read in the page's language. */
+    private const array NOTICE_SOURCES = [
+        'src/Feature/Task/TaskAction.php',
+        'src/Feature/Board/BoardAction.php',
+        'src/Feature/HumanDecision/HumanDecisionAction.php',
     ];
 
     private string $root;
@@ -45,6 +57,7 @@ final class GermanDecisionPathTest extends TestCase
         // No host session or user default language: the project setting decides.
         putenv('AGENT_LOOP_INTERACTION_DIR=' . $this->root . '/interaction');
         putenv('AGENT_LOOP_HOST_SESSION_ID');
+        $_SESSION = [];
     }
 
     protected function tearDown(): void
@@ -52,6 +65,7 @@ final class GermanDecisionPathTest extends TestCase
         // Restore the suite's isolation (phpunit.xml.dist) for the tests that follow.
         putenv($this->interactionDir === false ? 'AGENT_LOOP_INTERACTION_DIR' : 'AGENT_LOOP_INTERACTION_DIR=' . $this->interactionDir);
         $this->removeDirectory($this->root);
+        $_SESSION = [];
     }
 
     public function testAGermanProjectRendersTheMastheadInGerman(): void
@@ -204,6 +218,171 @@ final class GermanDecisionPathTest extends TestCase
         self::assertSame('Run', $english->contextText('runner control', 'Run'));
         self::assertSame('Run', (TemplateRenderer::englishInContext())('runner control', 'Run'));
         self::assertSame('Move to &lt;b&gt;', $german->contextText('no entry', 'Move to %s', '<b>'), 'without an entry the English text is used, arguments escaped');
+    }
+
+    /**
+     * The words around the decision follow the page: the task context's state and next-step
+     * pills, its hint, the progress JSON the page polls to update them, and the notice after
+     * the action that led here. An English project keeps the English text.
+     */
+    public function testStateWordsHintNoticeAndProgressJsonFollowTheGermanPage(): void
+    {
+        $this->configureLanguage('de');
+        $german = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', self::catalog('de'));
+        $this->createTaskWithPendingContract();
+
+        $html = $this->page('/task/APP-1');
+        self::assertStringContainsString('<p class="notice" role="status">Karte APP-1 wurde angelegt.</p>', $html);
+        self::assertMatchesRegularExpression('/data-task-workflow-state[^>]*>unvollständig</', $html);
+        self::assertMatchesRegularExpression('/data-task-next-kind[^>]*>Entscheidung erforderlich</', $html);
+        self::assertStringContainsString('>' . $german->nextActionHint('decision_required') . '<', $html);
+
+        $progress = json_decode($this->page('/task/APP-1/progress.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($progress);
+        self::assertSame('unvollständig', $progress['state_label']);
+        self::assertSame('Entscheidung erforderlich', $progress['next_action_kind_label']);
+        self::assertSame($german->nextActionHint('decision_required'), $progress['next_action_hint']);
+        self::assertIsArray($progress['steps']);
+        self::assertContains('ausstehend', array_column($progress['steps'], 'status_label'));
+
+        // The Workflow tab polls that JSON: its pills start in the language the JSON keeps them in.
+        $workflow = $this->page('/task/APP-1/progress');
+        self::assertMatchesRegularExpression('/data-progress-state>' . preg_quote($progress['state_label'], '/') . '</', $workflow);
+        foreach (array_column($progress['steps'], 'status_label') as $statusLabel) {
+            self::assertIsString($statusLabel);
+            self::assertStringContainsString('">' . $statusLabel . '</span>', $workflow);
+        }
+        self::assertStringNotContainsString('>pending</span>', $workflow);
+
+        $this->configureLanguage('en');
+        $english = json_decode($this->page('/task/APP-1/progress.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($english);
+        self::assertSame('incomplete', $english['state_label']);
+        self::assertSame('A human decision is required before this can run.', $english['next_action_hint']);
+    }
+
+    /**
+     * Every state agent-loop's typed projections give these pages has a German label; a state
+     * agent-ui does not know keeps the neutral English label in every language.
+     */
+    public function testKnownOwnerStatesHaveGermanLabelsAndUnknownOnesStayNeutral(): void
+    {
+        $german = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', self::catalog('de'));
+        $english = new TemplateRenderer(dirname(__DIR__, 2) . '/templates');
+        $states = [
+            null, 'unknown',
+            'retired', 'blocked', 'complete', 'experiment', 'incomplete', 'ready_to_close',
+            'command', 'command_template', 'host_work', 'decision_required', 'none',
+            ...array_map(static fn(AttentionKind $kind): string => $kind->value, AttentionKind::cases()),
+            ...array_map(static fn(ReviewCurrency $currency): string => $currency->value, ReviewCurrency::cases()),
+            'first_revision', 'supersedes_approved', 'supersedes_change_request', 'supersedes_rejection', 'supersedes_draft',
+            'review_report_ready', 'learning_required', 'execution_attention', 'blocked_close', 'contract_interview',
+            'contract_rejected', 'contract_insufficient', 'human_authority', 'task_validity',
+            'proposed', 'host_must_assess', 'not_run',
+            RunProgressStep::STATUS_DONE, RunProgressStep::STATUS_CURRENT, RunProgressStep::STATUS_PENDING,
+            RunProgressStep::STATUS_BLOCKED, RunProgressStep::STATUS_NOT_APPLICABLE,
+        ];
+        foreach ($states as $state) {
+            self::assertNotSame($english->stateLabel($state), $german->stateLabel($state), ($state ?? 'null') . ' needs a German label');
+        }
+
+        self::assertSame('some new state', $german->stateLabel('some_new_state'));
+        self::assertSame('some new state', $english->stateLabel('some_new_state'));
+        self::assertSame('Run', $german->stateLabel('Run'), 'a state label never reads a translation outside its context');
+
+        foreach (['command', 'command_template', 'host_work', 'decision_required', 'none', 'some_new_kind'] as $kind) {
+            self::assertNotSame($english->nextActionHint($kind), $german->nextActionHint($kind), $kind . ' needs a German hint');
+        }
+    }
+
+    /**
+     * A notice is English text plus arguments, translated when it is shown: the arguments,
+     * which can be owner or user text, stay as given and are escaped with the whole notice.
+     */
+    public function testNoticesAndErrorPagesHaveGermanTextAndKeepTheOwnersMessage(): void
+    {
+        /** @var array<string, string> $german */
+        $german = require dirname(__DIR__, 2) . '/resources/i18n/de.php';
+        $keys = [];
+        foreach (self::NOTICE_SOURCES as $file) {
+            foreach (self::literalArguments($file, 'record') as $key) {
+                $keys[$key] = $file;
+            }
+        }
+        foreach (self::literalArguments('src/Application/Application.php', 'errorPage') as $key) {
+            $keys[$key] = 'Application::errorPage';
+        }
+        foreach (self::literalArguments('src/Application/Application.php', 'plainText') as $key) {
+            $keys[$key] = 'Application::plainText';
+        }
+        self::assertGreaterThan(20, count($keys));
+        foreach ($keys as $english => $source) {
+            self::assertArrayHasKey($english, $german, $source . ' has no German entry for: ' . $english);
+            preg_match_all('/%(?:\d+\$)?[sd]/', $english, $placeholders);
+            preg_match_all('/%(?:\d+\$)?[sd]/', $german[$english], $translated);
+            self::assertSame($placeholders[0], $translated[0], 'Placeholders differ for: ' . $english);
+        }
+
+        $this->configureLanguage('de');
+        $renderer = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', self::catalog('de'));
+        $notice = new FlashNotice();
+        $notice->record('Card %s claimed by %s.', 'APP-1', '<b>Lars</b>');
+        self::assertSame('Karte APP-1 wurde von <b>Lars</b> übernommen.', $notice->take($renderer->plainText(...)));
+        $notice->record('Terminal cockpit: 100% <script>');
+        $html = $this->page('/');
+        self::assertStringContainsString('<p class="notice" role="status">Terminal cockpit: 100% &lt;script&gt;</p>', $html, 'an untranslated notice stays as recorded, escaped');
+
+        $response = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('GET', '/task/APP-404'));
+        self::assertSame(404, $response->status);
+        self::assertStringContainsString('<h1>Seite nicht gefunden</h1>', $response->body);
+        self::assertStringContainsString('>Übersicht</a>', $response->body);
+        self::assertStringContainsString('<p class="note">' . $german['This is the UI reporting its own request handling. No owner state was read or changed.'] . '</p>', $response->body);
+        if (preg_match('/<p data-error-message>([^<]*)<\/p>/', $response->body, $message) !== 1) {
+            self::fail('The error page shows no message.');
+        }
+        self::assertArrayNotHasKey(html_entity_decode($message[1]), $german, 'the owner\'s message stays as the owner sent it');
+    }
+
+    /**
+     * The literal first arguments of every ->$method() call in $file (for errorPage, every
+     * literal argument: heading, message and note), read with PHP's tokenizer.
+     *
+     * @return list<string>
+     */
+    private static function literalArguments(string $file, string $method): array
+    {
+        $tokens = token_get_all((string) file_get_contents(dirname(__DIR__, 2) . '/' . $file));
+        $literals = [];
+        foreach ($tokens as $index => $token) {
+            if (!is_array($token) || $token[0] !== T_STRING || $token[1] !== $method) {
+                continue;
+            }
+            $previous = $tokens[$index - 1] ?? null;
+            if (!is_array($previous) || $previous[0] !== T_OBJECT_OPERATOR) {
+                continue;
+            }
+            $depth = 0;
+            $argument = 0;
+            for ($cursor = $index + 1; isset($tokens[$cursor]); $cursor++) {
+                $current = $tokens[$cursor];
+                if ($current === '(') {
+                    $depth++;
+                } elseif ($current === ')') {
+                    $depth--;
+                    if ($depth === 0) {
+                        break;
+                    }
+                } elseif ($current === ',' && $depth === 1) {
+                    $argument++;
+                } elseif ($depth === 1 && is_array($current) && $current[0] === T_CONSTANT_ENCAPSED_STRING
+                    && ($argument === 0 || $method === 'errorPage')
+                    && $current[1][0] === "'") {
+                    $literals[] = self::literal(substr($current[1], 1, -1));
+                }
+            }
+        }
+
+        return $literals;
     }
 
     private static function literal(string $source): string

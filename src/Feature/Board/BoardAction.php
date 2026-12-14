@@ -249,7 +249,7 @@ final readonly class BoardAction
             boardId: $boardId,
         );
 
-        $this->notice->record(sprintf('Card %s created successfully.', $snapshot->id));
+        $this->notice->record('Card %s created successfully.', $snapshot->id);
 
         return Response::redirect('/task/' . rawurlencode($snapshot->id));
     }

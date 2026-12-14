@@ -15,6 +15,7 @@ use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 /** @var array{card: CardSnapshot, workflow: WorkflowSnapshot, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, pending_attention?: ?AttentionRequest, attention_available?: bool, contract?: ?TaskContract, contract_delta?: ?ContractRevisionDelta, runner: RunnerSnapshot, terminal: TerminalCockpitStatus, context_explanation: ContextExplanationSnapshot, context_coverage: ContextCoverage, task_transparency: TaskTransparencyProjection, csrf_token: string} $model */
 $t ??= TemplateRenderer::english();
+$stateLabel ??= TemplateRenderer::englishStateLabel();
 $tc ??= TemplateRenderer::englishInContext();
 $card = $model['card'];
 $taskContext = $model['task_context'];
@@ -96,7 +97,7 @@ require __DIR__ . '/../layout/header.php';
             <div style="margin-bottom:16px;padding:12px;background:var(--surface);border:1px solid var(--rule);border-radius:6px">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
                     <div>
-                        <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($pendingAttention->kind->value)) ?>"><?= TemplateRenderer::escape(Presentation::label($pendingAttention->kind->value)) ?></span>
+                        <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($pendingAttention->kind->value)) ?>"><?= TemplateRenderer::escape($stateLabel($pendingAttention->kind->value)) ?></span>
                         <strong style="margin-left:8px"><?= $t('Execution stage %s requires human attention', $pendingAttention->stageId ?? 'execution') ?></strong>
                     </div>
                     <span class="small faint"><?= TemplateRenderer::escape($pendingAttention->createdAt) ?></span>
@@ -429,7 +430,7 @@ require __DIR__ . '/../layout/header.php';
         <dl class="kv" style="margin-top:12px">
             <dt><?= $t('Changed in scope') ?></dt><dd><?= count($transparency->scopeCoverage->changedInScope) ?></dd>
             <dt><?= $t('Changed outside scope') ?></dt><dd><?= count($transparency->scopeCoverage->changedOutsideScope) ?></dd>
-            <dt><?= $t('Review currency') ?></dt><dd><?= TemplateRenderer::escape(Presentation::label($transparency->review->currency->value)) ?></dd>
+            <dt><?= $t('Review currency') ?></dt><dd><?= TemplateRenderer::escape($stateLabel($transparency->review->currency->value)) ?></dd>
             <dt><?= $t('Review findings') ?></dt><dd><?= count($transparency->review->findings) ?></dd>
             <dt><?= $t('Explicit blocker') ?></dt><dd><?= $transparency->blocked === null ? $t('none recorded') : TemplateRenderer::escape($transparency->blocked->state) ?></dd>
             <dt><?= $t('Deferred follow-up') ?></dt><dd><?= $transparency->deferredFollowUp === null ? $t('none recorded') : TemplateRenderer::escape($transparency->deferredFollowUp->followUpRef) ?></dd>
@@ -446,7 +447,7 @@ require __DIR__ . '/../layout/header.php';
     <p class="eyebrow"><?= $t('Run retirement') ?></p>
     <section class="panel" data-run-retirement>
         <div class="action__head">
-            <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone(is_string($retirement['status'] ?? null) ? $retirement['status'] : 'retired')) ?>" data-run-retirement-status><?= TemplateRenderer::escape(Presentation::label(is_string($retirement['status'] ?? null) ? $retirement['status'] : 'retired')) ?></span>
+            <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone(is_string($retirement['status'] ?? null) ? $retirement['status'] : 'retired')) ?>" data-run-retirement-status><?= TemplateRenderer::escape($stateLabel(is_string($retirement['status'] ?? null) ? $retirement['status'] : 'retired')) ?></span>
             <span class="small faint">
                 <?php if (is_string($retirement['retired_by'] ?? null)): ?><?= $t('by <strong>%s</strong>', $retirement['retired_by']) ?><?php endif; ?>
                 <?php if (is_string($retirement['retired_at'] ?? null)): ?> <?= $t('on %s', $retirement['retired_at']) ?><?php endif; ?>
@@ -465,9 +466,9 @@ require __DIR__ . '/../layout/header.php';
         <div class="refs">
             <?php foreach ($workflow->references as $name => $reference): ?>
                 <?php $state = Presentation::referenceState($reference); ?>
-                <div class="ref ref--<?= TemplateRenderer::escape(Presentation::tone($state)) ?>" title="<?= $t('%s: %s — owned by %s', (string) $name, Presentation::label($state), Presentation::referenceOwner($reference) ?? $t('unknown')) ?>">
+                <div class="ref ref--<?= TemplateRenderer::escape(Presentation::tone($state)) ?>" title="<?= $t('%s: %s — owned by %s', (string) $name, $stateLabel($state), Presentation::referenceOwner($reference) ?? $t('unknown')) ?>">
                     <span class="ref__name"><?= TemplateRenderer::escape(str_replace('_', ' ', (string) $name)) ?></span>
-                    <span class="ref__state"><?= TemplateRenderer::escape(Presentation::label($state)) ?></span>
+                    <span class="ref__state"><?= TemplateRenderer::escape($stateLabel($state)) ?></span>
                 </div>
             <?php endforeach; ?>
         </div>

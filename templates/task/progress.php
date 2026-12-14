@@ -8,6 +8,7 @@ use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
 /** @var array{card: CardSnapshot, progress: WorkflowProgressSnapshot, decision_html: string, brief_html: string, runner?: ?RunnerSnapshot, csrf_token?: string} $model */
+$stateLabel ??= TemplateRenderer::englishStateLabel();
 $card = $model['card'];
 $taskContext = $model['task_context'];
 $progress = $model['progress'];
@@ -58,7 +59,7 @@ require __DIR__ . '/../layout/header.php';
 <section class="workspace__panel" id="ws-overview" data-workspace-panel="overview" aria-label="Overview">
 <div class="workspace__head" data-workflow-live data-task-id="<?= TemplateRenderer::escape($card->id) ?>" data-progress-url="/task/<?= rawurlencode($card->id) ?>/progress.json">
     <h1>Workflow</h1>
-    <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($progress->state)) ?>" data-progress-state><?= TemplateRenderer::escape(Presentation::label($progress->state)) ?></span>
+    <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($progress->state)) ?>" data-progress-state><?= TemplateRenderer::escape($stateLabel($progress->state)) ?></span>
 
     <p class="small note" data-workflow-live-status aria-live="polite" hidden></p>
     <button type="button" class="btn btn--small" data-workflow-live-retry hidden>Retry updates</button>
@@ -180,7 +181,7 @@ require __DIR__ . '/../layout/header.php';
                     <div style="display:flex;gap:10px;align-items:center;min-width:0">
                         <span class="mono small faint"><?= (int) $index + 1 ?></span>
                         <strong><?= TemplateRenderer::escape($step->label) ?></strong>
-                        <span class="pill pill--<?= TemplateRenderer::escape($tone) ?>"><?= TemplateRenderer::escape(Presentation::label($step->status)) ?></span>
+                        <span class="pill pill--<?= TemplateRenderer::escape($tone) ?>"><?= TemplateRenderer::escape($stateLabel($step->status)) ?></span>
                     </div>
                     <span class="small faint">owner: <?= TemplateRenderer::escape($step->owner) ?></span>
                 </div>
