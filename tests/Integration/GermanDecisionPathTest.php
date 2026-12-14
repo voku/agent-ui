@@ -7,6 +7,7 @@ namespace voku\AgentUi\Tests\Integration;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use voku\AgentLoop\Execution\AttentionKind;
+use voku\AgentLoop\Execution\AttentionRequest;
 use voku\AgentLoop\Presentation\MessageCatalog;
 use voku\AgentLoop\Run\RunProgressStep;
 use voku\AgentLoop\Workflow\HostFrontDoorApplication;
@@ -16,7 +17,9 @@ use voku\AgentLoopRunner\Runtime\AttemptStatus;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
+use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
 use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
+use voku\AgentUi\Integration\AgentLoop\ValidationAuditSnapshot;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerSnapshot;
 use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\ClientScript;
@@ -45,6 +48,13 @@ final class GermanDecisionPathTest extends TestCase
         'task/contract.php',
         'layout/footer.php',
         'task/_workflow-brief.php',
+        'work/index.php',
+        'evidence/index.php',
+        'evidence/_remote.php',
+        'context/index.php',
+        'history/index.php',
+        'task/edit.php',
+        'task/attention-unavailable.php',
     ];
 
     /** Sources whose notices (FlashNotice::record) and error pages read in the page's language. */
@@ -298,6 +308,10 @@ final class GermanDecisionPathTest extends TestCase
             'ready', 'running', 'idle', 'not installed',
             RunnerSnapshot::OBSERVATION_STALE, RunnerSnapshot::OBSERVATION_UNVERIFIED,
             ...array_map(static fn(AttemptStatus $status): string => $status->value, AttemptStatus::cases()),
+            'active', 'ambiguous', 'closed', 'unavailable', 'valid', 'present', 'passed', 'unacknowledged', 'ok', 'warn', 'fail',
+            'observed', 'no_contract', 'no_base_commit', 'project_root_unavailable', 'not_a_git_work_tree', 'base_commit_unknown', 'git_failed',
+            'captured', 'refused', 'verified', 'inferred', 'no_durable_learning', 'findings_recorded', 'follow_up_required', 'not_decided',
+            'unrecorded', 'carried', 'associated', 'rejection',
         ];
         foreach ($states as $state) {
             self::assertNotSame($english->stateLabel($state), $german->stateLabel($state), ($state ?? 'null') . ' needs a German label');
@@ -620,6 +634,96 @@ final class GermanDecisionPathTest extends TestCase
         self::assertStringNotContainsString('>incomplete<', $progress, 'the briefing\'s state pill reads German like the page\'s');
         self::assertStringContainsString('>Nicht freigegeben · Revision 1<', $progress);
         self::assertStringContainsString('„Übersicht“', $german->text('agent-loop is waiting for a human decision. Open the Overview tab to review it.'));
+    }
+
+    /**
+     * The Work, Evidence, Context, History and Edit pages read German with a German
+     * project around the owner's own text, and keep the English page otherwise.
+     */
+    public function testTheWorkEvidenceContextHistoryAndEditPagesReadGerman(): void
+    {
+        $this->createTaskWithPendingContract();
+        $pages = [
+            '/task/APP-1/work' => ['Approved Contract boundary', 'Repository observation', 'Exact review report', 'Follow owner-declared paths into the code map'],
+            '/task/APP-1/evidence' => ['Session, verification and recall', 'Declared validation', 'Review and Learning', 'not executed'],
+            '/task/APP-1/context' => ['Recall selection', 'Persisted context is not currently explainable', 'No persisted compiled context exists for this task. Viewing this page never recompiles Recall.', 'Context policy', 'Considered but not selected'],
+            '/task/APP-1/history' => ['Task history', 'Contract decisions', 'An associated explanation does not establish that anyone read or endorsed it.'],
+            '/task/APP-1/edit' => ['Save Changes', 'Moving lanes enforces configured transition rules.'],
+        ];
+
+        foreach ($pages as $path => $texts) {
+            $html = $this->page($path);
+            foreach ($texts as $text) {
+                self::assertTrue(self::shows($html, $text), $path . ' shows ' . $text);
+            }
+        }
+
+        $this->configureLanguage('de');
+        $german = self::catalog('de');
+        foreach ($pages as $path => $texts) {
+            $html = $this->page($path);
+            self::assertStringContainsString('<html lang="de">', $html, $path);
+            foreach ($texts as $text) {
+                self::assertNotSame($text, $german->text($text), $text . ' needs a German translation');
+                self::assertTrue(self::shows($html, $german->text($text)), $path . ' shows the German for ' . $text);
+                self::assertFalse(self::shows($html, $text), $path . ' still shows ' . $text);
+            }
+        }
+
+        $history = $this->page('/task/APP-1/history');
+        self::assertStringContainsString('<strong>R1 · nicht festgehalten</strong>', $history, 'the decision outcome reads German');
+        self::assertStringContainsString('<p>Kein Akteur festgehalten · Zeit unbekannt</p>', $history);
+        self::assertStringContainsString('Revision 1. Planned by planner-agent.', $history, 'the owner\'s event text stays the owner\'s');
+
+        $titles = [
+            '/task/APP-1/work' => 'APP-1 · Arbeit &amp; Review · agent-ui',
+            '/task/APP-1/evidence' => 'APP-1 · Nachweise · agent-ui',
+            '/task/APP-1/context' => 'APP-1 · Kontext &amp; Vorgaben · agent-ui',
+            '/task/APP-1/history' => 'APP-1 · Verlauf · agent-ui',
+            '/task/APP-1/edit' => 'Bearbeiten APP-1 · Greeter · agent-ui',
+        ];
+        foreach ($titles as $path => $title) {
+            self::assertStringContainsString('<title>' . $title . '</title>', $this->page($path), $path);
+        }
+
+        $plain = (new TemplateRenderer(dirname(__DIR__, 2) . '/templates', $german))->plainText(...);
+        $reused = new ValidationAuditSnapshot('c', 1, 'passed', 0, null, 't', 'session', true);
+        self::assertSame('wiederverwendet, nicht ausgeführt · festgehalten t', $reused->executedLabel($plain));
+        self::assertSame('reused, not executed · recorded t', $reused->executedLabel());
+    }
+
+    /**
+     * A decision outcome reads German where a label exists; an English page keeps the
+     * owner's token as before, underscore included.
+     */
+    public function testADecisionOutcomeReadsGermanAndKeepsItsTokenOnAnEnglishPage(): void
+    {
+        $this->createTaskWithPendingContract();
+        (new TaskContractStore($this->root))->reject('APP-1', 'reviewer', 1, 'Narrow the scope.', kind: 'change_request');
+
+        self::assertStringContainsString('<strong>r1 · change_request</strong>', $this->page('/task/APP-1/history'));
+
+        $this->configureLanguage('de');
+        self::assertStringContainsString('<strong>R1 · Änderung angefordert</strong>', $this->page('/task/APP-1/history'));
+    }
+
+    /** The page shown without a workflow projection reads German around the observed Attention. */
+    public function testTheAttentionOnlyPageReadsGerman(): void
+    {
+        $model = [
+            'card' => new CardSnapshot('APP-1', 'Greeter', 'doing', 'in_progress', '', '', '', null, null, ''),
+            'attention' => new AttentionRequest('att-1', 'APP-1', 'run-1', AttentionKind::cases()[0], 'Owner message.', null, '2026-12-14T00:00:00+00:00'),
+        ];
+        $english = (new TemplateRenderer(dirname(__DIR__, 2) . '/templates'))->render('task/attention-unavailable', $model);
+        $german = (new TemplateRenderer(dirname(__DIR__, 2) . '/templates', self::catalog('de')))->render('task/attention-unavailable', $model);
+
+        self::assertStringContainsString('<title>APP-1 · Attention · agent-ui</title>', $english);
+        foreach (['Workflow projection unavailable', 'Human Attention observed', 'unspecified', 'Return to Board'] as $text) {
+            self::assertStringContainsString($text, $english);
+            self::assertStringNotContainsString($text, $german);
+            self::assertStringContainsString(self::catalog('de')->text($text), $german);
+        }
+        self::assertStringContainsString('<p>Owner message.</p>', $german, 'the owner\'s message stays the owner\'s');
     }
 
     private static function shows(string $html, string $text): bool
