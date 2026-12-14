@@ -212,11 +212,18 @@ require __DIR__ . '/../layout/header.php';
 <?php endif; ?>
 
 <?php if ($board->cards === []): ?>
+<?php $cliBoardOption = count($board->boards) > 1 && $board->id !== null ? ' --board=' . escapeshellarg($board->id) : ''; ?>
 <section class="panel">
+    <?php if ($board->archivedCount === 1): ?>
+    <p class="empty"><?= $t('This board has no active cards, so every lane below is empty. agent-kanban holds %d archived card for it.', $board->archivedCount) ?></p>
+    <?php elseif ($board->archivedCount > 1): ?>
+    <p class="empty"><?= $t('This board has no active cards, so every lane below is empty. agent-kanban holds %d archived cards for it.', $board->archivedCount) ?></p>
+    <?php else: ?>
     <p class="empty"><?= $t('This board has no cards yet, so every lane below is empty.') ?></p>
-    <p class="note"><?= $t('Create your first card with the <a href="%s">+ New card</a> form or via CLI:', '/board/new' . $boardQuery) ?>
+    <?php endif; ?>
+    <p class="note"><?= $t('Create a card with the <a href="%s">+ New card</a> form or via CLI:', '/board/new' . $boardQuery) ?>
 
-        <code>vendor/bin/agent-loop board card create --generate-id --title="…"</code>.</p>
+        <code>vendor/bin/agent-loop board card create<?= TemplateRenderer::escape($cliBoardOption) ?> --generate-id --title="…"</code>.</p>
 </section>
 <?php endif; ?>
 

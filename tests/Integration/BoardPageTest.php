@@ -198,6 +198,71 @@ final class BoardPageTest extends TestCase
         }
     }
 
+    public function testBoardWithOnlyArchivedCardsSaysSoInsteadOfNoCardsYet(): void
+    {
+        $root = $this->root . '/archived-only';
+        if (!mkdir($root . '/.agent-loop/todo/cards', 0o775, true) || !mkdir($root . '/.agent-loop/todo/archive', 0o775, true)) {
+            throw new RuntimeException('Unable to create archived-only board fixture root.');
+        }
+        file_put_contents($root . '/.agent-loop/todo/board.md', "# Board Metadata\n\n- **Project prefix:** ARC\n");
+        file_put_contents($root . '/.agent-loop/todo/kanban.config.json', json_encode([
+            'projectPrefix' => 'ARC',
+            'cardDirectory' => 'todo/cards',
+            'archiveDirectory' => 'todo/archive',
+        ], JSON_THROW_ON_ERROR));
+        file_put_contents($root . '/.agent-loop/todo/archive/ARC-1.md', "# ARC-1: Shipped\n\n- **Lane:** BACKLOG\n- **Status:** done\n");
+        file_put_contents($root . '/.agent-loop/todo/archive/ARC-2.md', "# ARC-2: Shipped too\n\n- **Lane:** BACKLOG\n- **Status:** done\n");
+        $app = new Application($root, dirname(__DIR__, 2) . '/templates');
+
+        foreach (['/', '/board'] as $path) {
+            $response = $app->handle(new Request('GET', $path));
+            self::assertSame(200, $response->status, $path);
+            self::assertStringContainsString('This board has no active cards', $response->body, $path);
+            self::assertStringContainsString('holds 2 archived cards for it.', $response->body, $path);
+            self::assertStringNotContainsString('no cards yet', $response->body, $path);
+        }
+        self::assertSame(2, (new BoardProjectionGateway($root))->board()->archivedCount);
+
+        // A German project reads the same state in German.
+        file_put_contents($root . '/.agent-loop/init.json', json_encode(['prompting' => ['language' => 'de']], JSON_THROW_ON_ERROR));
+        $app = new Application($root, dirname(__DIR__, 2) . '/templates');
+        foreach (['/' => 'Dieses Board hat keine aktiven Karten. agent-kanban bewahrt 2 archivierte Karten dafür auf.', '/board' => 'Dieses Board hat keine aktiven Karten, daher ist jede Spalte unten leer. agent-kanban bewahrt 2 archivierte Karten dafür auf.'] as $path => $german) {
+            $response = $app->handle(new Request('GET', $path));
+            self::assertSame(200, $response->status, $path);
+            self::assertStringContainsString($german, $response->body, $path);
+        }
+        unlink($root . '/.agent-loop/init.json');
+
+        // A board with active cards never shows the count, so the archive is not read for it.
+        file_put_contents($root . '/.agent-loop/todo/cards/ARC-3.md', "# ARC-3: Live\n\n- **Lane:** BACKLOG\n- **Status:** todo\n");
+        self::assertSame(0, (new BoardProjectionGateway($root))->board()->archivedCount);
+    }
+
+    public function testEmptyNamedBoardHintTargetsThatBoard(): void
+    {
+        $root = $this->root . '/named';
+        if (!mkdir($root . '/.agent-loop/todo/jira', 0o775, true) || !mkdir($root . '/.agent-loop/todo/followups', 0o775, true)) {
+            throw new RuntimeException('Unable to create multi-board fixture root.');
+        }
+        file_put_contents($root . '/.agent-loop/todo/kanban.config.json', json_encode([
+            'defaultBoard' => 'jira',
+            'boards' => [
+                ['id' => 'jira', 'title' => 'Jira Tasks', 'projectPrefix' => 'JIRA', 'cardDirectory' => 'todo/jira'],
+                ['id' => 'followups', 'title' => 'Followups', 'projectPrefix' => 'FOL', 'cardDirectory' => 'todo/followups'],
+            ],
+        ], JSON_THROW_ON_ERROR));
+        $app = new Application($root, dirname(__DIR__, 2) . '/templates');
+
+        $followups = $app->handle(new Request('GET', '/board', query: ['board' => 'followups']));
+        self::assertSame(200, $followups->status);
+        self::assertStringContainsString('board card create --board=&#039;followups&#039; --generate-id --title=', $followups->body);
+
+        // With several boards the hint names the board even when it is the default one.
+        $home = $app->handle(new Request('GET', '/'));
+        self::assertSame(200, $home->status);
+        self::assertStringContainsString('board card create --board=&#039;jira&#039; --generate-id --title=', $home->body);
+    }
+
     public function testCorruptOwnerProjectionIsReportedAsIncompleteRatherThanEmpty(): void
     {
         $contractPath = (new TaskContractStore($this->root))->path('APP-1');

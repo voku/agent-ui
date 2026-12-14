@@ -69,6 +69,8 @@ final class BoardProjectionGateway
             id: $activeContext->config->id ?? $activeKey,
             title: $activeContext->config->title ?? $activeContext->config->projectPrefix,
             boards: $boards,
+            // Only the empty state shows it, and counting reads every archived card file.
+            archivedCount: $cards === [] ? $activeContext->repository->archivedCount() : 0,
         );
     }
 
