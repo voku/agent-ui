@@ -9,6 +9,7 @@ use RuntimeException;
 use voku\AgentLoop\Execution\AttentionKind;
 use voku\AgentLoop\Presentation\MessageCatalog;
 use voku\AgentLoop\Run\RunProgressStep;
+use voku\AgentLoop\Workflow\HostFrontDoorApplication;
 use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentLoop\Workflow\Transparency\ReviewCurrency;
 use voku\AgentUi\Application\Application;
@@ -16,6 +17,7 @@ use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
 use voku\AgentUi\Security\CsrfTokenManager;
+use voku\AgentUi\View\ClientScript;
 use voku\AgentUi\View\TemplateRenderer;
 
 /**
@@ -281,6 +283,7 @@ final class GermanDecisionPathTest extends TestCase
             'proposed', 'host_must_assess', 'not_run',
             RunProgressStep::STATUS_DONE, RunProgressStep::STATUS_CURRENT, RunProgressStep::STATUS_PENDING,
             RunProgressStep::STATUS_BLOCKED, RunProgressStep::STATUS_NOT_APPLICABLE,
+            'superseded', 'abandoned', 'board_completed', 'open', 'answered', 'waived',
         ];
         foreach ($states as $state) {
             self::assertNotSame($english->stateLabel($state), $german->stateLabel($state), ($state ?? 'null') . ' needs a German label');
@@ -293,6 +296,135 @@ final class GermanDecisionPathTest extends TestCase
         foreach (['command', 'command_template', 'host_work', 'decision_required', 'none', 'some_new_kind'] as $kind) {
             self::assertNotSame($english->nextActionHint($kind), $german->nextActionHint($kind), $kind . ' needs a German hint');
         }
+    }
+
+    /**
+     * The script's texts reach a German page as a JSON data block the script reads; the
+     * script itself stays the same bytes, so the Content-Security-Policy hash still allows it.
+     * An English page carries no block at all.
+     */
+    public function testTheScriptTextsArriveWithAGermanPageAndNotWithAnEnglishOne(): void
+    {
+        $this->createTaskWithPendingContract();
+        $english = $this->page('/task/APP-1');
+        self::assertStringNotContainsString('id="agent-ui-texts"', $english);
+        self::assertStringContainsString('<script>' . ClientScript::code() . '</script>', $english);
+
+        $this->configureLanguage('de');
+        foreach (['/task/APP-1', '/task/APP-1/progress'] as $path) {
+            $html = $this->page($path);
+            if (preg_match('#<script type="application/json" id="agent-ui-texts">(.*?)</script>\n<script>#', $html, $block) !== 1) {
+                self::fail($path . ' carries no translations right before the script');
+            }
+            $texts = json_decode($block[1], true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($texts);
+            self::assertSame('Kopiert', $texts['Copied'] ?? null, $path);
+            self::assertSame('Arbeitsverzeichnis: %s', $texts['Working directory: %s'] ?? null, $path);
+            self::assertSame(array_keys($texts), array_values(array_intersect(ClientScript::texts(), array_keys($texts))), 'only the script\'s own texts are sent');
+            self::assertStringContainsString('<script>' . ClientScript::code() . '</script>', $html, 'the script body does not change with the language');
+        }
+    }
+
+    /** The graph inspector starts with the same translated step labels as the step list. */
+    public function testTheWorkflowGraphCarriesTheTranslatedStepLabels(): void
+    {
+        $this->configureLanguage('de');
+        $this->createTaskWithPendingContract();
+
+        $workflow = $this->page('/task/APP-1/progress');
+
+        if (preg_match('/data-workflow-elements="([^"]*)"/', $workflow, $attribute) !== 1) {
+            self::fail('The Workflow tab has no graph data');
+        }
+        $elements = json_decode(html_entity_decode($attribute[1], ENT_QUOTES), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($elements);
+        $labels = [];
+        foreach ($elements as $element) {
+            self::assertIsArray($element);
+            if (($element['group'] ?? null) === 'nodes') {
+                self::assertIsArray($element['data']);
+                self::assertIsString($element['data']['status']);
+                $labels[$element['data']['status']] = $element['data']['status_label'];
+            }
+        }
+        self::assertNotSame([], $labels);
+        self::assertSame('ausstehend', $labels[RunProgressStep::STATUS_PENDING] ?? null);
+    }
+
+    /** An interview question's state reads German on the decision card. */
+    public function testAnAnsweredInterviewQuestionReadsGerman(): void
+    {
+        $card = DecisionCardSnapshot::fromOwnerArray([
+            'schema_version' => '1.0',
+            'type' => 'contract_approval',
+            'language' => 'de',
+            'requested_language' => 'de',
+            'title' => 'Entscheidung erforderlich: Contract-Freigabe',
+            'question' => 'Contract-Revision 1 von APP-1 freigeben?',
+            'goal' => 'Den Gruß freundlicher machen.',
+            'blocked' => 'Die Umsetzung von APP-1 wartet auf diese Entscheidung.',
+            'subject' => [
+                'task_id' => 'APP-1',
+                'contract_revision' => 1,
+                'developer_interview' => [
+                    'questions' => [[
+                        'id' => 'q1', 'question' => 'Wen grüßt Greeter?', 'why' => null, 'evidence' => [],
+                        'asked_by' => 'ada-agent', 'asked_by_role' => 'agent', 'asked_at' => '2026-12-10T10:00:00+00:00',
+                        'asked_on_revision' => 1, 'status' => 'answered',
+                        'answer' => ['text' => 'Die Person mit Namen.', 'by' => 'Lars', 'at' => '2026-12-10T10:05:00+00:00', 'on_revision' => 1, 'recorded_by' => null, 'authority_evidence' => ['status' => 'self_asserted']],
+                        'waiver' => null,
+                    ]],
+                    'round_waiver' => null,
+                ],
+            ],
+            'why_now' => ['kind' => 'first_revision', 'summary' => 'Revision 1 ist die erste Revision.', 'changes' => []],
+            'may_change' => ['src'],
+            'out_of_scope' => [],
+            'proof' => [
+                'validation' => ['state' => 'not_run', 'detail' => null, 'planned' => ['composer ci']],
+                'review' => ['state' => 'not_run', 'detail' => null],
+            ],
+            'authorizes' => 'Freigabe erlaubt Arbeit nur im Contract-Umfang.',
+            'choices' => [],
+            'unknown' => [],
+        ]);
+        self::assertNotNull($card);
+        self::assertNotNull($card->developerInterview);
+
+        $html = self::renderCard($card, new TemplateRenderer(dirname(__DIR__, 2) . '/templates', self::catalog('de')));
+
+        self::assertMatchesRegularExpression('#data-interview-question="q1">\s*<code>q1</code> <span class="pill pill--[a-z]+">beantwortet</span>#', $html);
+    }
+
+    /**
+     * A Run the board ended (a named archive as completed) shows agent-loop's retirement
+     * status in German on the task page.
+     */
+    public function testABoardCompletedRunRetirementReadsGerman(): void
+    {
+        mkdir($this->root . '/src');
+        file_put_contents($this->root . '/src/Greeter.php', "<?php\nfinal class Greeter {}\n");
+        copy(dirname(__DIR__, 2) . '/composer.json', $this->root . '/composer.json');
+        // A board that can archive: agent-kanban's default configuration names no archive directory.
+        file_put_contents($this->root . '/.agent-loop/todo/kanban.config.json', json_encode([
+            'projectPrefix' => 'APP',
+            'cardDirectory' => 'todo/cards',
+            'archiveDirectory' => 'todo/archive',
+            'lanes' => ['BACKLOG', 'READY', 'DOING', 'VERIFY', 'BLOCKED'],
+            'transitions' => ['BACKLOG' => ['READY'], 'READY' => ['DOING', 'BLOCKED'], 'DOING' => ['READY', 'VERIFY', 'BLOCKED'], 'VERIFY' => ['DOING'], 'BLOCKED' => ['READY', 'DOING', 'BACKLOG']],
+        ], JSON_THROW_ON_ERROR));
+        shell_exec('cd ' . escapeshellarg($this->root) . ' && git init -q . && git config user.email dev@example.invalid && git config user.name Developer && git add -A && git commit -q -m base 2>&1');
+        $this->configureLanguage('de');
+        $this->createTaskWithPendingContract();
+        $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+        $this->post($app, '/task/APP-1/approve', ['actor' => 'maintainer-bob', 'revision' => '1']);
+        self::assertSame(0, $this->frontDoor('enter'), 'enter prepares the Run');
+
+        $this->post($app, '/task/APP-1/archive', ['disposition' => 'completed', 'actor' => 'Lars', 'expected_revision' => $this->cardRevision()]);
+        $this->frontDoor('finish');
+
+        $page = $this->page('/task/APP-1');
+        self::assertMatchesRegularExpression('#data-run-retirement-status>auf dem Board abgeschlossen</span>#', $page);
     }
 
     /**
@@ -398,6 +530,7 @@ final class GermanDecisionPathTest extends TestCase
     private static function renderCard(DecisionCardSnapshot $decisionCard, TemplateRenderer $renderer): string
     {
         $t = $renderer->text(...);
+        $stateLabel = $renderer->stateLabel(...);
         $decisionCardDomId = 'card-test';
         ob_start();
         try {
@@ -443,6 +576,28 @@ final class GermanDecisionPathTest extends TestCase
         self::assertSame(200, $response->status, $path);
 
         return $response->body;
+    }
+
+    /** @param array<string, string> $fields */
+    private function post(Application $app, string $path, array $fields): void
+    {
+        $response = $app->handle(new Request('POST', $path, body: ['_csrf' => (new CsrfTokenManager())->token(), ...$fields]));
+        self::assertSame(303, $response->status, $path . ': ' . strip_tags($response->body));
+    }
+
+    private function cardRevision(): string
+    {
+        return (new \voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway($this->root))->card('APP-1')->revision;
+    }
+
+    private function frontDoor(string $command): int
+    {
+        ob_start();
+        try {
+            return (new HostFrontDoorApplication($this->root))->run($command, ['APP-1', '--format=json']);
+        } finally {
+            ob_end_clean();
+        }
     }
 
     private function removeDirectory(string $path): void

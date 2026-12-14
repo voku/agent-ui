@@ -6,6 +6,7 @@ namespace voku\AgentUi\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\View\ClientScript;
 
@@ -38,6 +39,49 @@ final class ClientScriptTest extends TestCase
         self::assertStringNotContainsString("script-src 'unsafe-inline'", $policy);
         self::assertStringNotContainsString("script-src 'self'", $policy);
         self::assertStringContainsString("script-src 'sha256-", $policy);
+    }
+
+    /**
+     * Every text the script shows reaches the translator as a literal and has a German entry
+     * with the same placeholders, so a German page has no English text left in the script.
+     */
+    public function testEveryScriptTextHasAGermanEntryWithTheSamePlaceholders(): void
+    {
+        /** @var array<string, string> $german */
+        $german = require dirname(__DIR__, 2) . '/resources/i18n/de.php';
+        $texts = ClientScript::texts();
+
+        self::assertGreaterThan(80, count($texts));
+        self::assertContains('Copied', $texts);
+        self::assertContains('Working directory: %s', $texts);
+        $missing = [];
+        foreach ($texts as $english) {
+            if (!array_key_exists($english, $german)) {
+                $missing[] = $english;
+
+                continue;
+            }
+            self::assertSame(substr_count($english, '%s'), substr_count($german[$english], '%s'), 'Placeholders differ for: ' . $english);
+        }
+        self::assertSame([], $missing, 'Script texts without a German entry');
+    }
+
+    public function testATextThatIsNotALiteralIsRefused(): void
+    {
+        self::assertSame(['Saved %s', "it's"], ClientScript::textsIn("function translate(english) {}\ntranslate('Saved %s', name); translate('it\\'s'); translate('Saved %s');"));
+
+        $this->expectException(RuntimeException::class);
+        ClientScript::textsIn('status.textContent = translate(message);');
+    }
+
+    /** A language without translations renders no data block, so English pages keep their bytes. */
+    public function testTheTranslationsHoldOnlyTextsThatChangeAndCannotCloseTheirScriptElement(): void
+    {
+        self::assertSame('', ClientScript::translationsJson(static fn(string $english): string => $english));
+
+        $json = ClientScript::translationsJson(static fn(string $english): string => $english === 'Copied' ? '</script><b>Kopiert & fertig' : $english);
+        self::assertStringNotContainsString('<', $json);
+        self::assertSame(['Copied' => '</script><b>Kopiert & fertig'], json_decode($json, true, flags: JSON_THROW_ON_ERROR));
     }
 
     public function testTheEnhancementScriptRevealsCopyButtonsRatherThanAssumingTheyAreVisible(): void
