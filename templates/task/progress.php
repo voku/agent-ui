@@ -111,6 +111,7 @@ require __DIR__ . '/../layout/header.php';
                 'step_id' => $step->id,
                 'label' => ($index + 1) . '. ' . $step->label,
                 'status' => $step->status,
+                'status_label' => $stateLabel($step->status),
                 'owner' => $step->owner,
                 'reason' => $step->reason ?? '',
             ],

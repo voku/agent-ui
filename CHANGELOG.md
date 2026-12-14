@@ -6,6 +6,16 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- With German, the text the page script writes reads German too:
+  - status and error messages, button labels, aria labels and confirm prompts;
+  - in decision recording, live workflow updates, the Copy buttons, the prompt preview, the local terminal session, image upload and the coding-agent panel.
+
+  The layout sends the page language's translations of the script's texts as a JSON data block. The script itself stays the same bytes, so the Content-Security-Policy hash still allows it. A text without a translation, and every English page, keeps the English source; host names, paths, counts and the owner's own messages are filled in as given.
+- The Workflow graph's inspector shows the same translated step label as the step list, when the page loads and after a live update. The raw step status still sets its tone. On an English page the label is the status with spaces for underscores, as in the step list.
+- German state labels for the Run retirement statuses `superseded`, `abandoned` and `board_completed`, and for the interview question states `open`, `answered` and `waived` (voku/agent-loop#1699).
+
 ## [0.26.2] - 2026-12-14
 
 ### Changed

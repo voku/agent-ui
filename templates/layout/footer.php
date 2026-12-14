@@ -9,6 +9,10 @@ use voku\AgentUi\View\ClientScript;
         pages is rendered from the package that owns it.
     </p>
 </div>
+<?php $clientTexts = isset($plain) ? ClientScript::translationsJson($plain) : ''; ?>
+<?php if ($clientTexts !== ''): ?>
+<script type="application/json" id="agent-ui-texts"><?= $clientTexts ?></script>
+<?php endif; ?>
 <script><?= ClientScript::code() ?></script>
 </body>
 </html>

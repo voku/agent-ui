@@ -1,4 +1,26 @@
 /* Progressive enhancement only: every command stays visible and selectable without it. */
+
+/* The page language's translations of this script's English texts, which the layout
+   renders as a JSON data block when the language has any. A text without one stays
+   English. translate fills the values into the %s placeholders in order and returns
+   plain text: callers write it with textContent or an attribute, never as HTML. */
+var agentUiTexts = (function () {
+    var block = document.getElementById('agent-ui-texts');
+    if (!block) { return {}; }
+    try {
+        var texts = JSON.parse(block.textContent);
+        return texts !== null && typeof texts === 'object' ? texts : {};
+    } catch (error) {
+        return {};
+    }
+}());
+function translate(english) {
+    var text = Object.prototype.hasOwnProperty.call(agentUiTexts, english) && typeof agentUiTexts[english] === 'string'
+        ? agentUiTexts[english] : english;
+    var values = Array.prototype.slice.call(arguments, 1);
+    return text.replace(/%s/g, function () { return values.length ? String(values.shift()) : ''; });
+}
+
 function enhanceCopyButtons(root) {
     if (!navigator.clipboard) { return; }
     root.querySelectorAll('.copy').forEach(function (button) {
@@ -11,7 +33,7 @@ function enhanceCopyButtons(root) {
             if (!source || button.disabled) { return; }
             button.disabled = true;
             navigator.clipboard.writeText(source.textContent.trim()).then(function () {
-                button.textContent = 'Copied';
+                button.textContent = translate('Copied');
                 button.dataset.copied = '1';
                 setTimeout(function () {
                     button.textContent = original;
@@ -87,7 +109,7 @@ function enhancePromptWorkbench(form) {
     function preview() {
         if (selectedRecipe() === '') { return; }
         if (!form.checkValidity()) {
-            clearResult('Fill in the required fields to preview the prompt.');
+            clearResult(translate('Fill in the required fields to preview the prompt.'));
             return;
         }
         var data = new FormData(form);
@@ -97,7 +119,7 @@ function enhancePromptWorkbench(form) {
         controller = typeof AbortController === 'function' ? new AbortController() : null;
         var mine = ++sequence;
         result.setAttribute('aria-busy', 'true');
-        say('Updating preview…');
+        say(translate('Updating preview…'));
         fetch(form.getAttribute('action') || window.location.pathname, {
             method: 'POST',
             body: new URLSearchParams(data),
@@ -112,12 +134,12 @@ function enhancePromptWorkbench(form) {
             result.removeAttribute('aria-busy');
             enhanceCopyButtons(result);
             document.dispatchEvent(new CustomEvent('agent-ui:content-inserted', { detail: { root: result } }));
-            say(payload.ok ? 'Preview is current.' : 'The owner refused this prompt; see why below.');
+            say(payload.ok ? translate('Preview is current.') : translate('The owner refused this prompt; see why below.'));
         }).catch(function (error) {
             if (error && error.name === 'AbortError') { return; }
             if (mine !== sequence) { return; }
             result.removeAttribute('aria-busy');
-            say('Preview unavailable. Generate still works.');
+            say(translate('Preview unavailable. Generate still works.'));
         });
     }
 
@@ -519,14 +541,14 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         if (indexEl) { indexEl.textContent = data.index || ''; }
         if (labelEl) { labelEl.textContent = data.label || ''; }
         if (pillEl) {
-            pillEl.textContent = data.status || '';
+            pillEl.textContent = data.status_label || data.status || '';
             var tone = 'neutral';
             if (data.status === 'done') { tone = 'ok'; }
             else if (data.status === 'current') { tone = 'attention'; }
             else if (data.status === 'blocked') { tone = 'blocked'; }
             pillEl.className = 'pill pill--' + tone;
         }
-        if (ownerEl) { ownerEl.textContent = data.owner ? 'owner: ' + data.owner : ''; }
+        if (ownerEl) { ownerEl.textContent = data.owner ? translate('owner: %s', data.owner) : ''; }
         if (reasonEl) {
             if (data.reason && data.reason.trim() !== '') {
                 reasonEl.textContent = data.reason;
@@ -571,6 +593,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                     index: index + 1,
                     label: (index + 1) + '. ' + step.label,
                     status: step.status,
+                    status_label: step.status_label,
                     owner: step.owner,
                     reason: step.reason || ''
                 };
@@ -683,9 +706,9 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
     if (!url || !taskId || !status || !retry || !decision || !brief || !empty || !details || !list) { return; }
 
     status.hidden = false;
-    status.textContent = 'Connecting to live workflow updates…';
+    status.textContent = translate('Connecting to live workflow updates…');
     if (typeof window.fetch !== 'function') {
-        status.textContent = 'Live updates are unavailable in this browser. Reload for the current workflow.';
+        status.textContent = translate('Live updates are unavailable in this browser. Reload for the current workflow.');
         return;
     }
 
@@ -758,7 +781,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             left.append(number, label, state);
             var owner = document.createElement('span');
             owner.className = 'small faint';
-            owner.textContent = 'owner: ' + step.owner;
+            owner.textContent = translate('owner: %s', step.owner);
             head.append(left, owner);
             item.appendChild(head);
             if (step.reason !== null) {
@@ -796,7 +819,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                 decisionAnchor.className = 'btn btn--primary';
                 decisionAnchor.setAttribute('href', '/task/' + encodeURIComponent(taskId));
                 decisionAnchor.hash = 'decision';
-                decisionAnchor.textContent = 'Go to the decision agent-loop is waiting for';
+                decisionAnchor.textContent = translate('Go to the decision agent-loop is waiting for');
                 decisionLink.appendChild(decisionAnchor);
                 decisionSlot.appendChild(decisionLink);
             } else if (!snapshot.has_human_decision && decisionLink) {
@@ -845,7 +868,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                 copy.readOnly = true;
                 copy.rows = 3;
                 copy.className = 'decision-draft';
-                copy.setAttribute('aria-label', 'Your earlier text (not submitted)');
+                copy.setAttribute('aria-label', translate('Your earlier text (not submitted)'));
                 copy.value = text;
                 status.insertAdjacentElement('afterend', copy);
             }
@@ -884,7 +907,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                     if (status && earlier) {
                         var parts = [];
                         if (earlier.status) { parts.push(earlier.status); }
-                        parts.push('The owner state changed, so this form shows the current decision and nothing was carried over.');
+                        parts.push(translate('The owner state changed, so this form shows the current decision and nothing was carried over.'));
                         status.hidden = false;
                         if (earlier.status) { status.setAttribute('data-owner-message', earlier.status); }
                         status.textContent = parts.join(' ');
@@ -941,11 +964,11 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             if (!validSnapshot(snapshot)) { throw new Error('Invalid workflow projection.'); }
             applySnapshot(snapshot);
             failures = 0;
-            status.textContent = 'Live workflow updates connected.';
+            status.textContent = translate('Live workflow updates connected.');
             retry.hidden = true;
         }).catch(function () {
             failures++;
-            status.textContent = 'Live updates unavailable. Showing the last loaded workflow state.';
+            status.textContent = translate('Live updates unavailable. Showing the last loaded workflow state.');
             retry.hidden = false;
         }).then(function () {
             if (deadline !== null) { window.clearTimeout(deadline); }
@@ -976,7 +999,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         var button = form.querySelector('button[type="submit"]');
         var feedback = form.querySelector('[data-workflow-approval-status]');
         if (button) { button.disabled = true; }
-        if (feedback) { feedback.hidden = false; feedback.textContent = 'Recording this exact owner decision…'; }
+        if (feedback) { feedback.hidden = false; feedback.textContent = translate('Recording this exact owner decision…'); }
         window.fetch(form.action, {
             method: 'POST',
             credentials: 'same-origin',
@@ -988,7 +1011,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             if (!response.ok && response.redirected) {
                 // The POST was answered with a redirect; whether the owner
                 // recorded it is only known from the refreshed owner state.
-                throw new Error('The decision response could not be confirmed. Check the refreshed owner state before retrying.');
+                throw new Error(translate('The decision response could not be confirmed. Check the refreshed owner state before retrying.'));
             }
             if (!response.ok && typeof DOMParser === 'function') {
                 // Show the owner's own refusal (stale revision, moved HEAD, …)
@@ -996,23 +1019,23 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                 return response.text().then(function (html) {
                     var node = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-error-message]');
                     var detail = node ? node.textContent.trim().slice(0, 400) : '';
-                    throw new Error((detail || 'Decision was not confirmed.') + (response.status < 500
-                        ? ' Nothing was recorded; the workspace is refreshing.'
-                        : ' Check the refreshed owner state before retrying.'));
+                    throw new Error(response.status < 500
+                        ? translate('%s Nothing was recorded; the workspace is refreshing.', detail || translate('Decision was not confirmed.'))
+                        : translate('%s Check the refreshed owner state before retrying.', detail || translate('Decision was not confirmed.')));
                 });
             }
             if (!response.ok || !response.redirected || destination.origin !== window.location.origin ||
                 destination.pathname !== window.location.pathname) {
-                throw new Error('Decision was not confirmed. Reload the current owner state before retrying.');
+                throw new Error(translate('Decision was not confirmed. Reload the current owner state before retrying.'));
             }
             // This form's text is now recorded owner state, never a draft for
             // whatever decision the refresh shows next.
             form.dataset.recorded = '1';
-            if (feedback) { feedback.textContent = 'Recorded by agent-loop. Refreshing owner state…'; }
+            if (feedback) { feedback.textContent = translate('Recorded by agent-loop. Refreshing owner state…'); }
             document.dispatchEvent(new Event('agent-ui:workflow-refresh-request'));
         }).catch(function (error) {
             if (feedback) {
-                feedback.textContent = error.message || 'Could not record the decision.';
+                feedback.textContent = error.message || translate('Could not record the decision.');
                 feedback.setAttribute('data-owner-message', feedback.textContent);
             }
             document.dispatchEvent(new Event('agent-ui:workflow-refresh-request'));
@@ -1065,14 +1088,14 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         viewerWanted = wanted;
         if (connected !== wanted) { frame.src = wanted ? terminalUrl : 'about:blank'; }
         connected = wanted;
-        toggle.textContent = wanted ? 'Disconnect' : 'Reconnect';
+        toggle.textContent = wanted ? translate('Disconnect') : translate('Reconnect');
         message.textContent = wanted
-            ? 'Connection status appears in the terminal. Disconnecting leaves the session running.'
-            : 'Viewer disconnected. The tmux session was not stopped.';
+            ? translate('Connection status appears in the terminal. Disconnecting leaves the session running.')
+            : translate('Viewer disconnected. The tmux session was not stopped.');
     }
     toggle.addEventListener('click', function () { setViewer(!viewerWanted); });
     if (typeof window.fetch !== 'function') { return; }
-    state.textContent = 'Checking local session…';
+    state.textContent = translate('Checking local session…');
     function refreshSession() {
         window.clearTimeout(timer);
         var requestGeneration = ++generation;
@@ -1084,10 +1107,10 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                 var running = snapshot.state === 'session_running';
                 var missing = snapshot.state === 'session_not_found';
                 var available = snapshot.terminal_available === true;
-                state.textContent = running ? 'tmux session running (' + snapshot.host + ')'
-                    : missing ? 'tmux session not found' : 'Local session status unavailable';
+                state.textContent = running ? translate('tmux session running (%s)', snapshot.host)
+                    : missing ? translate('tmux session not found') : translate('Local session status unavailable');
                 if (!available) {
-                    state.textContent += ' · terminal transport unavailable';
+                    state.textContent = translate('%s · terminal transport unavailable', state.textContent);
                     if (typeof snapshot.terminal_error === 'string') { state.textContent += '. ' + snapshot.terminal_error; }
                 }
                 setInsertReady(running && available);
@@ -1123,7 +1146,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                 }
             })
             .catch(function () {
-                if (requestGeneration === generation) { state.textContent = 'Local session status unavailable'; start.hidden = true; stop.hidden = true; }
+                if (requestGeneration === generation) { state.textContent = translate('Local session status unavailable'); start.hidden = true; stop.hidden = true; }
             })
             .then(function () { if (requestGeneration === generation) { timer = window.setTimeout(refreshSession, document.hidden ? 30000 : 5000); } });
     }
@@ -1156,12 +1179,12 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             body: JSON.stringify({ text: text })
         }).then(function (response) {
             if (!response.ok) { return response.text().then(function (detail) { throw new Error(detail.slice(0, 200)); }); }
-            button.textContent = 'Inserted — review it in the terminal';
+            button.textContent = translate('Inserted — review it in the terminal');
             button.dataset.inserted = '1';
-            message.textContent = 'Line inserted into the terminal. Nothing was submitted; review it before you press Enter.';
+            message.textContent = translate('Line inserted into the terminal. Nothing was submitted; review it before you press Enter.');
         }).catch(function (error) {
-            button.textContent = 'Insert failed';
-            message.textContent = error.message || 'Could not insert into the terminal.';
+            button.textContent = translate('Insert failed');
+            message.textContent = error.message || translate('Could not insert into the terminal.');
         }).then(function () {
             window.setTimeout(function () { button.textContent = original; delete button.dataset.inserted; button.disabled = false; }, 2200);
         });
@@ -1174,7 +1197,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         window.clearTimeout(timer);
         startButton.disabled = true;
         stop.disabled = true;
-        message.textContent = name === 'start' ? 'Starting the selected coding host…' : 'Stopping the local session…';
+        message.textContent = name === 'start' ? translate('Starting the selected coding host…') : translate('Stopping the local session…');
         window.fetch('/_local/session/' + name, {
             method: 'POST', credentials: 'same-origin', cache: 'no-store',
             headers: { 'Content-Type': 'application/json', 'X-Agent-Ui-Csrf': csrf },
@@ -1182,25 +1205,25 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         }).then(function (response) {
             if (!response.ok) { return response.text().then(function (detail) { throw new Error(detail.slice(0, 200)); }); }
             if (name === 'start') { viewerWanted = true; }
-            message.textContent = name === 'start' ? 'Session started.' : 'Session stopped. The governed task was not closed.';
+            message.textContent = name === 'start' ? translate('Session started.') : translate('Session stopped. The governed task was not closed.');
         }).catch(function (error) {
-            message.textContent = error.message || 'The local session action failed.';
+            message.textContent = error.message || translate('The local session action failed.');
         }).then(function () { busy = false; refreshSession(); });
     }
     function uploadImage(blob) {
         if (busy || !csrf) { return; }
         if (!blob || !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(blob.type)) {
-            message.textContent = 'Choose a PNG, JPEG, WebP or GIF image.';
+            message.textContent = translate('Choose a PNG, JPEG, WebP or GIF image.');
             return;
         }
         if (blob.size > 8 * 1024 * 1024) {
-            message.textContent = 'Image exceeds 8 MiB.';
+            message.textContent = translate('Image exceeds 8 MiB.');
             return;
         }
         busy = true;
         imageFile.disabled = true;
         pasteClipboard.disabled = true;
-        message.textContent = 'Uploading image to the local task session…';
+        message.textContent = translate('Uploading image to the local task session…');
         window.fetch('/_local/attachment', {
             method: 'POST', credentials: 'same-origin', cache: 'no-store',
             headers: { 'Content-Type': blob.type, 'X-Agent-Ui-Csrf': csrf },
@@ -1211,9 +1234,9 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             }
             return response.json();
         }).then(function (result) {
-            message.textContent = 'Image path pasted (not submitted): ' + result.path;
+            message.textContent = translate('Image path pasted (not submitted): %s', result.path);
         }).catch(function (error) {
-            message.textContent = error.message || 'Image upload failed.';
+            message.textContent = error.message || translate('Image upload failed.');
         }).then(function () {
             busy = false;
             refreshSession();
@@ -1225,7 +1248,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
     });
     pasteClipboard.addEventListener('click', function () {
         if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
-            message.textContent = 'Clipboard images are unavailable; choose a file instead.';
+            message.textContent = translate('Clipboard images are unavailable; choose a file instead.');
             return;
         }
         navigator.clipboard.read().then(function (items) {
@@ -1235,9 +1258,9 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                     if (items[i].types.indexOf(types[j]) !== -1) { return items[i].getType(types[j]); }
                 }
             }
-            throw new Error('Clipboard contains no supported image.');
+            throw new Error(translate('Clipboard contains no supported image.'));
         }).then(uploadImage).catch(function (error) {
-            message.textContent = error.message || 'Clipboard access denied; choose a file instead.';
+            message.textContent = error.message || translate('Clipboard access denied; choose a file instead.');
         });
     });
     attachment.addEventListener('dragover', function (event) {
@@ -1251,7 +1274,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
     });
     startButton.addEventListener('click', function () { action('start', { host: host.value }); });
     stop.addEventListener('click', function () {
-        if (window.confirm('Stop this coding-host session? This can interrupt its work and does not close the task.')) { action('stop', {}); }
+        if (window.confirm(translate('Stop this coding-host session? This can interrupt its work and does not close the task.'))) { action('stop', {}); }
     });
     refreshSession();
 }());
@@ -1325,7 +1348,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             if (announcer && waiting && !announcedWaiting) {
                 var overviewTab = workspace.querySelector('[data-workspace-tab="overview"]');
                 if (overviewTab && overviewTab.getAttribute('aria-selected') !== 'true') {
-                    announcer.textContent = 'agent-loop is waiting for a human decision. Open the Overview tab to review it.';
+                    announcer.textContent = translate('agent-loop is waiting for a human decision. Open the Overview tab to review it.');
                 }
             }
             if (!waiting && announcer) { announcer.textContent = ''; }
@@ -1341,7 +1364,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                 badge = document.createElement('span');
                 badge.className = 'pill pill--attention workspace-tabs__badge';
                 badge.setAttribute('data-workspace-decision-badge', '');
-                badge.textContent = 'decision';
+                badge.textContent = translate('decision');
                 overview.appendChild(badge);
             } else if (!waiting && badge) { badge.remove(); }
         });
@@ -1378,7 +1401,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             if (!limit) { return; }
             var bytes = encoder.encode(field.value).length;
             field.setCustomValidity(bytes > limit
-                ? 'agent-loop accepts at most ' + limit + ' bytes here (this text has ' + bytes + '; accented and non-Latin characters count as several bytes).'
+                ? translate('agent-loop accepts at most %s bytes here (this text has %s; accented and non-Latin characters count as several bytes).', limit, bytes)
                 : '');
         });
     }
@@ -1410,7 +1433,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         percent = clamp(Math.round(percent), 20, 80);
         workspace.style.setProperty('--ws-terminal-width', percent + '%');
         splitter.setAttribute('aria-valuenow', String(percent));
-        splitter.setAttribute('aria-valuetext', 'Terminal ' + percent + '% of the width');
+        splitter.setAttribute('aria-valuetext', translate('Terminal %s% of the width', percent));
         prefs.width = percent; save();
     }
     function applyHeight(px) {
@@ -1419,7 +1442,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         heightHandle.setAttribute('aria-valuenow', String(px));
         heightHandle.setAttribute('aria-valuemin', String(MIN_HEIGHT));
         heightHandle.setAttribute('aria-valuemax', String(maxHeight()));
-        heightHandle.setAttribute('aria-valuetext', 'Terminal ' + px + ' pixels high');
+        heightHandle.setAttribute('aria-valuetext', translate('Terminal %s pixels high', px));
         if (heightValue) { heightValue.textContent = px + 'px'; }
         prefs.height = px; save();
     }
@@ -1492,7 +1515,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             if (document.fullscreenElement) { document.exitFullscreen(); } else { terminal.requestFullscreen().catch(function () { /* denied */ }); }
         });
         document.addEventListener('fullscreenchange', function () {
-            fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen terminal';
+            fullscreen.textContent = document.fullscreenElement ? translate('Exit fullscreen') : translate('Fullscreen terminal');
         });
     }
 
@@ -1583,24 +1606,24 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         var pending = Array.isArray(snapshot.pending_requests) ? snapshot.pending_requests : [];
         requests.hidden = pending.length === 0 && snapshot.pending_overflow !== true;
         if (snapshot.pending_overflow === true) {
-            requestList.appendChild(element('p', 'note', 'Additional agent requests could not fit in the bounded display. Stop the session if it cannot continue.'));
+            requestList.appendChild(element('p', 'note', translate('Additional agent requests could not fit in the bounded display. Stop the session if it cannot continue.')));
         }
         pending.forEach(function (request) {
             if (!request || typeof request !== 'object') { return; }
             var card = element('article', 'codex-app-server__request');
-            card.appendChild(element('h4', '', typeof request.title === 'string' ? request.title : 'Agent request'));
+            card.appendChild(element('h4', '', typeof request.title === 'string' ? request.title : translate('Agent request')));
             if (typeof request.summary === 'string' && request.summary) {
                 var summary = element('pre', '', request.summary);
                 card.appendChild(summary);
             }
-            if (typeof request.cwd === 'string' && request.cwd) { card.appendChild(element('p', 'small', 'Working directory: ' + request.cwd)); }
-            if (typeof request.reason === 'string' && request.reason) { card.appendChild(element('p', 'small', 'Reason: ' + request.reason)); }
+            if (typeof request.cwd === 'string' && request.cwd) { card.appendChild(element('p', 'small', translate('Working directory: %s', request.cwd))); }
+            if (typeof request.reason === 'string' && request.reason) { card.appendChild(element('p', 'small', translate('Reason: %s', request.reason))); }
             if (request.kind === 'unsupported') {
-                card.appendChild(element('p', 'note', 'This request remains unanswered. Stop the App Server session to cancel it.'));
+                card.appendChild(element('p', 'note', translate('This request remains unanswered. Stop the App Server session to cancel it.')));
             } else if (typeof request.token === 'string') {
                 var buttons = element('div', 'btn-row');
                 if (request.can_accept === true) {
-                    var accept = element('button', 'btn btn--small', 'Allow once');
+                    var accept = element('button', 'btn btn--small', translate('Allow once'));
                     accept.type = 'button';
                     accept.dataset.codexRequestToken = request.token;
                     accept.dataset.codexRequestDecision = 'accept';
@@ -1608,7 +1631,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                     buttons.appendChild(accept);
                 }
                 if (request.can_decline === true) {
-                    var decline = element('button', 'btn btn--small', 'Decline');
+                    var decline = element('button', 'btn btn--small', translate('Decline'));
                     decline.type = 'button';
                     decline.dataset.codexRequestToken = request.token;
                     decline.dataset.codexRequestDecision = 'decline';
@@ -1616,7 +1639,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                     buttons.appendChild(decline);
                 }
                 if (request.can_cancel === true) {
-                    var cancel = element('button', 'btn btn--small', 'Cancel request');
+                    var cancel = element('button', 'btn btn--small', translate('Cancel request'));
                     cancel.type = 'button';
                     cancel.dataset.codexRequestToken = request.token;
                     cancel.dataset.codexRequestDecision = 'cancel';
@@ -1624,7 +1647,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                     buttons.appendChild(cancel);
                 }
                 if (buttons.childNodes.length) { card.appendChild(buttons); }
-                else { card.appendChild(element('p', 'note', 'No one-time decision is available for this request. Stop the session if it cannot continue.')); }
+                else { card.appendChild(element('p', 'note', translate('No one-time decision is available for this request. Stop the session if it cannot continue.'))); }
             }
             requestList.appendChild(card);
         });
@@ -1633,7 +1656,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         while (activity.firstChild) { activity.removeChild(activity.firstChild); }
         var events = Array.isArray(snapshot.activity) ? snapshot.activity.slice(-40) : [];
         if (!events.length) {
-            activity.appendChild(element('li', 'muted', 'No observed activity yet.'));
+            activity.appendChild(element('li', 'muted', translate('No observed activity yet.')));
             return;
         }
         events.forEach(function (event) {
@@ -1651,16 +1674,16 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
     function render(snapshot) {
         csrf = typeof snapshot.csrf === 'string' ? snapshot.csrf : csrf;
         var sessionRunning = snapshot.running === true;
-        var stateName = typeof snapshot.state === 'string' ? snapshot.state.replace(/_/g, ' ') : 'unavailable';
-        state.textContent = 'Observed state: ' + stateName;
+        var stateName = typeof snapshot.state === 'string' ? snapshot.state.replace(/_/g, ' ') : translate('unavailable');
+        state.textContent = translate('Observed state: %s', stateName);
         if (typeof snapshot.last_updated === 'string') {
-            state.textContent += ' · updated ' + new Date(snapshot.last_updated).toLocaleTimeString();
+            state.textContent = translate('%s · updated %s', state.textContent, new Date(snapshot.last_updated).toLocaleTimeString());
         }
-        message.textContent = typeof snapshot.message === 'string' ? snapshot.message : 'Coding-agent activity is unavailable.';
+        message.textContent = typeof snapshot.message === 'string' ? snapshot.message : translate('Coding-agent activity is unavailable.');
         if (snapshot.supports_decisions === false && typeof snapshot.decision_message === 'string') {
             message.textContent += ' ' + snapshot.decision_message;
         }
-        start.textContent = 'Start ' + providerName() + ' session';
+        start.textContent = translate('Start %s session', providerName());
         start.hidden = sessionRunning;
         start.disabled = busy || snapshot.available !== true;
         stop.hidden = !sessionRunning;
@@ -1686,8 +1709,8 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             .then(function (snapshot) { if (requestGeneration === generation) { render(snapshot); } })
             .catch(function () {
                 if (requestGeneration === generation) {
-                    state.textContent = 'Observed state: unavailable';
-                    message.textContent = 'Structured agent status is unavailable.';
+                    state.textContent = translate('Observed state: %s', translate('unavailable'));
+                    message.textContent = translate('Structured agent status is unavailable.');
                     start.disabled = true;
                     stop.hidden = true;
                     form.hidden = true;
@@ -1704,9 +1727,9 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         stop.disabled = true;
         send.disabled = true;
         var selectedProvider = provider();
-        feedback.textContent = name === 'start' ? 'Starting ' + providerName() + '…'
-            : name === 'stop' ? 'Stopping ' + providerName() + '…'
-                : name === 'turn' ? 'Sending prompt to ' + providerName() + '…' : 'Recording your decision…';
+        feedback.textContent = name === 'start' ? translate('Starting %s…', providerName())
+            : name === 'stop' ? translate('Stopping %s…', providerName())
+                : name === 'turn' ? translate('Sending prompt to %s…', providerName()) : translate('Recording your decision…');
         return window.fetch('/_local/agent-activity/' + selectedProvider + '/' + name, {
             method: 'POST', credentials: 'same-origin', cache: 'no-store',
             headers: { 'Content-Type': 'application/json', 'X-Agent-Ui-Csrf': csrf },
@@ -1716,13 +1739,13 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             return response.json();
         }).then(function (snapshot) {
             if (typeof afterSuccess === 'function') { afterSuccess(); }
-            feedback.textContent = name === 'start' ? 'Agent session started.'
-                : name === 'stop' ? 'Agent session stopped; the governed task remains open.'
-                    : name === 'turn' ? 'Prompt sent to agent.' : 'Decision sent to agent.';
+            feedback.textContent = name === 'start' ? translate('Agent session started.')
+                : name === 'stop' ? translate('Agent session stopped; the governed task remains open.')
+                    : name === 'turn' ? translate('Prompt sent to agent.') : translate('Decision sent to agent.');
             if (selectedProvider === provider()) { render(snapshot); }
             return true;
         }).catch(function (error) {
-            feedback.textContent = error.message || 'The Codex App Server action failed.';
+            feedback.textContent = error.message || translate('The Codex App Server action failed.');
             return false;
         }).then(function (succeeded) {
             busy = false;
@@ -1739,12 +1762,14 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         start.disabled = true;
         stop.hidden = true;
         form.hidden = true;
-        state.textContent = 'Checking ' + providerName() + '…';
+        state.textContent = translate('Checking %s…', providerName());
         refresh();
     });
     start.addEventListener('click', function () { action('start', {}); });
     stop.addEventListener('click', function () {
-        if (window.confirm('Stop the ' + (provider() === 'codex' ? 'Codex App Server' : 'Claude structured') + ' session? This can interrupt its work and does not close the governed task.')) { action('stop', {}); }
+        if (window.confirm(provider() === 'codex'
+            ? translate('Stop the Codex App Server session? This can interrupt its work and does not close the governed task.')
+            : translate('Stop the Claude structured session? This can interrupt its work and does not close the governed task.'))) { action('stop', {}); }
     });
     form.addEventListener('submit', function (event) {
         event.preventDefault();
