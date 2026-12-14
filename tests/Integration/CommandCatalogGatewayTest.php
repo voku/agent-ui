@@ -63,7 +63,7 @@ final class CommandCatalogGatewayTest extends TestCase
         self::assertNotNull($byEnum);
         self::assertSame($byEnum, $byString);
         self::assertSame(CommandId::Enter, $byEnum->id);
-        self::assertSame('agent-loop enter <task-id> [options]', $byEnum->usage);
+        self::assertSame('agent-loop enter <task-id> [--details] [options]', $byEnum->usage);
 
         self::assertNull($this->gateway->find('nonexistent-command-xyz'));
     }
