@@ -24,6 +24,7 @@ English and other untranslated pages render the same bytes as before (voku/agent
 
 ### Fixed
 
+- The committed Claude and Codex skills match agent-loop 0.21.40 again (`agent-loop-blindspot-review`, `agent-loop-solution-triage`, `agent-loop-surgical-edit`, `agent-loop-workflow` with its new `examples` folder); agent-ui now requires agent-loop `^0.21.40`, so the lowest supported install ships the same skill sources.
 - The committed Claude and Codex skills match agent-learning 0.26.2 and agent-skills v0.3.1 again (`agent-learning-consumer`, `agent-learning-ctx-evidence`, `agent-skill-promotion`, `code-review-simplicity`); agent-ui now requires agent-learning `^0.26.2` and conflicts with agent-skills below v0.3.1, so the lowest supported install ships the same skill sources.
 
 ## [0.28.0] - 2026-12-14
