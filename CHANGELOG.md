@@ -6,6 +6,15 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- With German, the Overview, the board, the new-card form, the Workflow tab (its developer briefing included, also in `progress.json`) and the Contract page read German, as does the footer on every page: headings, labels, buttons, help text, filter options, placeholders, aria labels and titles. Owner text stays as the owner wrote it: card titles, lanes, board statuses, the Contract's goal and paths, commands and step labels.
+- State words on these pages use the page's state labels and next-step hints. New German labels cover the Contract statuses `candidate`, `approved`, `rejected` and `change_request`, the Run modes `governed`, `planned`, `ephemeral` and `legacy_inferred`, search readiness `ready`, the runner states `running`, `idle` and `not installed`, and the runner's observation states on the board (`unverified` and agent-loop-runner's attempt statuses such as `process_started`, `failed` and `cancelled`). An unknown token keeps its neutral English label.
+- The German live-update announcer now names the Overview tab by its German name, „Übersicht“.
+- The test that every template text has a German entry now also covers the texts templates pass to `$plain`, such as page titles.
+
+English and other untranslated pages render the same bytes as before (voku/agent-loop#1699).
+
 ## [0.27.0] - 2026-12-14
 
 ### Changed

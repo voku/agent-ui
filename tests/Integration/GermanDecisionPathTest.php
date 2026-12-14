@@ -12,10 +12,12 @@ use voku\AgentLoop\Run\RunProgressStep;
 use voku\AgentLoop\Workflow\HostFrontDoorApplication;
 use voku\AgentLoop\Workflow\TaskContractStore;
 use voku\AgentLoop\Workflow\Transparency\ReviewCurrency;
+use voku\AgentLoopRunner\Runtime\AttemptStatus;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
+use voku\AgentUi\Integration\AgentLoopRunner\RunnerSnapshot;
 use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\ClientScript;
 use voku\AgentUi\View\TemplateRenderer;
@@ -36,6 +38,13 @@ final class GermanDecisionPathTest extends TestCase
         'coordination/decision.php',
         'task/index.php',
         'error/index.php',
+        'home/index.php',
+        'board/index.php',
+        'board/new.php',
+        'task/progress.php',
+        'task/contract.php',
+        'layout/footer.php',
+        'task/_workflow-brief.php',
     ];
 
     /** Sources whose notices (FlashNotice::record) and error pages read in the page's language. */
@@ -174,7 +183,8 @@ final class GermanDecisionPathTest extends TestCase
         $keys = [];
         foreach (self::TEMPLATES as $template) {
             $source = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/' . $template);
-            preg_match_all('/\$t\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'/', $source, $matches);
+            // $plain('...') reads the same catalog for text outside markup, such as the title.
+            preg_match_all('/\$(?:t|plain)\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'/', $source, $matches);
             self::assertNotEmpty($matches[1], $template . ' uses no translated text');
             // Every text reaches $t as a literal, so the keys collected here are all the template uses.
             self::assertDoesNotMatchRegularExpression('/\$t\(\s*[^\s\']/', $source, $template . ' passes $t a text this test cannot see');
@@ -284,6 +294,10 @@ final class GermanDecisionPathTest extends TestCase
             RunProgressStep::STATUS_DONE, RunProgressStep::STATUS_CURRENT, RunProgressStep::STATUS_PENDING,
             RunProgressStep::STATUS_BLOCKED, RunProgressStep::STATUS_NOT_APPLICABLE,
             'superseded', 'abandoned', 'board_completed', 'open', 'answered', 'waived',
+            'candidate', 'approved', 'rejected', 'change_request', 'governed', 'planned', 'ephemeral', 'legacy_inferred',
+            'ready', 'running', 'idle', 'not installed',
+            RunnerSnapshot::OBSERVATION_STALE, RunnerSnapshot::OBSERVATION_UNVERIFIED,
+            ...array_map(static fn(AttemptStatus $status): string => $status->value, AttemptStatus::cases()),
         ];
         foreach ($states as $state) {
             self::assertNotSame($english->stateLabel($state), $german->stateLabel($state), ($state ?? 'null') . ' needs a German label');
@@ -540,6 +554,77 @@ final class GermanDecisionPathTest extends TestCase
         } finally {
             ob_end_clean();
         }
+    }
+
+    /**
+     * The Overview, the board, the new-card form, the Workflow tab and the Contract page
+     * read German with a German project, around the owner's own text; an English project
+     * keeps the English page. Each text is a visible text (>text<) or an attribute ("text").
+     */
+    public function testTheOverviewBoardWorkflowAndContractPagesReadGerman(): void
+    {
+        $this->createTaskWithPendingContract();
+        $pages = [
+            '/' => ['Needs you', 'Current work', 'Supporting tools', 'Open the full board →'],
+            '/board' => ['How to read the board', 'Filter cards', 'All priorities', 'Search by ID, title, summary, assignee…', 'Needs Human Decision', 'Moving as'],
+            '/board/new' => ['Create Kanban Card', 'Card ID', 'Initial lane on the board.', 'Short, descriptive summary of the work', 'Create Card'],
+            '/task/APP-1/progress' => ['Workspace panels', 'Workflow steps', 'Retry updates', 'Workflow Graph', 'Zoom in', 'Owner-provided prompts', 'Open the Prompt Workbench', 'Developer briefing · owner-backed', 'Current workflow stage', 'Task workbench navigation'],
+            '/task/APP-1/contract' => ['Current Contract', 'What this scope reaches', 'Declared path', 'Revise Contract', 'Scope paths * (one per line)', 'who designed this revision'],
+        ];
+        $footer = "agent-ui presents and invokes owner capabilities. It owns no workflow, setup, context,\n        board, execution, approval, verification, review or Learning truth — every fact on these\n        pages is rendered from the package that owns it.";
+
+        foreach ($pages as $path => $texts) {
+            $html = $this->page($path);
+            foreach ([...$texts, $footer] as $text) {
+                self::assertTrue(self::shows($html, $text), $path . ' shows ' . $text);
+            }
+        }
+
+        $this->configureLanguage('de');
+        $german = self::catalog('de');
+        foreach ($pages as $path => $texts) {
+            $html = $this->page($path);
+            self::assertStringContainsString('<html lang="de">', $html, $path);
+            foreach ([...$texts, $footer] as $text) {
+                self::assertNotSame($text, $german->text($text), $text . ' needs a German translation');
+                self::assertTrue(self::shows($html, $german->text($text)), $path . ' shows the German for ' . $text);
+                self::assertFalse(self::shows($html, $text), $path . ' still shows ' . $text);
+            }
+        }
+    }
+
+    /**
+     * The state words on these pages come from the owner's tokens: known ones read German,
+     * the card's own board status stays as the board wrote it, and the Workflow tab's
+     * decision badge and the announcer name the German Overview tab.
+     */
+    public function testTheStateWordsAndTheWorkflowTabFollowTheGermanPage(): void
+    {
+        $this->createTaskWithPendingContract();
+        $this->configureLanguage('de');
+        $german = self::catalog('de');
+
+        $contract = $this->page('/task/APP-1/contract');
+        self::assertMatchesRegularExpression('/<span class="pill pill--[a-z]+">\s*Kandidat\s*<\/span>/', $contract, 'the Contract status reads German');
+
+        $board = $this->page('/board');
+        self::assertStringContainsString('<span class="faint">geplant</span>', $board, 'the Run mode reads German');
+        self::assertStringContainsString('>todo<', $board, 'the board\'s own status stays the board\'s');
+
+        $home = $this->page('/');
+        self::assertMatchesRegularExpression('/<span class="pill pill--[a-z]+">(?:untätig|nicht installiert)<\/span>/', $home, 'the runner pill reads German');
+
+        $progress = $this->page('/task/APP-1/progress');
+        self::assertStringContainsString('data-workspace-tab="overview">Übersicht <span', $progress);
+        self::assertStringContainsString('data-workspace-decision-badge>Entscheidung</span>', $progress);
+        self::assertStringNotContainsString('>incomplete<', $progress, 'the briefing\'s state pill reads German like the page\'s');
+        self::assertStringContainsString('>Nicht freigegeben · Revision 1<', $progress);
+        self::assertStringContainsString('„Übersicht“', $german->text('agent-loop is waiting for a human decision. Open the Overview tab to review it.'));
+    }
+
+    private static function shows(string $html, string $text): bool
+    {
+        return str_contains($html, '>' . $text . '<') || str_contains($html, '"' . $text . '"') || str_contains($html, "\n        " . $text . "\n");
     }
 
     private function createTaskWithPendingContract(): void
