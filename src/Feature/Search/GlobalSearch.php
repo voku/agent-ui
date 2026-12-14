@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Feature\Search;
 
+use Closure;
 use Exception;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentLearning\LearningCatalogGateway;
 use voku\AgentUi\Integration\AgentMap\CodeSearchGateway;
 use voku\AgentUi\Integration\AgentMap\MapProjectionGateway;
 use voku\AgentUi\Integration\AgentRecallCompiler\OperatingPromptCatalogGateway;
+use voku\AgentUi\View\TemplateRenderer;
 
 /**
  * Asks each owner's public read model the same question and keeps the answers apart.
@@ -45,13 +47,25 @@ final readonly class GlobalSearch
     }
 
     /**
+     * @param (Closure(string, string|int...): string)|null $plain agent-ui's own text in the page's
+     *        language, as TemplateRenderer::plainText() gives it; English when none is given.
+     *        Owner text (identifiers, failure messages) is passed through as the owner wrote it.
+     * @param (Closure(?string): string)|null $stateLabel the page's label for an owner state, as
+     *        TemplateRenderer::stateLabel() gives it; without one, every state keeps its token.
+     *
      * @return list<SourceResult>
      */
-    public function search(SearchQuery $query): array
+    public function search(SearchQuery $query, ?Closure $plain = null, ?Closure $stateLabel = null): array
     {
         if ($query->isEmpty() || $query->needsTerm() || $query->tooLong) {
             return [];
         }
+        $plain ??= TemplateRenderer::englishPlainText();
+        $english = TemplateRenderer::englishStateLabel();
+        $stateLabel ??= $english;
+        // An owner state reads as the page's label only where the catalog has one, and as the
+        // owner's token otherwise, as on the Map pages; an English page keeps the token.
+        $state = static fn(string $token): string => $stateLabel($token) === $english($token) ? $token : $stateLabel($token);
 
         $limit = $query->scope === null ? self::COMBINED_LIMIT : self::SCOPED_LIMIT;
         $results = [];
@@ -70,7 +84,7 @@ final readonly class GlobalSearch
                 $reported = $query->scope === SearchQuery::SCOPE_GUIDANCE && in_array(SearchQuery::SCOPE_GUIDANCE, $handles, true)
                     ? SearchQuery::SCOPE_GUIDANCE
                     : $handles[0];
-                $results[] = $this->guarded($reported, $source, $query, $limit);
+                $results[] = $this->guarded($reported, $source, $query, $limit, $plain, $state);
             }
         }
 
@@ -78,7 +92,7 @@ final readonly class GlobalSearch
     }
 
     /**
-     * @return array<string, callable(SearchQuery, int): SourceResult>
+     * @return array<string, callable(SearchQuery, int, Closure(string, string|int...): string, Closure(string): string): SourceResult>
      */
     private function sources(): array
     {
@@ -100,37 +114,44 @@ final readonly class GlobalSearch
      * caught: a `TypeError` or other `Error` is a defect in this page, and
      * rendering it as "tasks unavailable" would hide it.
      *
-     * @param callable(SearchQuery, int): SourceResult $source
+     * @param callable(SearchQuery, int, Closure(string, string|int...): string, Closure(string): string): SourceResult $source
+     * @param Closure(string, string|int...): string $plain
+     * @param Closure(string): string $state
      */
-    private function guarded(string $scope, callable $source, SearchQuery $query, int $limit): SourceResult
+    private function guarded(string $scope, callable $source, SearchQuery $query, int $limit, Closure $plain, Closure $state): SourceResult
     {
         try {
-            return $source($query, $limit);
+            return $source($query, $limit, $plain, $state);
         } catch (Exception $exception) {
             error_log('agent-ui search source ' . $scope . ' failed: ' . $exception->getMessage());
-            [$owner, $label] = self::identity($scope);
+            [$owner, $label] = self::identity($scope, $plain);
 
             return SourceResult::unavailable($scope, $owner, $label, $exception->getMessage() !== '' ? $exception->getMessage() : $exception::class);
         }
     }
 
-    /** @return array{string, string} */
-    private static function identity(string $scope): array
+    /**
+     * @param Closure(string, string|int...): string $plain
+     *
+     * @return array{string, string} the owner, and the source's label in the page's language
+     */
+    private static function identity(string $scope, Closure $plain): array
     {
         return match ($scope) {
-            SearchQuery::SCOPE_TASK => ['agent-kanban', 'Tasks'],
-            SearchQuery::SCOPE_FINDING => ['agent-learning', 'Findings'],
-            SearchQuery::SCOPE_PROPOSAL => ['agent-learning', 'Proposals'],
-            SearchQuery::SCOPE_GUIDANCE => ['agent-learning', 'Guidance'],
-            SearchQuery::SCOPE_SYMBOL => ['agent-map', 'Symbols'],
-            SearchQuery::SCOPE_CODE => ['agent-map', 'Code'],
-            default => ['agent-recall-compiler', 'Prompt recipes'],
+            SearchQuery::SCOPE_TASK => ['agent-kanban', $plain('Tasks')],
+            SearchQuery::SCOPE_FINDING => ['agent-learning', $plain('Findings')],
+            SearchQuery::SCOPE_PROPOSAL => ['agent-learning', $plain('Proposals')],
+            SearchQuery::SCOPE_GUIDANCE => ['agent-learning', $plain('Guidance')],
+            SearchQuery::SCOPE_SYMBOL => ['agent-map', $plain('Symbols')],
+            SearchQuery::SCOPE_CODE => ['agent-map', $plain('Code')],
+            default => ['agent-recall-compiler', $plain('Prompt recipes')],
         };
     }
 
-    private function tasks(SearchQuery $query, int $limit): SourceResult
+    /** @param Closure(string, string|int...): string $plain */
+    private function tasks(SearchQuery $query, int $limit, Closure $plain): SourceResult
     {
-        [$owner, $label] = self::identity(SearchQuery::SCOPE_TASK);
+        [$owner, $label] = self::identity(SearchQuery::SCOPE_TASK, $plain);
 
         $snapshot = $this->board->board();
         $cards = $snapshot->cards;
@@ -149,7 +170,7 @@ final readonly class GlobalSearch
         $hits = [];
         $matched = 0;
         foreach ($cards as $card) {
-            $fields = $this->match($query, ['id' => $card->id, 'title' => $card->title]);
+            $fields = $this->match($query, [$plain('id') => $card->id, $plain('title') => $card->title]);
             if ($fields === null) {
                 continue;
             }
@@ -157,7 +178,7 @@ final readonly class GlobalSearch
             if (count($hits) < $limit) {
                 $detail = $card->lane . ' · ' . $card->status;
                 if ($multiple && $card->boardId !== null && isset($titles[$card->boardId])) {
-                    $detail .= ' · board ' . $titles[$card->boardId];
+                    $detail .= ' · ' . $plain('board %s', $titles[$card->boardId]);
                 }
                 $hits[] = new SearchHit($card->id, $card->title, '/task/' . rawurlencode($card->id), $detail, $fields);
             }
@@ -166,20 +187,21 @@ final readonly class GlobalSearch
         return $this->result(SearchQuery::SCOPE_TASK, $owner, $label, $hits, $matched);
     }
 
-    private function findings(SearchQuery $query, int $limit): SourceResult
+    /** @param Closure(string, string|int...): string $plain */
+    private function findings(SearchQuery $query, int $limit, Closure $plain): SourceResult
     {
-        [$owner, $label] = self::identity(SearchQuery::SCOPE_FINDING);
+        [$owner, $label] = self::identity(SearchQuery::SCOPE_FINDING, $plain);
         if (!$this->learning->isAvailable()) {
-            return SourceResult::unavailable(SearchQuery::SCOPE_FINDING, $owner, $label, 'This project has no Learning root, so agent-learning has nothing to search.');
+            return SourceResult::unavailable(SearchQuery::SCOPE_FINDING, $owner, $label, $plain('This project has no Learning root, so agent-learning has nothing to search.'));
         }
 
         $hits = [];
         $matched = 0;
         foreach ($this->learning->findings() as $finding) {
             $fields = $this->match($query, [
-                'id' => $finding->id,
-                'task' => $finding->taskId,
-                'observation' => $finding->observation,
+                $plain('id') => $finding->id,
+                $plain('task') => $finding->taskId,
+                $plain('observation') => $finding->observation,
             ]);
             if ($fields === null) {
                 continue;
@@ -190,7 +212,7 @@ final readonly class GlobalSearch
                     $finding->id,
                     $this->excerpt($finding->observation),
                     '/knowledge/findings/' . rawurlencode($finding->id),
-                    'task ' . $finding->taskId . ' · ' . $finding->status,
+                    $plain('task %s', $finding->taskId) . ' · ' . $finding->status,
                     $fields,
                 );
             }
@@ -199,24 +221,24 @@ final readonly class GlobalSearch
         return $this->result(SearchQuery::SCOPE_FINDING, $owner, $label, $hits, $matched);
     }
 
-    private function proposals(SearchQuery $query, int $limit): SourceResult
+    /** @param Closure(string, string|int...): string $plain */
+    private function proposals(SearchQuery $query, int $limit, Closure $plain): SourceResult
     {
         $guidanceOnly = $query->scope === SearchQuery::SCOPE_GUIDANCE;
         $scope = $guidanceOnly ? SearchQuery::SCOPE_GUIDANCE : SearchQuery::SCOPE_PROPOSAL;
-        $label = $guidanceOnly ? 'Guidance' : 'Proposals';
-        $owner = 'agent-learning';
+        [$owner, $label] = self::identity($scope, $plain);
         if (!$this->learning->isAvailable()) {
-            return SourceResult::unavailable($scope, $owner, $label, 'This project has no Learning root, so agent-learning has nothing to search.');
+            return SourceResult::unavailable($scope, $owner, $label, $plain('This project has no Learning root, so agent-learning has nothing to search.'));
         }
 
         $hits = [];
         $matched = 0;
         foreach ($this->learning->proposals() as $proposal) {
             $fields = $this->match($query, [
-                'id' => $proposal->id,
-                'target' => $proposal->target ?? '',
-                'action' => $proposal->action,
-                'reason' => $proposal->reason,
+                $plain('id') => $proposal->id,
+                $plain('target') => $proposal->target ?? '',
+                $plain('action') => $proposal->action,
+                $plain('reason') => $proposal->reason,
             ]);
             if ($fields === null) {
                 continue;
@@ -238,23 +260,27 @@ final readonly class GlobalSearch
             $guidanceHref = '/knowledge/guidance/' . rawurlencode($proposal->id);
             $detail = $proposal->status . ' · ' . $proposal->action . ($proposal->target !== null ? ' · ' . $proposal->target : '');
             $hits[] = $guidanceOnly
-                ? new SearchHit($proposal->id, $this->excerpt($proposal->reason), $guidanceHref, $detail, $fields, [['label' => 'Proposal', 'href' => $proposalHref]])
+                ? new SearchHit($proposal->id, $this->excerpt($proposal->reason), $guidanceHref, $detail, $fields, [['label' => $plain('Proposal'), 'href' => $proposalHref]])
                 : new SearchHit(
                     $proposal->id,
                     $this->excerpt($proposal->reason),
                     $proposalHref,
                     $detail,
                     $fields,
-                    $isGuidance ? [['label' => 'Guidance', 'href' => $guidanceHref]] : [],
+                    $isGuidance ? [['label' => $plain('Guidance'), 'href' => $guidanceHref]] : [],
                 );
         }
 
         return $this->result($scope, $owner, $label, $hits, $matched);
     }
 
-    private function symbols(SearchQuery $query, int $limit): SourceResult
+    /**
+     * @param Closure(string, string|int...): string $plain
+     * @param Closure(string): string $state
+     */
+    private function symbols(SearchQuery $query, int $limit, Closure $plain, Closure $state): SourceResult
     {
-        [$owner, $label] = self::identity(SearchQuery::SCOPE_SYMBOL);
+        [$owner, $label] = self::identity(SearchQuery::SCOPE_SYMBOL, $plain);
 
         $readiness = $this->map->readiness();
         if (!$readiness->isUsable()) {
@@ -262,7 +288,9 @@ final readonly class GlobalSearch
                 SearchQuery::SCOPE_SYMBOL,
                 $owner,
                 $label,
-                'agent-map reports its index as ' . $readiness->status . ($readiness->failure !== null ? ': ' . $readiness->failure : '') . '.',
+                $readiness->failure !== null
+                    ? $plain('agent-map reports its index as %s: %s.', $state($readiness->status), $readiness->failure)
+                    : $plain('agent-map reports its index as %s.', $state($readiness->status)),
             );
         }
 
@@ -271,7 +299,7 @@ final readonly class GlobalSearch
         // gives back is a lower bound once it reaches the cap.
         $caveat = $readiness->isReady()
             ? null
-            : 'agent-map reports its index as ' . $readiness->status . ' (' . count($readiness->staleEntries) . ' file(s) changed since it was built), so this list may be incomplete or out of date.';
+            : $plain('agent-map reports its index as %s (%d file(s) changed since it was built), so this list may be incomplete or out of date.', $state($readiness->status), count($readiness->staleEntries));
         $found = $this->map->search($query->term, $limit + 1);
         if ($found === []) {
             return SourceResult::noMatches(SearchQuery::SCOPE_SYMBOL, $owner, $label)->withCaveat((string) $caveat);
@@ -287,7 +315,7 @@ final readonly class GlobalSearch
                 '',
                 '/map/symbol?id=' . rawurlencode($symbol->id),
                 $symbol->kind . ' · ' . $symbol->file . ':' . $symbol->lineStart,
-                ['agent-map query'],
+                [$plain('agent-map query')],
             );
         }
 
@@ -295,9 +323,13 @@ final readonly class GlobalSearch
             ->withCaveat((string) $caveat);
     }
 
-    private function codeChunks(SearchQuery $query, int $limit): SourceResult
+    /**
+     * @param Closure(string, string|int...): string $plain
+     * @param Closure(string): string $state
+     */
+    private function codeChunks(SearchQuery $query, int $limit, Closure $plain, Closure $state): SourceResult
     {
-        [$owner, $label] = self::identity(SearchQuery::SCOPE_CODE);
+        [$owner, $label] = self::identity(SearchQuery::SCOPE_CODE, $plain);
 
         $readiness = $this->code->readiness();
         if (!$readiness->isUsable()) {
@@ -305,7 +337,7 @@ final readonly class GlobalSearch
             // and the sentence that explains it under `failure`. The sentence
             // leads; the identifier stays beside it, because it is the owner's
             // own name for the condition and what its recovery docs search for.
-            $sentence = $readiness->failure ?? 'agent-map reports its search index as ' . $readiness->status . '.';
+            $sentence = $readiness->failure ?? $plain('agent-map reports its search index as %s.', $state($readiness->status));
 
             return SourceResult::unavailable(
                 SearchQuery::SCOPE_CODE,
@@ -321,12 +353,14 @@ final readonly class GlobalSearch
         }
         $caveats = [];
         if (!$readiness->isReady()) {
-            $caveats[] = 'agent-map reports its search index as ' . $readiness->status . '.';
+            $caveats[] = $plain('agent-map reports its search index as %s.', $state($readiness->status));
         }
         if ($result->degraded) {
-            $caveats[] = 'agent-map answered in a degraded mode' . ($result->degradedReason !== null ? ': ' . $result->degradedReason : '') . '.';
+            $caveats[] = $result->degradedReason !== null
+                ? $plain('agent-map answered in a degraded mode: %s.', $result->degradedReason)
+                : $plain('agent-map answered in a degraded mode.');
         }
-        $caveat = implode(' ', $caveats) . ($caveats !== [] ? ' This list may be incomplete or out of date.' : '');
+        $caveat = implode(' ', $caveats) . ($caveats !== [] ? ' ' . $plain('This list may be incomplete or out of date.') : '');
         if ($result->hits === []) {
             return SourceResult::noMatches(SearchQuery::SCOPE_CODE, $owner, $label)->withCaveat($caveat);
         }
@@ -338,8 +372,8 @@ final readonly class GlobalSearch
                 $hit->symbolName,
                 '/map/source?path=' . rawurlencode($hit->file) . '&line=' . $hit->lineStart,
                 $hit->kind . ' · ' . $hit->file . ':' . $hit->lineStart . '-' . $hit->lineEnd,
-                ['agent-map search'],
-                [['label' => 'Symbol', 'href' => '/map/symbol?id=' . rawurlencode($hit->symbolId)]],
+                [$plain('agent-map search')],
+                [['label' => $plain('Symbol'), 'href' => '/map/symbol?id=' . rawurlencode($hit->symbolId)]],
             );
         }
 
@@ -347,17 +381,18 @@ final readonly class GlobalSearch
             ->withCaveat($caveat);
     }
 
-    private function recipes(SearchQuery $query, int $limit): SourceResult
+    /** @param Closure(string, string|int...): string $plain */
+    private function recipes(SearchQuery $query, int $limit, Closure $plain): SourceResult
     {
-        [$owner, $label] = self::identity(SearchQuery::SCOPE_PROMPT);
+        [$owner, $label] = self::identity(SearchQuery::SCOPE_PROMPT, $plain);
 
         $hits = [];
         $matched = 0;
         foreach ($this->prompts->recipes() as $recipe) {
             $fields = $this->match($query, [
-                'id' => $recipe->id,
-                'title' => $recipe->title,
-                'description' => $recipe->description,
+                $plain('id') => $recipe->id,
+                $plain('title') => $recipe->title,
+                $plain('description') => $recipe->description,
             ]);
             if ($fields === null) {
                 continue;
@@ -366,7 +401,7 @@ final readonly class GlobalSearch
             if (count($hits) < $limit) {
                 // Recipes are chosen by POST on the workbench, so there is no
                 // per-recipe URL to link to; the hit says where to choose it.
-                $hits[] = new SearchHit($recipe->id, $recipe->title, '/prompts', 'select it on the Prompt Workbench · ' . $recipe->purpose, $fields);
+                $hits[] = new SearchHit($recipe->id, $recipe->title, '/prompts', $plain('select it on the Prompt Workbench · %s', $recipe->purpose), $fields);
             }
         }
 

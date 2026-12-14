@@ -17,6 +17,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
   - the Contract decision outcomes `rejection`, `unrecorded` and `carried`, and the explanation association `associated`.
 
   An unknown token keeps its neutral English label.
+- With German, the Code Search pages read German: the search page (`/map`), the architecture graph, a symbol, its source window, its impact rings and its edit context. This covers headings, labels, notes, empty states, buttons, aria labels, SVG titles and page titles. The graph's titles come from the projection's scope, not from the English title the projection carries. Owner text stays as agent-map reports it: symbol names and ids, kinds, paths, source lines, search modes and match reasons, blind spots, and agent-map's readiness and failure messages. The readiness of the map, the search index and a source window use the page's state labels, with new German labels for `absent`, `unsupported` and `not_indexed`; an English page keeps the token. Link values that prefill a new card (title, summary, brief) stay English, because they become card data.
+- With German, the global search page (`/search`) reads German, including the source names, the field names a hit matched in, the reasons a source could not be searched and the caveats about a stale or degraded index. `GlobalSearch::search()` takes the page's plain-text translator and state labels and writes English without them; the readiness state in those sentences uses the same label as the Map pages, so a stale map reads „veraltet“ on both. The failure text agent-map gives stays as reported.
 
 English and other untranslated pages render the same bytes as before (voku/agent-loop#1699).
 
