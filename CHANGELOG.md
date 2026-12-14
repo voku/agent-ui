@@ -6,6 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Fixed
+
+- **+ New card** no longer suggests an ID that an archived card still holds. agent-kanban refuses to create a card under such an ID, so the suggestion skips every ID the owner reports as taken, active or archived (voku/agent-ui#274, finding 5).
+- On a project with several boards, the empty-board CLI hint names the board shown (`--board=<id>`), on the board page and the overview. Before, it created the card on the default board, even from `?board=<id>` (voku/agent-ui#274, finding 6).
+- A board whose cards are all archived no longer says it "has no cards yet". It says it has no active cards and how many archived cards agent-kanban holds for it (voku/agent-ui#274, finding 7).
+
 ## [0.28.0] - 2026-12-14
 
 ### Changed
