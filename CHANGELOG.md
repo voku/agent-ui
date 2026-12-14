@@ -21,6 +21,7 @@ English and other untranslated pages render the same bytes as before (voku/agent
 
 ### Fixed
 
+- Requires voku/agent-learning 0.26.2 and voku/agent-skills 0.3.1, and syncs their changed skills (`agent-learning-consumer`, `agent-learning-ctx-evidence`, `agent-skill-promotion`, `code-review-simplicity`) into `.claude/skills` and `.codex/skills`. The committed skills had to match both the newest owners, which the test job installs, and the oldest allowed ones, which the lowest-supported job installs; the new releases split the two.
 - **+ New card** no longer suggests an ID that an archived card still holds. agent-kanban refuses to create a card under such an ID, so the suggestion skips every ID the owner reports as taken, active or archived (voku/agent-ui#274, finding 5).
 - On a project with several boards, the empty-board CLI hint names the board shown (`--board=<id>`), on the board page and the overview. Before, it created the card on the default board, even from `?board=<id>` (voku/agent-ui#274, finding 6).
 - A board whose cards are all archived no longer says it "has no cards yet". It says it has no active cards and how many archived cards agent-kanban holds for it (voku/agent-ui#274, finding 7).
