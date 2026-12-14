@@ -7,6 +7,11 @@ use voku\AgentUi\Integration\AgentLoopRunner\RunnerSnapshot;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
+$t ??= TemplateRenderer::english();
+$tc ??= TemplateRenderer::englishInContext();
+$plain ??= TemplateRenderer::englishPlainText();
+$stateLabel ??= TemplateRenderer::englishStateLabel();
+$nextActionHint ??= TemplateRenderer::englishNextActionHint();
 /**
  * @var array{
  *     board: BoardSnapshot,
@@ -50,27 +55,27 @@ $workflowHref = static fn (string $value): string => '/board?' . http_build_quer
 
 $hasFilter = $filterQuery !== '' || $filterStatus !== '' || $filterPriority !== '' || $filterWorkflow !== '';
 
-$title = 'Board · ' . $board->projectPrefix . ' · agent-ui';
+$title = $plain('Board') . ' · ' . $board->projectPrefix . ' · agent-ui';
 $nav = 'board';
 $projectLabel = $board->projectPrefix;
 require __DIR__ . '/../layout/header.php';
 ?>
 <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
     <div>
-        <h1><?= TemplateRenderer::escape($board->title ?? 'Board') ?></h1>
+        <h1><?= TemplateRenderer::escape($board->title ?? $plain('Board')) ?></h1>
         <details class="small note">
-            <summary>How to read the board</summary>
-            <p>agent-kanban supplies lanes and ticket status. agent-loop supplies workflow state and the next action. Execution shows optional runner observations.</p>
+            <summary><?= $t('How to read the board') ?></summary>
+            <p><?= $t('agent-kanban supplies lanes and ticket status. agent-loop supplies workflow state and the next action. Execution shows optional runner observations.') ?></p>
         </details>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn" href="/map">Browse Code Map →</a>
-        <a class="btn btn--primary" href="/board/new<?= TemplateRenderer::escape($boardQuery) ?>">+ New card</a>
+        <a class="btn" href="/map"><?= $t('Browse Code Map →') ?></a>
+        <a class="btn btn--primary" href="/board/new<?= TemplateRenderer::escape($boardQuery) ?>"><?= $t('+ New card') ?></a>
     </div>
 </div>
 
 <?php if (count($board->boards) > 1): ?>
-<nav class="board-switcher" aria-label="Boards">
+<nav class="board-switcher" aria-label="<?= $t('Boards') ?>">
     <?php foreach ($board->boards as $b): ?>
         <a href="/board?board=<?= rawurlencode($b->id) ?>"<?= $b->active ? ' aria-current="page"' : '' ?>>
             <span><?= TemplateRenderer::escape($b->title) ?></span>
@@ -81,28 +86,31 @@ require __DIR__ . '/../layout/header.php';
 <?php endif; ?>
 
 <?php if ($kindCounts !== [] || $disagreementCount > 0 || $executingCount > 0 || $blockedCount > 0 || $humanDecisionCount > 0 || $attentionUnavailableIds !== []): ?>
-<nav class="board-summary" aria-label="Workflow summary">
+<nav class="board-summary" aria-label="<?= $t('Workflow summary') ?>">
     <?php $decisions = $humanDecisionCount; ?>
     <a class="board-summary__item<?= $decisions > 0 ? ' board-summary__item--attention' : '' ?>" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_DECISION_REQUIRED)) ?>"<?= $filterWorkflow === BoardAction::FILTER_DECISION_REQUIRED ? ' aria-current="true"' : '' ?>>
-        <strong><?= $decisions ?></strong> <?= $attentionUnavailableIds !== [] ? 'confirmed waiting; Attention visibility incomplete' : 'waiting on a human decision' ?>
+        <strong><?= $decisions ?></strong> <?= $attentionUnavailableIds !== [] ? $t('confirmed waiting; Attention visibility incomplete') : $t('waiting on a human decision') ?>
     </a>
     <?php if ($executingCount > 0 || $filterWorkflow === BoardAction::FILTER_EXECUTING): ?>
         <a class="board-summary__item" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_EXECUTING)) ?>"<?= $filterWorkflow === BoardAction::FILTER_EXECUTING ? ' aria-current="true"' : '' ?>>
-            <strong><?= $executingCount ?></strong> actively executing
+            <strong><?= $executingCount ?></strong> <?= $t('actively executing') ?>
+
         </a>
     <?php endif; ?>
     <?php if ($blockedCount > 0 || $filterWorkflow === BoardAction::FILTER_BLOCKED): ?>
         <a class="board-summary__item board-summary__item--blocked" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_BLOCKED)) ?>"<?= $filterWorkflow === BoardAction::FILTER_BLOCKED ? ' aria-current="true"' : '' ?>>
-            <strong><?= $blockedCount ?></strong> blocked / interrupted
+            <strong><?= $blockedCount ?></strong> <?= $t('blocked / interrupted') ?>
+
         </a>
     <?php endif; ?>
     <a class="board-summary__item<?= $disagreementCount > 0 ? ' board-summary__item--blocked' : '' ?>" href="<?= TemplateRenderer::escape($workflowHref(BoardAction::FILTER_DISAGREEMENT)) ?>"<?= $filterWorkflow === BoardAction::FILTER_DISAGREEMENT ? ' aria-current="true"' : '' ?>>
-        <strong><?= $disagreementCount ?></strong> board and workflow disagree
+        <strong><?= $disagreementCount ?></strong> <?= $t('board and workflow disagree') ?>
+
     </a>
     <?php foreach ($kindCounts as $kind => $count): ?>
         <?php if ($kind === 'decision_required') { continue; } ?>
-        <a class="board-summary__item" href="<?= TemplateRenderer::escape($workflowHref((string) $kind)) ?>" title="<?= TemplateRenderer::escape(Presentation::nextActionKindHint((string) $kind)) ?>"<?= $filterWorkflow === (string) $kind ? ' aria-current="true"' : '' ?>>
-            <strong><?= $count ?></strong> next: <?= TemplateRenderer::escape(Presentation::label((string) $kind)) ?>
+        <a class="board-summary__item" href="<?= TemplateRenderer::escape($workflowHref((string) $kind)) ?>" title="<?= TemplateRenderer::escape($nextActionHint((string) $kind)) ?>"<?= $filterWorkflow === (string) $kind ? ' aria-current="true"' : '' ?>>
+            <strong><?= $count ?></strong> <?= $t('next: %s', $stateLabel((string) $kind)) ?>
         </a>
     <?php endforeach; ?>
 </nav>
@@ -115,15 +123,15 @@ require __DIR__ . '/../layout/header.php';
         <?php endif; ?>
         <div style="flex:1;min-width:200px">
             <label class="field">
-                <span>Filter cards</span>
-                <input name="q" value="<?= TemplateRenderer::escape($filterQuery) ?>" placeholder="Search by ID, title, summary, assignee…">
+                <span><?= $t('Filter cards') ?></span>
+                <input name="q" value="<?= TemplateRenderer::escape($filterQuery) ?>" placeholder="<?= $t('Search by ID, title, summary, assignee…') ?>">
             </label>
         </div>
         <div style="min-width:130px">
             <label class="field">
-                <span>Status</span>
+                <span><?= $t('Status') ?></span>
                 <select name="status">
-                    <option value="">All statuses</option>
+                    <option value=""><?= $t('All statuses') ?></option>
                     <?php foreach ($statuses as $status): ?>
                         <option value="<?= TemplateRenderer::escape($status) ?>"<?= $filterStatus === $status ? ' selected' : '' ?>><?= TemplateRenderer::escape(Presentation::label($status)) ?></option>
                     <?php endforeach; ?>
@@ -132,64 +140,67 @@ require __DIR__ . '/../layout/header.php';
         </div>
         <div style="min-width:110px">
             <label class="field">
-                <span>Priority</span>
+                <span><?= $t('Priority') ?></span>
                 <select name="priority">
-                    <option value="">All priorities</option>
-                    <option value="1"<?= $filterPriority === '1' ? ' selected' : '' ?>>P1 - Highest</option>
-                    <option value="2"<?= $filterPriority === '2' ? ' selected' : '' ?>>P2 - High</option>
-                    <option value="3"<?= $filterPriority === '3' ? ' selected' : '' ?>>P3 - Medium</option>
-                    <option value="4"<?= $filterPriority === '4' ? ' selected' : '' ?>>P4 - Low</option>
-                    <option value="5"<?= $filterPriority === '5' ? ' selected' : '' ?>>P5 - Lowest</option>
+                    <option value=""><?= $t('All priorities') ?></option>
+                    <option value="1"<?= $filterPriority === '1' ? ' selected' : '' ?>><?= $t('P1 - Highest') ?></option>
+                    <option value="2"<?= $filterPriority === '2' ? ' selected' : '' ?>><?= $t('P2 - High') ?></option>
+                    <option value="3"<?= $filterPriority === '3' ? ' selected' : '' ?>><?= $t('P3 - Medium') ?></option>
+                    <option value="4"<?= $filterPriority === '4' ? ' selected' : '' ?>><?= $t('P4 - Low') ?></option>
+                    <option value="5"<?= $filterPriority === '5' ? ' selected' : '' ?>><?= $t('P5 - Lowest') ?></option>
                 </select>
             </label>
         </div>
         <div style="min-width:160px">
             <label class="field">
-                <span>Workflow</span>
+                <span><?= $t('Workflow') ?></span>
                 <select name="workflow">
-                    <option value="">Any next step</option>
+                    <option value=""><?= $t('Any next step') ?></option>
                     <?php if ($humanDecisionCount > 0 || $filterWorkflow === BoardAction::FILTER_DECISION_REQUIRED): ?>
-                        <option value="<?= BoardAction::FILTER_DECISION_REQUIRED ?>"<?= $filterWorkflow === BoardAction::FILTER_DECISION_REQUIRED ? ' selected' : '' ?>>Needs my decision</option>
+                        <option value="<?= BoardAction::FILTER_DECISION_REQUIRED ?>"<?= $filterWorkflow === BoardAction::FILTER_DECISION_REQUIRED ? ' selected' : '' ?>><?= $t('Needs my decision') ?></option>
                     <?php endif; ?>
                     <?php if ($executingCount > 0 || $filterWorkflow === BoardAction::FILTER_EXECUTING): ?>
-                        <option value="<?= BoardAction::FILTER_EXECUTING ?>"<?= $filterWorkflow === BoardAction::FILTER_EXECUTING ? ' selected' : '' ?>>Currently executing</option>
+                        <option value="<?= BoardAction::FILTER_EXECUTING ?>"<?= $filterWorkflow === BoardAction::FILTER_EXECUTING ? ' selected' : '' ?>><?= $t('Currently executing') ?></option>
                     <?php endif; ?>
                     <?php if ($blockedCount > 0 || $filterWorkflow === BoardAction::FILTER_BLOCKED): ?>
-                        <option value="<?= BoardAction::FILTER_BLOCKED ?>"<?= $filterWorkflow === BoardAction::FILTER_BLOCKED ? ' selected' : '' ?>>Blocked / Interrupted</option>
+                        <option value="<?= BoardAction::FILTER_BLOCKED ?>"<?= $filterWorkflow === BoardAction::FILTER_BLOCKED ? ' selected' : '' ?>><?= $t('Blocked / Interrupted') ?></option>
                     <?php endif; ?>
                     <?php if ($disagreementCount > 0 || $filterWorkflow === BoardAction::FILTER_DISAGREEMENT): ?>
-                        <option value="<?= BoardAction::FILTER_DISAGREEMENT ?>"<?= $filterWorkflow === BoardAction::FILTER_DISAGREEMENT ? ' selected' : '' ?>>Board and workflow disagree</option>
+                        <option value="<?= BoardAction::FILTER_DISAGREEMENT ?>"<?= $filterWorkflow === BoardAction::FILTER_DISAGREEMENT ? ' selected' : '' ?>><?= $t('Board and workflow disagree') ?></option>
                     <?php endif; ?>
                     <?php foreach ($kindCounts as $kind => $count): ?>
                         <?php if ($kind === 'decision_required') { continue; } ?>
-                        <option value="<?= TemplateRenderer::escape((string) $kind) ?>"<?= $filterWorkflow === (string) $kind ? ' selected' : '' ?>>Next: <?= TemplateRenderer::escape(Presentation::label((string) $kind)) ?></option>
+                        <option value="<?= TemplateRenderer::escape((string) $kind) ?>"<?= $filterWorkflow === (string) $kind ? ' selected' : '' ?>><?= $t('Next: %s', $stateLabel((string) $kind)) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
         </div>
         <div style="display:flex;gap:6px">
-            <button class="btn btn--primary" type="submit">Filter</button>
+            <button class="btn btn--primary" type="submit"><?= $t('Filter') ?></button>
             <?php if ($hasFilter): ?>
-                <a class="btn" href="/board<?= TemplateRenderer::escape($boardQuery) ?>">Clear</a>
+                <a class="btn" href="/board<?= TemplateRenderer::escape($boardQuery) ?>"><?= $t('Clear') ?></a>
             <?php endif; ?>
         </div>
     </form>
 </section>
 
 <?php if ($attentionUnavailableIds !== []): ?>
-<section class="panel" role="status" aria-label="Attention availability" style="margin-bottom:16px">
+<section class="panel" role="status" aria-label="<?= $t('Attention availability') ?>" style="margin-bottom:16px">
     <p class="note" style="margin:0">
-        <strong>Decision visibility incomplete.</strong>
-        agent-loop Attention could not be verified for <?= count($attentionUnavailableIds) ?> card(s).
-        Confirmed decisions are shown below, but the count is not authoritative until the owner projection is available.
-        Affected cards:
+        <strong><?= $t('Decision visibility incomplete.') ?></strong>
+        <?= $t('agent-loop Attention could not be verified for %d card(s).', count($attentionUnavailableIds)) ?>
+
+        <?= $t('Confirmed decisions are shown below, but the count is not authoritative until the owner projection is available.') ?>
+
+        <?= $t('Affected cards:') ?>
+
         <?php foreach (array_slice($attentionUnavailableIds, 0, 5) as $unavailableId): ?>
             <a href="/task/<?= rawurlencode($unavailableId) ?>"><?= TemplateRenderer::escape($unavailableId) ?></a>
         <?php endforeach; ?>
     </p>
     <?php if (count($attentionUnavailableIds) > 5): ?>
         <details>
-            <summary>Show <?= count($attentionUnavailableIds) - 5 ?> more affected cards</summary>
+            <summary><?= $t('Show %d more affected cards', count($attentionUnavailableIds) - 5) ?></summary>
             <ul>
                 <?php foreach (array_slice($attentionUnavailableIds, 5) as $unavailableId): ?>
                     <li><a href="/task/<?= rawurlencode($unavailableId) ?>"><?= TemplateRenderer::escape($unavailableId) ?></a></li>
@@ -202,8 +213,9 @@ require __DIR__ . '/../layout/header.php';
 
 <?php if ($board->cards === []): ?>
 <section class="panel">
-    <p class="empty">This board has no cards yet, so every lane below is empty.</p>
-    <p class="note">Create your first card with the <a href="/board/new<?= TemplateRenderer::escape($boardQuery) ?>">+ New card</a> form or via CLI:
+    <p class="empty"><?= $t('This board has no cards yet, so every lane below is empty.') ?></p>
+    <p class="note"><?= $t('Create your first card with the <a href="%s">+ New card</a> form or via CLI:', '/board/new' . $boardQuery) ?>
+
         <code>vendor/bin/agent-loop board card create --generate-id --title="…"</code>.</p>
 </section>
 <?php endif; ?>
@@ -211,16 +223,16 @@ require __DIR__ . '/../layout/header.php';
 
 <?php if ($hasFilter && $filteredCards === [] && $board->cards !== []): ?>
 <section class="panel">
-    <p class="empty">No cards match the active filters.</p>
-    <p class="note"><a href="/board<?= TemplateRenderer::escape($boardQuery) ?>">Reset filters</a> to view all <?= count($board->cards) ?> cards.</p>
+    <p class="empty"><?= $t('No cards match the active filters.') ?></p>
+    <p class="note"><?= $t('<a href="%s">Reset filters</a> to view all %d cards.', '/board' . $boardQuery, count($board->cards)) ?></p>
 </section>
 <?php endif; ?>
 
 <?php if ($board->cards !== []): ?>
 <p class="small faint" data-board-mover style="margin:0 0 8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-    <label for="board-mover">Moving as</label>
-    <input id="board-mover" maxlength="200" autocomplete="name" placeholder="your name" data-remember-actor style="font-size:12px;padding:2px 6px">
-    <span>Moving work back to a waiting lane with your name pauses it until you resume. Moves without a name or JavaScript are unattributed.</span></span>
+    <label for="board-mover"><?= $t('Moving as') ?></label>
+    <input id="board-mover" maxlength="200" autocomplete="name" placeholder="<?= $t('your name') ?>" data-remember-actor style="font-size:12px;padding:2px 6px">
+    <span><?= $t('Moving work back to a waiting lane with your name pauses it until you resume. Moves without a name or JavaScript are unattributed.') ?></span></span>
 </p>
 <?php endif; ?>
 
@@ -240,7 +252,7 @@ require __DIR__ . '/../layout/header.php';
                 <span class="lane__count"><?= count($laneCards) ?></span>
             </header>
             <?php if ($laneCards === []): ?>
-                <p class="empty small" style="margin:2px">empty</p>
+                <p class="empty small" style="margin:2px"><?= $tc('lane', 'empty') ?></p>
             <?php endif; ?>
             <?php foreach ($laneCards as $card): ?>
                 <?php
@@ -261,20 +273,20 @@ require __DIR__ . '/../layout/header.php';
                     <?php endif; ?>
                     <?php if ($flow?->nextActionKind === 'decision_required' || isset($pendingAttention[$card->id])): ?>
                         <div style="margin-top:6px">
-                            <a class="btn btn--small btn--attention" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" href="/task/<?= rawurlencode($card->id) ?><?= isset($pendingAttention[$card->id]) ? '#decision' : '/progress#ws-overview' ?>">Needs Human Decision</a>
+                            <a class="btn btn--small btn--attention" style="font-size:11px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px" href="/task/<?= rawurlencode($card->id) ?><?= isset($pendingAttention[$card->id]) ? '#decision' : '/progress#ws-overview' ?>"><?= $t('Needs Human Decision') ?></a>
                         </div>
                     <?php endif; ?>
                     <?php if (isset($pendingAttention[$card->id])): ?>
                         <details class="small" style="margin-top:6px">
-                            <summary>Execution Attention: <?= TemplateRenderer::escape(Presentation::label($pendingAttention[$card->id]->kind->value)) ?></summary>
+                            <summary><?= $t('Execution Attention: %s', $stateLabel($pendingAttention[$card->id]->kind->value)) ?></summary>
                             <p><?= TemplateRenderer::escape($pendingAttention[$card->id]->message) ?></p>
                             <?php if ($flow === null): ?>
-                                <p class="faint">Canonical next action unavailable. Inspect owner state before acting.</p>
+                                <p class="faint"><?= $t('Canonical next action unavailable. Inspect owner state before acting.') ?></p>
                             <?php endif; ?>
                         </details>
                     <?php endif; ?>
                     <dl class="card__owners">
-                        <dt>Board</dt>
+                        <dt><?= $t('Board') ?></dt>
                         <dd>
                             <span class="faint"><?= TemplateRenderer::escape($card->lane) ?></span>
                             <?php if ($card->status !== ''): ?>
@@ -284,43 +296,43 @@ require __DIR__ . '/../layout/header.php';
                                 <span class="pill pill--muted">P<?= (int) $card->priority ?></span>
                             <?php endif; ?>
                             <?php if ($card->claimActor !== null && $card->claimActor !== ''): ?>
-                                <span class="pill pill--attention" title="Claimed on the board">👤 <?= TemplateRenderer::escape($card->claimActor) ?></span>
+                                <span class="pill pill--attention" title="<?= $t('Claimed on the board') ?>">👤 <?= TemplateRenderer::escape($card->claimActor) ?></span>
                             <?php elseif ($card->assignee !== null && $card->assignee !== ''): ?>
                                 <span class="faint"><?= TemplateRenderer::escape($card->assignee) ?></span>
                             <?php endif; ?>
                         </dd>
-                        <dt>Workflow</dt>
+                        <dt><?= $t('Workflow') ?></dt>
                         <dd>
                             <?php if ($flow === null): ?>
-                                <span class="faint">agent-loop has no projection for this card</span>
+                                <span class="faint"><?= $t('agent-loop has no projection for this card') ?></span>
                             <?php else: ?>
-                                <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($flow->state)) ?>"><?= TemplateRenderer::escape(Presentation::label($flow->state)) ?></span>
-                                <span class="faint"><?= TemplateRenderer::escape(Presentation::label($flow->mode)) ?></span>
+                                <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($flow->state)) ?>"><?= TemplateRenderer::escape($stateLabel($flow->state)) ?></span>
+                                <span class="faint"><?= TemplateRenderer::escape($stateLabel($flow->mode)) ?></span>
                             <?php endif; ?>
                         </dd>
                         <?php if ($runnerSnap !== null && $runnerSnap->observationStatus !== null): ?>
-                            <dt>Execution</dt>
+                            <dt><?= $t('Execution') ?></dt>
                             <dd>
                                 <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($runnerSnap->observationStatus)) ?>">
-                                    Runner: <?= TemplateRenderer::escape(Presentation::label($runnerSnap->observationStatus)) ?>
+                                    <?= $t('Runner: %s', $stateLabel($runnerSnap->observationStatus)) ?>
                                 </span>
                                 <?php if ($runnerSnap->hostId !== null): ?>
-                                    <span class="faint" style="font-size:10px" title="Runner host"><?= TemplateRenderer::escape($runnerSnap->hostId) ?></span>
+                                    <span class="faint" style="font-size:10px" title="<?= $t('Runner host') ?>"><?= TemplateRenderer::escape($runnerSnap->hostId) ?></span>
                                 <?php endif; ?>
                                 <?php if ($runnerSnap->observationStageId !== null): ?>
-                                    <span class="faint" style="font-size:10px">stage: <?= TemplateRenderer::escape($runnerSnap->observationStageId) ?></span>
+                                    <span class="faint" style="font-size:10px"><?= $t('stage: %s', $runnerSnap->observationStageId) ?></span>
                                 <?php endif; ?>
                             </dd>
                         <?php endif; ?>
                         <?php if ($flow !== null): ?>
-                            <dt>Next</dt>
-                            <dd title="<?= TemplateRenderer::escape(Presentation::nextActionKindHint($flow->nextActionKind)) ?>">
-                                <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($flow->nextActionKind)) ?>"><?= TemplateRenderer::escape(Presentation::label($flow->nextActionKind)) ?></span>
+                            <dt><?= $t('Next') ?></dt>
+                            <dd title="<?= TemplateRenderer::escape($nextActionHint($flow->nextActionKind)) ?>">
+                                <span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($flow->nextActionKind)) ?>"><?= TemplateRenderer::escape($stateLabel($flow->nextActionKind)) ?></span>
                             </dd>
                             <?php if ($flow->nextAction !== '' && $flow->nextAction !== 'none'): ?>
                                 <dd style="margin-top:2px;width:100%">
                                     <details class="small board-action"<?= in_array($flow->nextActionKind, ['command', 'command_template', 'decision_required'], true) ? '' : ' open' ?>>
-                                        <summary>Next action</summary>
+                                        <summary><?= $t('Next action') ?></summary>
                                         <code><?= TemplateRenderer::escape($flow->nextAction) ?></code>
                                     </details>
                                 </dd>
@@ -330,7 +342,7 @@ require __DIR__ . '/../layout/header.php';
                     <?php foreach ($flow->disagreements ?? [] as $disagreement): ?>
                         <p class="card__disagreement">
                             <strong><?= TemplateRenderer::escape($disagreement['owner']) ?>:</strong> <?= TemplateRenderer::escape($disagreement['message']) ?>
-                            <a href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress" style="display:block;margin-top:3px;font-size:10.5px;color:inherit;text-decoration:underline">Open the task's workflow to reconcile →</a>
+                            <a href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress" style="display:block;margin-top:3px;font-size:10.5px;color:inherit;text-decoration:underline"><?= $t('Open the task\'s workflow to reconcile →') ?></a>
                         </p>
                     <?php endforeach; ?>
                     <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap">
@@ -347,7 +359,7 @@ require __DIR__ . '/../layout/header.php';
                         <?php else: ?>
                             <div></div>
                         <?php endif; ?>
-                        <a class="btn btn--small" style="font-size:10px;padding:2px 6px" href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress">Workflow →</a>
+                        <a class="btn btn--small" style="font-size:10px;padding:2px 6px" href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress"><?= $t('Workflow →') ?></a>
                     </div>
                 </div>
             <?php endforeach; ?>
