@@ -61,12 +61,13 @@ final readonly class SetupAction
             default => throw new InvalidArgumentException('Unknown setup action.'),
         };
 
-        $this->notice->record(match ($route) {
-            'setup_install' => sprintf('agent-loop applied the install/update plan for %s.', $agent),
-            'setup_remove' => sprintf('agent-loop applied the removal plan for %s. Assets it reported as protected were kept.', $agent),
-            'setup_sync_policy' => sprintf('agent-loop synchronised the repository policy for %s.', $agent),
-            default => 'agent-loop synchronised the declared local Git integration.',
-        });
+        // English source text with its arguments, so the notice reads in the page's language.
+        match ($route) {
+            'setup_install' => $this->notice->record('agent-loop applied the install/update plan for %s.', $agent),
+            'setup_remove' => $this->notice->record('agent-loop applied the removal plan for %s. Assets it reported as protected were kept.', $agent),
+            'setup_sync_policy' => $this->notice->record('agent-loop synchronised the repository policy for %s.', $agent),
+            default => $this->notice->record('agent-loop synchronised the declared local Git integration.'),
+        };
 
         return Response::redirect('/setup');
     }

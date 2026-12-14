@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Feature\Knowledge;
 
+use Closure;
 use voku\AgentLearning\LearningNoteProjection;
 use voku\AgentRecallCompiler\Output\CompiledContextExplainItem;
 use voku\AgentUi\Integration\AgentLearning\LearningCatalogGateway;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationGateway;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationSnapshot;
+use voku\AgentUi\View\TemplateRenderer;
 
 /**
  * Joins two owners' facts about one precedent without deciding anything about it.
@@ -30,8 +32,14 @@ final readonly class DeliveredPrecedentComposer
     ) {
     }
 
-    public function forTask(string $taskId): DeliveredPrecedents
+    /**
+     * @param (Closure(string, string|int...): string)|null $plain the page's plain-text translator, as
+     *                                                           TemplateRenderer::plainText() gives it, for the
+     *                                                           origin notes agent-ui writes; English without one
+     */
+    public function forTask(string $taskId, ?Closure $plain = null): DeliveredPrecedents
     {
+        $plain ??= TemplateRenderer::englishPlainText();
         $snapshot = $this->recall->task($taskId);
         if ($snapshot->explanation === null) {
             return new DeliveredPrecedents(
@@ -52,24 +60,28 @@ final readonly class DeliveredPrecedentComposer
             if ($item->kind !== self::PRECEDENT_KIND) {
                 continue;
             }
-            $items[] = $this->precedent($item, $notes, $precedents->problem);
+            $items[] = $this->precedent($item, $notes, $precedents->problem, $plain);
         }
 
         return new DeliveredPrecedents(DeliveredPrecedents::AVAILABLE, null, $items);
     }
 
-    /** @param array<string, LearningNoteProjection> $notes */
-    private function precedent(CompiledContextExplainItem $item, array $notes, ?string $projectionProblem): DeliveredPrecedent
+    /**
+     * @param array<string, LearningNoteProjection> $notes
+     * @param Closure(string, string|int...): string $plain
+     */
+    private function precedent(CompiledContextExplainItem $item, array $notes, ?string $projectionProblem, Closure $plain): DeliveredPrecedent
     {
         $taughtBy = null;
-        $originNote = 'Recall did not record which note this is, so its origin cannot be followed.';
+        $originNote = $plain('Recall did not record which note this is, so its origin cannot be followed.');
         if ($item->subjectId !== null) {
             $note = $notes[$item->subjectId] ?? null;
             if ($note === null) {
-                $originNote = $projectionProblem ?? 'Learning did not return this note in its bounded precedent set, so its origin cannot be followed from here.';
+                // Learning's own problem text stays as Learning gives it.
+                $originNote = $projectionProblem ?? $plain('Learning did not return this note in its bounded precedent set, so its origin cannot be followed from here.');
             } else {
                 $taughtBy = $this->tasksFor($note);
-                $originNote = $taughtBy === [] ? 'Learning records no task for this note\'s source Findings.' : '';
+                $originNote = $taughtBy === [] ? $plain('Learning records no task for this note\'s source Findings.') : '';
             }
         }
 

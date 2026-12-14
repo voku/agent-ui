@@ -5,6 +5,9 @@ use voku\AgentLoop\Cli\CommandGroup;
 use voku\AgentLoop\Cli\CommandOwner;
 use voku\AgentUi\View\TemplateRenderer;
 
+$t ??= TemplateRenderer::english();
+$plain ??= TemplateRenderer::englishPlainText();
+
 /** @var array{
  *     commands: list<CommandDescriptor>,
  *     grouped: array<string, list<CommandDescriptor>>,
@@ -24,20 +27,20 @@ $selectedOwner = $model['selectedOwner'];
 $query = $model['query'];
 $totalCount = $model['totalCount'];
 
-$title = 'Commands · agent-ui';
+$title = $plain('Commands') . ' · agent-ui';
 $nav = 'commands';
-$projectLabel = 'command reference';
+$projectLabel = $plain('command reference');
 require __DIR__ . '/../layout/header.php';
 ?>
 <div class="page-head">
-    <span class="page-head__id">Command Catalog · agent-loop</span>
-    <h1>Commands Reference</h1>
-    <p class="lede">Authoritative catalog of all <code>agent-loop</code> commands and capabilities. The UI is a pure consumer and does not invent commands or alter owner semantics.</p>
+    <span class="page-head__id"><?= $t('Command Catalog · agent-loop') ?></span>
+    <h1><?= $t('Commands Reference') ?></h1>
+    <p class="lede"><?= $t('Authoritative catalog of all <code>agent-loop</code> commands and capabilities. The UI is a pure consumer and does not invent commands or alter owner semantics.') ?></p>
 </div>
 
 <nav class="board-switcher" style="margin-bottom: 20px;">
     <a class="board-switcher__tab<?= $selectedGroup === 'all' ? ' board-switcher__tab--active' : '' ?>" href="/commands<?= $selectedOwner !== 'all' || $query !== '' ? '?' . http_build_query(array_filter(['owner' => $selectedOwner !== 'all' ? $selectedOwner : null, 'q' => $query !== '' ? $query : null])) : '' ?>">
-        All Commands <span class="board-switcher__count"><?= (int) $totalCount ?></span>
+        <?= $t('All Commands') ?> <span class="board-switcher__count"><?= (int) $totalCount ?></span>
     </a>
     <?php foreach ($groups as $group): ?>
         <?php
@@ -60,37 +63,37 @@ require __DIR__ . '/../layout/header.php';
     <form class="form" method="get" action="/commands">
         <div class="form__row" style="align-items: flex-end;">
             <label class="field field--wide">
-                <span>Filter commands</span>
-                <input name="q" value="<?= TemplateRenderer::escape($query) ?>" placeholder="Search command name, summary, usage, or owner...">
+                <span><?= $t('Filter commands') ?></span>
+                <input name="q" value="<?= TemplateRenderer::escape($query) ?>" placeholder="<?= $t('Search command name, summary, usage, or owner...') ?>">
             </label>
             <label class="field">
-                <span>Group</span>
+                <span><?= $t('Group') ?></span>
                 <select name="group">
-                    <option value="all"<?= $selectedGroup === 'all' ? ' selected' : '' ?>>All groups</option>
+                    <option value="all"<?= $selectedGroup === 'all' ? ' selected' : '' ?>><?= $t('All groups') ?></option>
                     <?php foreach ($groups as $group): ?>
                         <option value="<?= TemplateRenderer::escape($group->value) ?>"<?= $selectedGroup === $group->value ? ' selected' : '' ?>><?= TemplateRenderer::escape($group->title()) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
             <label class="field">
-                <span>Owner</span>
+                <span><?= $t('Owner') ?></span>
                 <select name="owner">
-                    <option value="all"<?= $selectedOwner === 'all' ? ' selected' : '' ?>>All owners</option>
+                    <option value="all"<?= $selectedOwner === 'all' ? ' selected' : '' ?>><?= $t('All owners') ?></option>
                     <?php foreach ($owners as $owner): ?>
                         <option value="<?= TemplateRenderer::escape($owner->value) ?>"<?= $selectedOwner === $owner->value ? ' selected' : '' ?>><?= TemplateRenderer::escape($owner->value) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
-            <button class="btn btn--primary" type="submit">Filter</button>
+            <button class="btn btn--primary" type="submit"><?= $t('Filter') ?></button>
             <?php if ($query !== '' || $selectedGroup !== 'all' || $selectedOwner !== 'all'): ?>
-                <a class="btn" href="/commands">Reset</a>
+                <a class="btn" href="/commands"><?= $t('Reset') ?></a>
             <?php endif; ?>
         </div>
     </form>
 </section>
 
 <?php if ($commands !== []): ?>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:24px" aria-label="Command jump navigation">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:24px" aria-label="<?= $t('Command jump navigation') ?>">
         <?php foreach ($commands as $cmd): ?>
             <a class="pill pill--neutral mono" href="#<?= TemplateRenderer::escape($cmd->id->value) ?>"><?= TemplateRenderer::escape($cmd->id->value) ?></a>
         <?php endforeach; ?>
@@ -110,15 +113,15 @@ require __DIR__ . '/../layout/header.php';
                             <span class="pill pill--ok"><?= TemplateRenderer::escape($cmd->group->title()) ?></span>
                             <span class="pill pill--neutral"><?= TemplateRenderer::escape($cmd->owner->value) ?></span>
                         </div>
-                        <a class="small muted mono" href="#<?= TemplateRenderer::escape($cmd->id->value) ?>" title="Direct link to this command">#<?= TemplateRenderer::escape($cmd->id->value) ?></a>
+                        <a class="small muted mono" href="#<?= TemplateRenderer::escape($cmd->id->value) ?>" title="<?= $t('Direct link to this command') ?>">#<?= TemplateRenderer::escape($cmd->id->value) ?></a>
                     </div>
                     <p style="margin:10px 0 0;font-size:14px"><?= TemplateRenderer::escape($cmd->summary) ?></p>
                     <?php if ($cmd->usage !== null): ?>
                         <div style="margin-top:12px">
-                            <span class="small faint" style="font-weight:600">Usage</span>
+                            <span class="small faint" style="font-weight:600"><?= $t('Usage') ?></span>
                             <div class="codeblock" style="margin-top:4px">
                                 <pre id="usage-<?= TemplateRenderer::escape(str_replace(':', '-', $cmd->id->value)) ?>"><?= TemplateRenderer::escape($cmd->usage) ?></pre>
-                                <button type="button" class="copy" hidden data-copy-target="usage-<?= TemplateRenderer::escape(str_replace(':', '-', $cmd->id->value)) ?>">Copy</button>
+                                <button type="button" class="copy" hidden data-copy-target="usage-<?= TemplateRenderer::escape(str_replace(':', '-', $cmd->id->value)) ?>"><?= $t('Copy') ?></button>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -128,7 +131,7 @@ require __DIR__ . '/../layout/header.php';
     <?php endforeach; ?>
 <?php else: ?>
     <section class="panel">
-        <p class="empty">No commands match your filter criteria.</p>
+        <p class="empty"><?= $t('No commands match your filter criteria.') ?></p>
     </section>
 <?php endif; ?>
 

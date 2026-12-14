@@ -4,6 +4,11 @@ use voku\AgentRecallCompiler\OperatingPromptRecipe;
 use voku\AgentUi\Feature\PromptWorkbench\PromptWorkbenchViewModel;
 use voku\AgentUi\View\TemplateRenderer;
 
+$t ??= TemplateRenderer::english();
+// A recipe group's title is agent-ui's own English for one of the purposes Recall allows,
+// so it reads in the page's language; the recipes themselves stay as Recall gives them.
+$plain ??= TemplateRenderer::englishPlainText();
+
 /*
  * The workbench form: owner recipe catalog, the chosen recipe's owner-declared
  * inputs, and the generated result. Rendered by the full Prompt Workbench page
@@ -41,30 +46,30 @@ $formAction = $workbench->taskAware && $workbench->taskId !== null
 ?>
 <form class="workbench" method="post" action="<?= TemplateRenderer::escape($formAction) ?>" data-prompt-workbench>
     <div class="workbench__catalog">
-        <p class="eyebrow">Inputs</p>
+        <p class="eyebrow"><?= $t('Inputs') ?></p>
         <section class="panel">
             <?php if (!$workbench->taskAware): ?>
                 <div class="form__row">
-                    <label class="field" for="task-id"><span>Task ID</span>
+                    <label class="field" for="task-id"><span><?= $t('Task ID') ?></span>
                         <input id="task-id" name="task_id" type="text" required value="<?= TemplateRenderer::escape($workbench->taskId ?? '') ?>" placeholder="ITPNG-346">
                     </label>
                 </div>
                 <div class="form__row" style="margin-top:10px">
-                    <label class="field field--wide" for="goal"><span>Goal</span>
+                    <label class="field field--wide" for="goal"><span><?= $t('Goal') ?></span>
                         <textarea id="goal" name="goal" rows="4" required><?= TemplateRenderer::escape($workbench->goal) ?></textarea>
                     </label>
                 </div>
             <?php else: ?>
-                <p style="margin:0"><strong>Task:</strong> <?= TemplateRenderer::escape($workbench->taskId ?? '') ?></p>
+                <p style="margin:0"><?= $t('<strong>Task:</strong> %s', $workbench->taskId ?? '') ?></p>
                 <?php if ($workbench->taskTitle !== null): ?><p class="muted" style="margin:4px 0 0"><?= TemplateRenderer::escape($workbench->taskTitle) ?></p><?php endif; ?>
             <?php endif; ?>
         </section>
 
-        <p class="eyebrow">What do you need now?</p>
-        <p class="small muted" style="margin:-4px 0 12px">Every choice below comes from agent-recall-compiler. agent-ui groups the typed owner metadata for presentation; it does not rank, auto-select, or infer a recipe from your text.</p>
+        <p class="eyebrow"><?= $t('What do you need now?') ?></p>
+        <p class="small muted" style="margin:-4px 0 12px"><?= $t('Every choice below comes from agent-recall-compiler. agent-ui groups the typed owner metadata for presentation; it does not rank, auto-select, or infer a recipe from your text.') ?></p>
 
         <?php foreach ($workbench->recipeGroups() as $group): ?>
-            <p class="workbench__group"><?= TemplateRenderer::escape($group->title) ?></p>
+            <p class="workbench__group"><?= TemplateRenderer::escape($plain($group->title)) ?></p>
             <div class="recipe-list">
                 <?php foreach ($group->recipes as $recipe): ?>
                     <?php
@@ -80,9 +85,9 @@ $formAction = $workbench->taskAware && $workbench->taskId !== null
                             <span class="recipe__description"><?= TemplateRenderer::escape($recipe->description) ?></span>
                             <span class="recipe__meta">
                                 <span class="pill">L<?= $recipe->level ?></span>
-                                <?php if ($requiredArguments !== []): ?><span class="pill"><?= count($requiredArguments) ?> required field<?= count($requiredArguments) === 1 ? '' : 's' ?></span><?php endif; ?>
-                                <?php if ($recipe->requiresTaskContext()): ?><span class="pill">task context required</span><?php endif; ?>
-                                <?php if ($recipe->requiresMutationAuthority()): ?><span class="pill">mutation authority required</span><?php endif; ?>
+                                <?php if ($requiredArguments !== []): ?><span class="pill"><?= count($requiredArguments) === 1 ? $t('%d required field', 1) : $t('%d required fields', count($requiredArguments)) ?></span><?php endif; ?>
+                                <?php if ($recipe->requiresTaskContext()): ?><span class="pill"><?= $t('task context required') ?></span><?php endif; ?>
+                                <?php if ($recipe->requiresMutationAuthority()): ?><span class="pill"><?= $t('mutation authority required') ?></span><?php endif; ?>
                             </span>
                         </span>
                     </label>
@@ -91,13 +96,13 @@ $formAction = $workbench->taskAware && $workbench->taskId !== null
         <?php endforeach; ?>
 
         <div class="btn-row" data-prompt-select-row>
-            <button class="btn" type="submit" name="action" value="select" formaction="<?= TemplateRenderer::escape($formAction) ?>#recipe-fields">Load selected recipe</button>
+            <button class="btn" type="submit" name="action" value="select" formaction="<?= TemplateRenderer::escape($formAction) ?>#recipe-fields"><?= $t('Load selected recipe') ?></button>
         </div>
     </div>
 
-    <aside class="workbench__side" id="recipe-fields" aria-label="Selected recipe and generated prompt">
+    <aside class="workbench__side" id="recipe-fields" aria-label="<?= $t('Selected recipe and generated prompt') ?>">
         <section class="panel workbench__recipe">
-            <p class="workbench__empty" data-prompt-empty<?= $selectedRecipe instanceof OperatingPromptRecipe ? ' hidden' : '' ?>>Choose a recipe to see the inputs it declares.</p>
+            <p class="workbench__empty" data-prompt-empty<?= $selectedRecipe instanceof OperatingPromptRecipe ? ' hidden' : '' ?>><?= $t('Choose a recipe to see the inputs it declares.') ?></p>
             <?php foreach ($workbench->recipes as $recipe): ?>
                 <?php
                 $isSelected = $recipe->id === $workbench->selectedRecipeId;
@@ -107,12 +112,12 @@ $formAction = $workbench->taskAware && $workbench->taskId !== null
                     <legend class="recipe-fields__title"><?= TemplateRenderer::escape($recipe->title) ?></legend>
                     <p class="small muted" style="margin:0"><?= TemplateRenderer::escape($recipe->description) ?></p>
                     <dl class="facts">
-                        <div><dt>Recipe</dt><dd class="mono"><?= TemplateRenderer::escape($recipe->id) ?></dd></div>
-                        <div><dt>Purpose</dt><dd><?= TemplateRenderer::escape($recipe->purpose) ?></dd></div>
-                        <div><dt>Level</dt><dd>L<?= $recipe->level ?></dd></div>
-                        <div><dt>Template</dt><dd class="mono">sha256:<?= TemplateRenderer::escape($recipe->templateSha256) ?></dd></div>
-                        <div><dt>Task context</dt><dd><?= $recipe->requiresTaskContext() ? 'required' : 'not required' ?></dd></div>
-                        <div><dt>Mutation authority</dt><dd><?= $recipe->requiresMutationAuthority() ? 'required' : 'not required' ?></dd></div>
+                        <div><dt><?= $t('Recipe') ?></dt><dd class="mono"><?= TemplateRenderer::escape($recipe->id) ?></dd></div>
+                        <div><dt><?= $t('Purpose') ?></dt><dd><?= TemplateRenderer::escape($recipe->purpose) ?></dd></div>
+                        <div><dt><?= $t('Level') ?></dt><dd>L<?= $recipe->level ?></dd></div>
+                        <div><dt><?= $t('Template') ?></dt><dd class="mono">sha256:<?= TemplateRenderer::escape($recipe->templateSha256) ?></dd></div>
+                        <div><dt><?= $t('Task context') ?></dt><dd><?= $recipe->requiresTaskContext() ? $t('required') : $t('not required') ?></dd></div>
+                        <div><dt><?= $t('Mutation authority') ?></dt><dd><?= $recipe->requiresMutationAuthority() ? $t('required') : $t('not required') ?></dd></div>
                     </dl>
 
                     <?php foreach ($recipe->arguments as $argument): ?>
@@ -121,10 +126,10 @@ $formAction = $workbench->taskAware && $workbench->taskId !== null
                         $fieldId = $fieldPrefix . $argument->name;
                         ?>
                         <div class="form__row" style="margin-top:12px">
-                        <label class="field field--wide" for="<?= TemplateRenderer::escape($fieldId) ?>"><span><?= TemplateRenderer::escape($argument->name) ?><?= $argument->required ? ' · required' : '' ?></span>
+                        <label class="field field--wide" for="<?= TemplateRenderer::escape($fieldId) ?>"><span><?= TemplateRenderer::escape($argument->name) ?><?= $argument->required ? ' · ' . $t('required') : '' ?></span>
                         <?php if ($argument->type === OperatingPromptArgument::TYPE_BOOLEAN): ?>
                             <select id="<?= TemplateRenderer::escape($fieldId) ?>" name="arg_<?= TemplateRenderer::escape($argument->name) ?>"<?= $argument->required ? ' required' : '' ?>>
-                                <option value="">Choose…</option>
+                                <option value=""><?= $t('Choose…') ?></option>
                                 <option value="true"<?= $value === 'true' ? ' selected' : '' ?>>true</option>
                                 <option value="false"<?= $value === 'false' ? ' selected' : '' ?>>false</option>
                             </select>
@@ -135,12 +140,12 @@ $formAction = $workbench->taskAware && $workbench->taskId !== null
                         <?php endif; ?>
                         </label>
                         </div>
-                        <p class="small muted" style="margin:4px 0 0"><?= TemplateRenderer::escape($argument->description) ?><?php if ($argument->examples !== []): ?> Example: <code><?= TemplateRenderer::escape((string) $argument->examples[0]) ?></code>.<?php endif; ?></p>
+                        <p class="small muted" style="margin:4px 0 0"><?= TemplateRenderer::escape($argument->description) ?><?php if ($argument->examples !== []): ?> <?= $t('Example: <code>%s</code>.', (string) $argument->examples[0]) ?><?php endif; ?></p>
                     <?php endforeach; ?>
 
                     <?php if ($recipe->allowsAdditionalInstruction()): ?>
                         <div class="form__row" style="margin-top:12px">
-                            <label class="field field--wide" for="<?= TemplateRenderer::escape($fieldPrefix) ?>additional-instruction"><span>Additional developer instruction · optional</span>
+                            <label class="field field--wide" for="<?= TemplateRenderer::escape($fieldPrefix) ?>additional-instruction"><span><?= $t('Additional developer instruction · optional') ?></span>
                                 <textarea id="<?= TemplateRenderer::escape($fieldPrefix) ?>additional-instruction" name="additional_instruction" rows="3"><?= TemplateRenderer::escape($isSelected ? $workbench->additionalInstruction : '') ?></textarea>
                             </label>
                         </div>
@@ -149,7 +154,7 @@ $formAction = $workbench->taskAware && $workbench->taskId !== null
             <?php endforeach; ?>
 
             <div class="btn-row workbench__actions" data-prompt-generate-row<?= $selectedRecipe instanceof OperatingPromptRecipe ? '' : ' hidden' ?>>
-                <button class="btn btn--primary" type="submit" name="action" value="generate" formaction="<?= TemplateRenderer::escape($formAction) ?>#prompt-result">Generate deterministic prompt</button>
+                <button class="btn btn--primary" type="submit" name="action" value="generate" formaction="<?= TemplateRenderer::escape($formAction) ?>#prompt-result"><?= $t('Generate deterministic prompt') ?></button>
                 <span class="small faint" data-prompt-status role="status" aria-live="polite"></span>
             </div>
         </section>
