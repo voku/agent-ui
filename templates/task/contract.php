@@ -49,7 +49,7 @@ require __DIR__ . '/../layout/header.php';
 
         <?php if ($contract->status === TaskContract::APPROVED && $contract->approvedBy !== null): ?>
             <div style="margin-top:10px;padding:8px 12px;background:var(--accent-soft);border-radius:6px">
-                <span class="small"><?= $t('Approved by <strong>%s</strong> at %s', $contract->approvedBy, $contract->approvedAt ?? '') ?></span>
+                <span class="small"><?= $t('Approved by <strong>%s</strong> at %s', $contract->approvedBy, $contract->approvedAt ?? '') ?><?php if ($contract->isDelegatedApproval()): ?><?= $t(' (delegated approval, not a human approval)') ?><?php endif; ?></span>
             </div>
         <?php endif; ?>
 

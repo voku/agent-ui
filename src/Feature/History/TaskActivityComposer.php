@@ -233,7 +233,8 @@ final readonly class TaskActivityComposer
                 'Contract approved',
                 $this->contractDetail(
                     $contract,
-                    $contract->approvedBy === null ? 'Approved' : 'Approved by ' . $contract->approvedBy,
+                    $contract->approvedBy === null ? 'Approved' : 'Approved by ' . $contract->approvedBy
+                        . ($contract->isDelegatedApproval() ? ' (delegated approval, not a human approval)' : ''),
                 ),
             );
         }

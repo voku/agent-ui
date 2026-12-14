@@ -481,7 +481,7 @@ require __DIR__ . '/../layout/header.php';
     <section class="panel panel--accent">
         <div class="action__head">
             <span class="pill pill--ok"><?= $t('Contract Approved') ?></span>
-            <span class="small faint"><?= $t('Revision %d', (int) $contract->revision) ?><?php if ($contract->approvedBy !== null): ?> · <?= $t('Approved by <strong>%s</strong>', $contract->approvedBy) ?><?php endif; ?><?php if ($contract->approvedAt !== null): ?> <?= $t('on %s', $contract->approvedAt) ?><?php endif; ?></span>
+            <span class="small faint"><?= $t('Revision %d', (int) $contract->revision) ?><?php if ($contract->approvedBy !== null): ?> · <?= $t('Approved by <strong>%s</strong>', $contract->approvedBy) ?><?php if ($contract->isDelegatedApproval()): ?><?= $t(' (delegated approval, not a human approval)') ?><?php endif; ?><?php endif; ?><?php if ($contract->approvedAt !== null): ?> <?= $t('on %s', $contract->approvedAt) ?><?php endif; ?></span>
         </div>
         <p style="margin:8px 0 4px"><strong><?= $t('Goal:') ?></strong> <?= TemplateRenderer::escape($contract->goal) ?></p>
         <p class="note" style="margin-top:4px"><a href="/task/<?= TemplateRenderer::escape($card->id) ?>/contract"><?= $t('View full contract details or propose revision →') ?></a></p>

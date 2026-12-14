@@ -50,6 +50,8 @@ final readonly class TaskAuditSnapshot
         public array $timeline,
         public array $remoteVerification = [],
         public bool $verificationEvidenceUnreadable = false,
+        /** Loop recorded the approval under the delegated policy: an agent approval, not a human approval. */
+        public bool $approvalDelegated = false,
     ) {
     }
 }

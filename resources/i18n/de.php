@@ -870,6 +870,7 @@ return [
     'No durable Contract exists. There is no approved scope to compare repository changes against.' => 'Es gibt keinen dauerhaften Contract. Es gibt keinen freigegebenen Scope, mit dem sich Repository-Änderungen vergleichen ließen.',
     'not recorded' => 'nicht festgehalten',
     'Approved by' => 'Freigegeben von',
+    ' (delegated approval, not a human approval)' => ' (delegierte Freigabe, keine menschliche Freigabe)',
     'not approved' => 'nicht freigegeben',
     'Approved at' => 'Freigegeben am',
     'In scope' => 'Im Scope',

@@ -33,7 +33,7 @@ require __DIR__ . '/../layout/header.php';
     </div>
     <dl class="kv">
         <dt><?= $t('Goal') ?></dt><dd><?= TemplateRenderer::escape($audit->contractGoal ?? $plain('— none planned —')) ?></dd>
-        <dt><?= $t('Approved by') ?></dt><dd><?= TemplateRenderer::escape($audit->approvalBy ?? $plain('not approved')) ?></dd>
+        <dt><?= $t('Approved by') ?></dt><dd><?= TemplateRenderer::escape($audit->approvalBy ?? $plain('not approved')) ?><?php if ($audit->approvalBy !== null && $audit->approvalDelegated): ?><?= $t(' (delegated approval, not a human approval)') ?><?php endif; ?></dd>
         <dt><?= $t('Approved at') ?></dt><dd><?= TemplateRenderer::escape($audit->approvalAt ?? $plain('not approved')) ?></dd>
     </dl>
 </section>

@@ -1,4 +1,5 @@
 <?php
+use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentLoop\Workflow\Transparency\TaskTransparencyProjection;
 use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
 use voku\AgentUi\View\Presentation;
@@ -77,7 +78,7 @@ require __DIR__ . '/../layout/header.php';
         <dl class="kv" style="margin-top:12px">
             <dt><?= $t('Goal') ?></dt><dd><?= TemplateRenderer::escape($contract->goal ?? $plain('not recorded')) ?></dd>
             <dt><?= $t('Base commit') ?></dt><dd><code><?= TemplateRenderer::escape($contract->baseCommit ?? $plain('not recorded')) ?></code></dd>
-            <dt><?= $t('Approved by') ?></dt><dd><?= TemplateRenderer::escape($contract->approvedBy ?? $plain('not approved')) ?></dd>
+            <dt><?= $t('Approved by') ?></dt><dd><?= TemplateRenderer::escape($contract->approvedBy ?? $plain('not approved')) ?><?php if ($contract->approvedBy !== null && $contract->approvalPolicy === TaskContract::APPROVAL_POLICY_DELEGATED): ?><?= $t(' (delegated approval, not a human approval)') ?><?php endif; ?></dd>
             <dt><?= $t('Approved at') ?></dt><dd><?= TemplateRenderer::escape($contract->approvedAt ?? $plain('not approved')) ?></dd>
         </dl>
         <div class="grid" style="margin-top:14px">
