@@ -6,6 +6,19 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- With German, a task's Work, Evidence, Context, History and Edit pages read German, as does the read-only page shown when agent-loop cannot provide the workflow projection. This covers headings, labels, notes, buttons, placeholders, aria labels and titles, and the Evidence page's Executed column. Owner text stays as the owner wrote it: goals, paths, commands, reasons, recorded actors, event texts and the Recall policy values.
+- State words on these pages use the page's state labels. New German labels cover:
+  - review and Learning states such as `unacknowledged`, `passed`, `no_durable_learning` and `not_decided`;
+  - Git observation states such as `no_base_commit` and `not_a_git_work_tree`;
+  - implementation identity states such as `captured` and `refused`;
+  - the Contract decision outcomes `rejection`, `unrecorded` and `carried`, and the explanation association `associated`.
+
+  An unknown token keeps its neutral English label.
+
+English and other untranslated pages render the same bytes as before (voku/agent-loop#1699).
+
 ## [0.28.0] - 2026-12-14
 
 ### Changed

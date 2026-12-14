@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Integration\AgentLoop;
 
+use Closure;
+
 final readonly class ValidationAuditSnapshot
 {
     public function __construct(
@@ -21,15 +23,18 @@ final readonly class ValidationAuditSnapshot
     }
 
     /**
-     * What the audit shows in the "Executed" column. A reused pass was not executed when it was recorded: its time
-     * is the recording time, so it is never presented as an execution.
+     * What the audit shows in the "Executed" column, as plain text. A reused pass was not executed when it was
+     * recorded: its time is the recording time, so it is never presented as an execution.
+     *
+     * @param (Closure(string, string|int...): string)|null $plain the page's plain-text translator; English without one
      */
-    public function executedLabel(): string
+    public function executedLabel(?Closure $plain = null): string
     {
+        $plain ??= static fn(string $text, string|int ...$arguments): string => vsprintf($text, $arguments);
         if ($this->executedAt === null) {
-            return 'not executed';
+            return $plain('not executed');
         }
 
-        return $this->reused ? 'reused, not executed · recorded ' . $this->executedAt : $this->executedAt;
+        return $this->reused ? $plain('reused, not executed · recorded %s', $this->executedAt) : $this->executedAt;
     }
 }
