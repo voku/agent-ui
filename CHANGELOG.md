@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Fixed
+
+- Setup no longer offers "update managed assets" right after an install when the managed skills and subagents are already byte-identical to their sources: agent-ui now requires voku/agent-loop ^0.21.41, whose install plan leaves such entries out (#274 finding 8, voku/agent-loop#1809).
+
 ## [0.29.0] - 2026-12-14
 
 ### Changed
