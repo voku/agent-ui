@@ -20,6 +20,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 English and other untranslated pages render the same bytes as before (voku/agent-loop#1699).
 
+### Fixed
+
+- The committed Claude and Codex skills match agent-learning 0.26.2 and agent-skills v0.3.1 again (`agent-learning-consumer`, `agent-learning-ctx-evidence`, `agent-skill-promotion`, `code-review-simplicity`); agent-ui now requires agent-learning `^0.26.2` and conflicts with agent-skills below v0.3.1, so the lowest supported install ships the same skill sources.
+
 ## [0.28.0] - 2026-12-14
 
 ### Changed

@@ -4,7 +4,7 @@ description: Simplicity-focused review lens for identifying unnecessary complexi
 license: MIT
 metadata:
   author: Agent Skills Team
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Code Review Simplicity
@@ -29,7 +29,7 @@ Run this lens when complexity or maintainability is the dominant concern or a wo
 
 Out of scope as primary concerns: security, retry semantics, performance-only bottlenecks, architecture/type defects that merely happen to look complex.
 
-Do not call required validation, contextual exceptions, security checks, or focused regression tests "bloat".
+Do not call required validation, contextual exceptions, security checks, or focused regression tests "bloat". The same holds for output escaping and request-forgery tokens, operational logging and audit-trail writes, a compatibility shim that production callers still need, localization wrappers around user-facing text, and code a team deliberately kept local instead of abstracting it.
 
 ## Handoff
 
@@ -42,12 +42,13 @@ When another concern becomes dominant, emit **at most one** focused handoff with
 
 ## Evidence Discipline
 
-- Tie each finding to real source and callers; do not infer dead code from the diff alone.
+- Tie each finding to real source and callers; do not infer dead code from the diff alone. Callers include dynamic dispatch, configuration, templates and generated code.
 - Rank by maintenance surface removed, not cleverness.
 - When constants, clamps, floors, caps, or range transformations changed, enumerate the relevant boundary cases and check for collapsed/dead ranges. Otherwise do **not** manufacture a bound-range exercise.
 - Prefer a local deletion/simplification over a new helper, interface, manager, strategy, or configuration point with no demonstrated second use.
 - Before accepting a replacement finding, verify in order: reuse an existing repository owner/pattern, use the language standard library, use a native platform capability, then use an already-installed dependency. Name the concrete path, function, feature, or package that proves the replacement exists.
 - If removal safety depends on unavailable callers or behavior, return `blocked` instead of guessing.
+- Optionally start `<concrete fix>` with its kind, so the reader sees the remedy at a glance: `delete` (dead code, unreachable branch, unused parameter), `reuse` (an existing repository owner already does it), `stdlib`, `native` (the database, runtime, template engine or scheduler already provides it), `yagni` (an abstraction or switch with one real caller), `shrink` (the same verified behavior in less local code) or `boundary` (the logic sits in the wrong layer).
 
 ## Terminal Contract
 
