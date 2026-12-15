@@ -1,6 +1,7 @@
 <?php
 
 use voku\AgentUi\Feature\Task\TaskContext;
+use voku\AgentUi\Runtime\LocalTerminal;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
@@ -67,7 +68,7 @@ $taskNavId = $taskContext->taskId;
         <details class="task-command" data-task-command<?= $taskContext->awaitsHumanDecision ? '' : ' open' ?>>
             <summary><?= $t('Next action details') ?></summary>
             <div class="codeblock">
-                <pre id="task-context-next" data-task-next-action><?= TemplateRenderer::escape($taskContext->nextAction) ?></pre>
+                <pre id="task-context-next" data-task-next-action data-action-kind="<?= TemplateRenderer::escape($taskContext->nextActionKind) ?>"<?= LocalTerminal::hasProjectCli($taskContext->taskId) ? ' data-project-cli' : '' ?>><?= TemplateRenderer::escape($taskContext->nextAction) ?></pre>
                 <button type="button" class="copy" hidden data-copy-target="task-context-next"><?= $t('Copy') ?></button><button type="button" class="terminal-insert" hidden data-terminal-insert-target="task-context-next" title="<?= $t('Paste into the local terminal without pressing Enter') ?>"><?= $t('Insert in terminal') ?></button>
             </div>
             <?php $cmdRef = Presentation::commandReference($taskContext->nextAction); ?>

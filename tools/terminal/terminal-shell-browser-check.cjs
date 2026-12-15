@@ -28,7 +28,7 @@ function tmux(args) {
     return command('tmux', ['-L', 'agent-ui', ...args]);
 }
 function pane(text) {
-    return tmux(['capture-pane', '-p', '-t', '=' + session + ':']).stdout.includes(text);
+    return tmux(['capture-pane', '-p', '-J', '-t', '=' + session + ':']).stdout.includes(text);
 }
 function pid() {
     const result = tmux(['display-message', '-p', '-t', '=' + session + ':', '#{pane_pid}']);
@@ -63,6 +63,9 @@ async function stopTransport() {
 async function run() {
     const fixture = command('php', [path.join(repo, 'tools/rendered/workflow-live-fixture.php'), project]);
     assert.equal(fixture.status, 0, fixture.stderr);
+    // A Composer consumer has a project-local CLI, with no global agent-loop required.
+    fs.symlinkSync(path.join(repo, 'vendor'), path.join(project, 'vendor'), 'dir');
+    fs.writeFileSync(path.join(project, '.gitignore'), '/vendor\n');
     fs.mkdirSync(path.join(project, 'bin'));
     fs.writeFileSync(path.join(project, 'bin/agy'),
         '#!/bin/sh\nprintf "GENERIC_CLI_TASK=%s\\n" "$AGENT_LOOP_TASK_ID"\n', { mode: 0o755 });
@@ -124,9 +127,9 @@ async function run() {
     const loopCli = path.join(repo, 'vendor/bin/agent-loop');
     assert.ok(fs.existsSync(loopCli), 'real agent-loop CLI installed by Composer');
     const shellArg = (value) => "'" + value.replace(/'/g, "'\\''") + "'";
-    async function enterThroughBrowser(outputFile) {
+    async function enterThroughBrowser(outputFile, inserted = false) {
         await frame.locator('.xterm-helper-textarea').focus();
-        const input = 'php ' + shellArg(loopCli) + ' enter UI-36 --format=json > ' +
+        const input = (inserted ? '' : 'php ' + shellArg(loopCli) + ' enter UI-36') + ' --format=json > ' +
             shellArg(outputFile) + ' 2> ' + shellArg(outputFile + '.stderr');
         await page.keyboard.insertText(input);
         await page.keyboard.press('Enter');
@@ -143,6 +146,8 @@ async function run() {
     const before = await enterThroughBrowser(path.join(temp, 'loop-before.json'));
     assert.equal(before.mutation_ready, false, 'unapproved Contract cannot authorize implementation');
     assert.equal(before.next_action_kind, 'decision_required', 'real Loop requests a human Contract decision');
+    const insert = page.locator('[data-terminal-insert-target="task-context-next"]');
+    assert.equal(await insert.evaluate(button => button.hidden), true, 'a pending decision is not a shell command');
     const originalBrief = await page.locator('[data-workflow-brief]').getAttribute('data-brief-digest');
     assert.ok((await page.locator('[data-workflow-brief]').textContent()).includes('Not approved'));
     await page.evaluate(() => { window.__shellLifecycleMarker = 'same-document'; });
@@ -157,7 +162,11 @@ async function run() {
     assert.equal(await page.locator('[data-workflow-approval-form]').count(), 0);
     assert.equal(pid(), originalPid, 'human decision does not restart the shell');
 
-    const after = await enterThroughBrowser(path.join(temp, 'loop-after.json'));
+    const commandLine = 'vendor/bin/agent-loop enter UI-36';
+    assert.equal(await page.locator('[data-task-next-action]').textContent(), commandLine);
+    await insert.click();
+    await until(() => pane(commandLine), 'displayed command inserted into the existing shell');
+    const after = await enterThroughBrowser(path.join(temp, 'loop-after.json'), true);
     assert.equal(after.mutation_ready, true, 'real Loop now authorizes in-scope host work');
     // Which non-human step follows (host work, or e.g. `pipeline status` for an execution
     // profile) is Loop's routing; the UI only checks that the human gate is gone.
