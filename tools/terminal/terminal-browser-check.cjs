@@ -24,6 +24,7 @@ const quotedStartsFile = "'" + startsFile.replace(/'/g, "'\\''") + "'";
 fs.writeFileSync(path.join(fakeBin, 'codex'), '#!/bin/sh\nprintf "%s" "$$" > ' + quotedPidFile + '\nprintf "%s\\n" "$$" >> ' + quotedStartsFile + '\nprintf "FAKE HOST READY\\n"\nwhile IFS= read -r line; do printf "received: %s\\n" "$line"; done\n', { mode: 0o755 });
 const env = { ...process.env, PATH: fakeBin + path.delimiter + process.env.PATH };
 let server, browser, session;
+let output = '', errors = '';
 function command(executable, args) {
     const result = spawnSync(executable, args, { cwd: packageRoot, env, encoding: 'utf8', timeout: 20000 });
     if (result.error) throw result.error;
@@ -87,7 +88,6 @@ async function run() {
     const sessionAction = browserStart ? 'serve' : 'start';
     const cliArgs = [cli, 'session', sessionAction, 'UI-36', `--root=${project}`, ...(browserStart ? [] : ['--host=codex']), `--port=${port}`];
     server = spawn(useCli ? 'php' : process.execPath, useCli ? cliArgs : [...baseArgs, browserStart ? '--serve' : '--start=codex', `--port=${port}`], { cwd: packageRoot, env, stdio: ['ignore', 'pipe', 'pipe'] });
-    let output = '', errors = '';
     server.stdout.on('data', (chunk) => { output += chunk; });
     server.stderr.on('data', (chunk) => { errors += chunk; });
     await until(() => {
@@ -291,7 +291,18 @@ async function run() {
     }
     console.log('Terminal browser, reconnect, task binding, origin, authentication and single-viewer checks passed.');
 }
-run().catch((error) => { console.error(error.message); process.exitCode = 1; }).finally(async () => {
+run().catch((error) => {
+    console.error(error.message);
+    // The cockpit reports why it stopped only on its own stderr; show it so a
+    // transport that died mid-check is distinguishable from a slow browser.
+    if (server) {
+        const state = server.exitCode !== null ? `exited with code ${server.exitCode}`
+            : server.signalCode !== null ? `was stopped by ${server.signalCode}` : 'was still running';
+        console.error(`Cockpit transport ${state}.`);
+        if (errors.trim() !== '') console.error('Cockpit transport stderr:\n' + errors.trimEnd());
+    }
+    process.exitCode = 1;
+}).finally(async () => {
     if (browser) await browser.close();
     await stopServer();
     if (session) command('tmux', ['-L', 'agent-ui', 'kill-session', '-t', '=' + session]);
