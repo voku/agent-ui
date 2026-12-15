@@ -156,7 +156,12 @@ jobs:
       - name: Run CI on the pushed head
         run: |
           set -euo pipefail
-          # Pushes made with this token start no workflow, but a dispatch does.
+          # Since 2026-06-11 a push made with this token creates pull_request runs only in an approval-required
+          # state; they show on the PR head as "action_required" or as 0-job failures and are not test results.
+          # This dispatched run is the validation of the synced head. GitHub documents that checks of a
+          # workflow_dispatch run do not appear in the PR's checks section and do not satisfy required checks;
+          # [skip ci] would leave expected checks pending. Avoiding both needs a GitHub App or PAT token, which is
+          # deliberately not used here.
           gh workflow run ci.yml --repo "$REPOSITORY" --ref "$HEAD_REF"
           for attempt in $(seq 1 30); do
             run=$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?event=workflow_dispatch&head_sha=$SYNC_SHA" --jq '.workflow_runs[0].html_url // empty')

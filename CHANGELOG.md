@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Known limitations
+
+- When the `managed-assets-sync` workflow pushes regenerated assets to a Renovate PR, GitHub (since 2026-06-11) creates that head's `pull_request` runs in an approval-required state, because the push uses `GITHUB_TOKEN`. They show as "action_required" or as failures without jobs, and are not test results. The workflow dispatches CI for exactly that commit instead. GitHub documents that such dispatched checks do not appear in the PR's checks section and do not satisfy required checks. `[skip ci]` would leave expected checks pending, so it is not used. Removing the noise would need a GitHub App or PAT token, which is not used for now.
+
 ### Changed
 
 - A Contract that the acting agent approved under agent-loop's delegated approval policy reads "Approved by <agent> (delegated approval, not a human approval)" on the task, Contract, Work, Evidence and History pages, and the Evidence page's audit snapshot carries `approvalDelegated`. A human approval reads as before. agent-ui now requires voku/agent-loop ^0.21.43, which records the policy (voku/agent-loop#1821).
