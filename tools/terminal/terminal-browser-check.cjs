@@ -33,6 +33,12 @@ function command(executable, args) {
 function check(result, label) {
     if (result.status !== 0) throw new Error(`${label} failed: ${result.stderr}`);
 }
+// Keep only the current transport's stderr, so a failure report never shows
+// an earlier transport's output beside the current one's state.
+function captureStderr(transport) {
+    errors = '';
+    transport.stderr.on('data', (chunk) => { errors += chunk; });
+}
 function pause(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
 async function until(test, label, timeout = 15000) {
     const end = Date.now() + timeout;
@@ -89,7 +95,7 @@ async function run() {
     const cliArgs = [cli, 'session', sessionAction, 'UI-36', `--root=${project}`, ...(browserStart ? [] : ['--host=codex']), `--port=${port}`];
     server = spawn(useCli ? 'php' : process.execPath, useCli ? cliArgs : [...baseArgs, browserStart ? '--serve' : '--start=codex', `--port=${port}`], { cwd: packageRoot, env, stdio: ['ignore', 'pipe', 'pipe'] });
     server.stdout.on('data', (chunk) => { output += chunk; });
-    server.stderr.on('data', (chunk) => { errors += chunk; });
+    captureStderr(server);
     await until(() => {
         if (server.exitCode !== null) throw new Error('Transport failed to start: ' + errors);
         return output.includes('Normal terminal:');
@@ -264,6 +270,7 @@ async function run() {
         server = spawn(useCli ? 'php' : process.execPath, useCli
             ? [cli, 'session', 'serve', 'UI-36', `--root=${project}`, `--port=${unavailablePort}`]
             : [...baseArgs, '--serve', `--port=${unavailablePort}`], { cwd: packageRoot, env, stdio: ['ignore', 'pipe', 'pipe'] });
+        captureStderr(server);
         let unavailableOutput = '';
         server.stdout.on('data', (chunk) => { unavailableOutput += chunk; });
         await until(() => unavailableOutput.includes('Terminal transport unavailable'), 'unavailable terminal');
@@ -279,6 +286,7 @@ async function run() {
         fs.rmSync(path.join(fakeBin, 'ttyd'), { force: true });
         const restartPort = await freePort();
         server = spawn('php', [cli, 'session', 'start', 'UI-36', `--root=${project}`, '--host=codex', `--port=${restartPort}`], { cwd: packageRoot, env, stdio: ['ignore', 'pipe', 'pipe'] });
+        captureStderr(server);
         let restartOutput = '';
         server.stdout.on('data', (chunk) => { restartOutput += chunk; });
         await until(() => restartOutput.includes('Normal terminal:'), 'CLI transport restart');
