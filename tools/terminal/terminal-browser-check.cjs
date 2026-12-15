@@ -220,6 +220,8 @@ async function run() {
     }, oldBrief, { timeout: 15000 });
     assert.equal(await page.evaluate(() => window.__workbenchMarker), 'same-document');
     assert.equal(await page.locator('[data-workflow-approval-form]').count(), 0);
+    assert.equal(await page.locator('[data-task-next-action]').textContent(), 'agent-loop enter UI-36',
+        'a project without a local executable keeps the owner command');
     assert.equal(fs.readFileSync(pidFile, 'utf8'), initialPid, 'HTML approval never restarts the coding host');
     assert.equal(await page.locator('[data-terminal-frame]').getAttribute('src'), terminalUrl.origin + '/_terminal/',
         'HTML approval keeps the terminal connected');

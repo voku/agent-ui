@@ -801,6 +801,8 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         pill('[data-task-workflow-state]', snapshot.state_label, snapshot.state_tone);
         pill('[data-task-next-kind]', snapshot.next_action_kind_label, snapshot.next_action_kind_tone);
         text('[data-task-next-hint]', snapshot.next_action_hint);
+        var next = document.querySelector('[data-task-next-action]');
+        if (next) { next.dataset.actionKind = snapshot.next_action_kind; }
         text('[data-task-next-action]', snapshot.next_action);
 
         var decisionSlot = document.querySelector('[data-task-decision-slot]');
@@ -1160,6 +1162,16 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             // Only single lines are insertable (a newline may act as Enter).
             var source = document.getElementById(button.getAttribute('data-terminal-insert-target'));
             var text = source ? source.textContent.trim() : '';
+            // Keep the owner arguments intact and show exactly what Copy and Insert will use.
+            if (source && source.hasAttribute('data-task-next-action')) {
+                if (source.dataset.actionKind !== 'command') {
+                    button.hidden = true;
+                    return;
+                }
+                if (source.hasAttribute('data-project-cli') && text.startsWith('agent-loop ')) {
+                    source.textContent = 'vendor/bin/' + text;
+                }
+            }
             button.hidden = !ready || text === '' || text.indexOf('\n') !== -1;
         });
     }

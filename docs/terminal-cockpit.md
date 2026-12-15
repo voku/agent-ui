@@ -30,6 +30,15 @@ vendor/bin/agent-loop finish UI-145 --format=json
 # Repeat until the owner reports completion or a genuine human decision.
 ```
 
+After a decision, check **Next action details**. For a single-line command,
+**Insert in terminal** pastes the displayed command into the running session.
+Check that the terminal is at an empty shell prompt in the project root before
+inserting, then review the line and press Enter yourself. If a coding agent is
+already reading input, ask it to resume the task instead. The cockpit never
+presses Enter for you. When the project has an executable `vendor/bin/agent-loop`,
+the cockpit shows that path in place of a bare `agent-loop` command.
+Decision requests and templates stay available for inspection and copying.
+
 The browser polls `progress.json`, updating the HTML briefing, visual graph and
 decision card without replaying a terminal transcript. The briefing names the
 Contract goal, active stage, authorization status, paths in scope, explicit
