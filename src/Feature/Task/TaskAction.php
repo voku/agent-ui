@@ -136,15 +136,15 @@ final readonly class TaskAction
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
 
         $card = $this->board->card($taskId);
-        $title = $this->required($request, 'title', 500);
-        $lane = $this->optionalString($request, 'lane');
-        $status = $this->optionalString($request, 'status');
-        $summary = $this->optionalString($request, 'summary') ?? '';
-        $taskBrief = $this->optionalString($request, 'task_brief') ?? '';
-        $nextAction = $this->optionalString($request, 'next_action') ?? '';
-        $validation = $this->optionalString($request, 'validation') ?? '';
-        $assignee = $this->optionalString($request, 'assignee');
-        $expectedRevision = $this->optionalString($request, 'expected_revision');
+        $title = $request->requiredString('title', 500);
+        $lane = $request->optionalString('lane');
+        $status = $request->optionalString('status');
+        $summary = $request->optionalString('summary') ?? '';
+        $taskBrief = $request->optionalString('task_brief') ?? '';
+        $nextAction = $request->optionalString('next_action') ?? '';
+        $validation = $request->optionalString('validation') ?? '';
+        $assignee = $request->optionalString('assignee');
+        $expectedRevision = $request->optionalString('expected_revision');
 
         $priority = null;
         if (isset($request->body['priority']) && $request->body['priority'] !== '') {
@@ -182,9 +182,9 @@ final readonly class TaskAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
 
-        $targetLane = $this->required($request, 'target_lane', 50);
-        $actor = $this->optionalString($request, 'actor');
-        $expectedRevision = $this->optionalString($request, 'expected_revision');
+        $targetLane = $request->requiredString('target_lane', 50);
+        $actor = $request->optionalString('actor');
+        $expectedRevision = $request->optionalString('expected_revision');
 
         $this->cardMutation->move($taskId, $targetLane, actor: $actor, expectedRevision: $expectedRevision);
 
@@ -194,7 +194,7 @@ final readonly class TaskAction
             $this->notice->record('Card %s moved to %s by %s.', $taskId, $targetLane, $actor);
         }
 
-        $returnTo = $this->optionalString($request, 'return_to');
+        $returnTo = $request->optionalString('return_to');
         $redirectTarget = ($returnTo !== null && str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//') && !str_contains($returnTo, '\\') && preg_match('/[\x00-\x1F\x7F]/', $returnTo) !== 1)
             ? $returnTo
             : '/task/' . rawurlencode($taskId);
@@ -210,15 +210,15 @@ final readonly class TaskAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
 
-        $disposition = $this->required($request, 'disposition', 20);
+        $disposition = $request->requiredString('disposition', 20);
         if (!in_array($disposition, ['completed', 'dropped'], true)) {
             throw new RequestRejected('The archive disposition must be completed or dropped.');
         }
-        $archivedBy = $this->required($request, 'actor', 200);
+        $archivedBy = $request->requiredString('actor', 200);
         if (preg_match('/[\r\n\t]/', $archivedBy) === 1) {
             throw new RequestRejected('The archiving name must be one line.');
         }
-        $expectedRevision = $this->optionalString($request, 'expected_revision');
+        $expectedRevision = $request->optionalString('expected_revision');
 
         $this->cardMutation->archive($taskId, $disposition, $archivedBy, expectedRevision: $expectedRevision);
 
@@ -236,11 +236,11 @@ final readonly class TaskAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
 
-        $restoredBy = $this->required($request, 'actor', 200);
+        $restoredBy = $request->requiredString('actor', 200);
         if (preg_match('/[\r\n\t]/', $restoredBy) === 1) {
             throw new RequestRejected('The restoring name must be one line.');
         }
-        $expectedRevision = $this->optionalString($request, 'expected_revision');
+        $expectedRevision = $request->optionalString('expected_revision');
 
         $this->cardMutation->restore($taskId, $restoredBy, expectedRevision: $expectedRevision);
 
@@ -253,9 +253,9 @@ final readonly class TaskAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
 
-        $actor = $this->required($request, 'actor', 200);
+        $actor = $request->requiredString('actor', 200);
         $moveToDoing = ($request->body['move_to_doing'] ?? '') === '1';
-        $expectedRevision = $this->optionalString($request, 'expected_revision');
+        $expectedRevision = $request->optionalString('expected_revision');
 
         $this->cardMutation->claim($taskId, $actor, moveToDoing: $moveToDoing, expectedRevision: $expectedRevision);
 
@@ -268,8 +268,8 @@ final readonly class TaskAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
 
-        $actor = $this->required($request, 'actor', 200);
-        $expectedRevision = $this->optionalString($request, 'expected_revision');
+        $actor = $request->requiredString('actor', 200);
+        $expectedRevision = $request->optionalString('expected_revision');
 
         $this->cardMutation->release($taskId, $actor, expectedRevision: $expectedRevision);
 
@@ -297,8 +297,8 @@ final readonly class TaskAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
 
-        $goal = $this->required($request, 'goal', 1000);
-        $plannedBy = $this->required($request, 'planned_by', 200);
+        $goal = $request->requiredString('goal', 1000);
+        $plannedBy = $request->requiredString('planned_by', 200);
         $action = ($request->body['contract_action'] ?? '') === 'revise' ? 'revise' : 'propose';
 
         $scope = $this->splitLines((string) ($request->body['scope'] ?? ''));
@@ -352,28 +352,5 @@ final readonly class TaskAction
             array_map('trim', preg_split('/\r?\n/', $raw) ?: []),
             static fn(string $line): bool => $line !== '',
         ));
-    }
-
-    private function required(Request $request, string $key, int $maxLength): string
-    {
-        $value = trim($request->body[$key] ?? '');
-        if ($value === '' || strlen($value) > $maxLength || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new RequestRejected('%s must be a non-empty value of at most %d bytes.', [$key, $maxLength]);
-        }
-
-        return $value;
-    }
-
-    private function optionalString(Request $request, string $key): ?string
-    {
-        $value = trim($request->body[$key] ?? '');
-        if ($value === '') {
-            return null;
-        }
-        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new RequestRejected('%s contains invalid characters.', [$key]);
-        }
-
-        return $value;
     }
 }

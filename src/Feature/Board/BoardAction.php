@@ -6,7 +6,6 @@ namespace voku\AgentUi\Feature\Board;
 
 use voku\AgentUi\Http\FlashNotice;
 use voku\AgentUi\Http\Request;
-use voku\AgentUi\Http\RequestRejected;
 use voku\AgentUi\Http\Response;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentKanban\CardMutationGateway;
@@ -216,15 +215,15 @@ final readonly class BoardAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
 
-        $cardId = $this->required($request, 'card_id', 50);
-        $title = $this->required($request, 'title', 500);
-        $lane = $this->required($request, 'lane', 50);
-        $status = $this->optionalString($request, 'status') ?? '';
-        $summary = $this->optionalString($request, 'summary') ?? '';
-        $taskBrief = $this->optionalString($request, 'task_brief') ?? '';
-        $nextAction = $this->optionalString($request, 'next_action') ?? '';
-        $validation = $this->optionalString($request, 'validation') ?? '';
-        $boardId = $this->optionalString($request, 'board_id');
+        $cardId = $request->requiredString('card_id', 50);
+        $title = $request->requiredString('title', 500);
+        $lane = $request->requiredString('lane', 50);
+        $status = $request->optionalString('status') ?? '';
+        $summary = $request->optionalString('summary') ?? '';
+        $taskBrief = $request->optionalString('task_brief') ?? '';
+        $nextAction = $request->optionalString('next_action') ?? '';
+        $validation = $request->optionalString('validation') ?? '';
+        $boardId = $request->optionalString('board_id');
 
         $priority = null;
         if (isset($request->body['priority']) && $request->body['priority'] !== '') {
@@ -233,7 +232,7 @@ final readonly class BoardAction
                 $priority = $p;
             }
         }
-        $assignee = $this->optionalString($request, 'assignee');
+        $assignee = $request->optionalString('assignee');
 
         $snapshot = $this->mutation->create(
             cardId: $cardId,
@@ -252,28 +251,5 @@ final readonly class BoardAction
         $this->notice->record('Card %s created successfully.', $snapshot->id);
 
         return Response::redirect('/task/' . rawurlencode($snapshot->id));
-    }
-
-    private function required(Request $request, string $key, int $maxLength): string
-    {
-        $value = trim($request->body[$key] ?? '');
-        if ($value === '' || strlen($value) > $maxLength || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new RequestRejected('%s must be a non-empty value of at most %d bytes.', [$key, $maxLength]);
-        }
-
-        return $value;
-    }
-
-    private function optionalString(Request $request, string $key): ?string
-    {
-        $value = trim($request->body[$key] ?? '');
-        if ($value === '') {
-            return null;
-        }
-        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new RequestRejected('%s contains invalid characters.', [$key]);
-        }
-
-        return $value;
     }
 }
