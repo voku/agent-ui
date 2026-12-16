@@ -4,7 +4,7 @@ description: Performance-focused review lens for identifying inefficiencies, hig
 license: MIT
 metadata:
   author: Agent Skills Team
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # Code Review Performance
@@ -41,7 +41,7 @@ When another concern becomes dominant, emit **at most one** focused handoff with
 
 ## Evidence Discipline
 
-- Tie each finding to an observed cost path and the input size it can realistically reach. Say nothing about small bounded collections, and drop micro-optimizations without a measurable difference at a realistic size.
+- Tie each finding to an observed cost path and the input size it can realistically reach. Report a small bounded collection only when each item costs real time, such as a remote call or a query per item, and drop micro-optimizations without a measurable difference at a realistic size.
 - When the path can grow with input and can be exercised safely, measure it per [`perf-empirical-scaling`](rules/perf-empirical-scaling.md): operation counts at several synthetic sizes against the expected behaviour and a control, in an authorized isolated environment, with the candidate unchanged. Never load-test a production or shared system. Otherwise report the finding as `reasoned`; measurement is never a gate and never sets severity.
 - Observed growth over a few sizes is not a proven Big-O class. `inconclusive` is never a confirmed defect, and `not reproduced` is not a finding.
 - Prefer removing work over adding a cache or concurrency. For a cache or lock, check what a miss, an expiry and a lock holder's competitors actually get.

@@ -1,8 +1,8 @@
 {
-  "version": "3.0.0",
+  "version": "3.0.1",
   "skill": {
     "name": "code-review-performance",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "description": "Performance-focused review lens for identifying inefficiencies, high-cost query shapes, resource waste, and worst-case scalability issues during code review.",
     "author": "Agent Skills Team",
     "license": "MIT",
