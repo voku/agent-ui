@@ -14,6 +14,7 @@ $t ??= TemplateRenderer::english();
 $stateLabel ??= TemplateRenderer::englishStateLabel();
 $card = $model['card'];
 $decisions = $model['human_decisions'];
+$blocks = null; // Filled by the shared card only when it renders a supported brief.
 $decisionCard = $model['decision_card'] ?? null;
 $explanation = $model['decision_explanation'] ?? null;
 $contract = $model['contract'];
@@ -67,10 +68,13 @@ if ($explanation?->digest !== null) {
             <span class="small faint"><?= $t('created %s', $pendingAttention->createdAt) ?></span>
         </div>
 
+        <?php // Keep the entire message when Loop shortens or wraps it in the brief. ?>
+        <?php if ($blocks === null || (!str_contains($blocks['text'], $pendingAttention->message) && !str_contains($blocks['after'] ?? '', $pendingAttention->message))): ?>
         <div class="workflow-brief__next" style="margin-top:12px">
             <strong><?= $t('What this attention means') ?></strong>
             <p class="small" style="margin:5px 0 0"><?= TemplateRenderer::escape($pendingAttention->message) ?></p>
         </div>
+        <?php endif; ?>
 
         <dl class="decision-facts">
             <div><dt><?= $t('Attention') ?></dt><dd><code><?= TemplateRenderer::escape($pendingAttention->id) ?></code></dd></div>
