@@ -97,6 +97,7 @@ final readonly class DecisionCardSnapshot
         public ?array $validationPolicy = null,
         public array $unreadableSubjectBlocks = [],
         public array $remoteAcceptance = [],
+        public ?DecisionBriefSnapshot $brief = null,
     ) {
     }
 
@@ -117,11 +118,11 @@ final readonly class DecisionCardSnapshot
         }
         $card = $decision['card'] ?? null;
 
-        return is_array($card) ? self::fromOwnerArray($card) : null;
+        return is_array($card) ? self::fromOwnerArray($card, $decision['brief'] ?? null) : null;
     }
 
     /** @param array<mixed> $card */
-    public static function fromOwnerArray(array $card): ?self
+    public static function fromOwnerArray(array $card, mixed $brief = null): ?self
     {
         $schema = $card['schema_version'] ?? null;
         if (!is_string($schema) || !str_starts_with($schema, '1.')) {
@@ -297,6 +298,7 @@ final readonly class DecisionCardSnapshot
             focusedTestPaths: $focusedTestPaths,
             validationGuidance: $validationGuidance,
             remoteAcceptance: $coverage,
+            brief: DecisionBriefSnapshot::read($brief, $language, $choices),
             validationPolicy: $validationPolicy,
             unreadableSubjectBlocks: $unreadableSubjectBlocks,
         );

@@ -16,6 +16,33 @@ use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
  */
 final class DecisionCardSnapshotTest extends TestCase
 {
+    public function testBriefRendersEscapedFencesProofAndReadOnlyChoices(): void
+    {
+        $raw = self::card();
+        $brief = [
+            'language' => 'en',
+            'choices' => $raw['choices'],
+            'render' => ['format' => 'gfm', 'allowed' => ['fenced_code', 'table']],
+            'markdown' => "~~~~\n<script>\n~~~\n~~~~\n\n| Validation | Review |\n| --- | --- |\n| &#34;a&#124;b&#39; | &#60;img&#62; |\n\n~~~\nNext\n~~~",
+        ];
+        $card = DecisionCardSnapshot::fromOwnerArray($raw, $brief);
+        self::assertNotNull($card);
+        $html = self::renderCard($card);
+        self::assertStringContainsString("<pre>&lt;script&gt;\n~~~</pre>", $html);
+        self::assertStringContainsString('<td>&quot;a|b&#039;</td><td>&lt;img&gt;</td>', $html);
+        self::assertStringContainsString('<pre>Next</pre>', $html);
+        self::assertSame(1, substr_count($html, 'data-brief-choice'));
+        self::assertMatchesRegularExpression('~data-brief-choice>\s*<summary>\s*<strong>Approve</strong>\s*<span class="small">Work may begin.</span>~', $html);
+        self::assertSame(1, substr_count($html, 'class="choice-command"'));
+        self::assertStringNotContainsString('<form', $html);
+
+        $brief['markdown'] .= "\n<html>";
+        $fallback = DecisionCardSnapshot::fromOwnerArray($raw, $brief);
+        self::assertNotNull($fallback);
+        self::assertStringNotContainsString('data-decision-brief', self::renderCard($fallback));
+        self::assertStringContainsString('Work may begin.', self::renderCard($fallback));
+    }
+
     public function testAWellFormedOwnerCardIsReadInOwnerOrder(): void
     {
         $card = DecisionCardSnapshot::fromOwnerArray(self::card());

@@ -64,6 +64,8 @@ final class WorkflowProgressTest extends TestCase
         self::assertSame(200, $before->status);
         self::assertStringContainsString('Human decision required', $before->body);
         self::assertStringContainsString('Approve revision 1', $before->body);
+        self::assertStringContainsString('data-decision-brief', $before->body);
+        self::assertStringContainsString('data-brief-choice', $before->body);
         self::assertStringContainsString('data-workflow-brief', $before->body);
         self::assertStringContainsString('Developer briefing', $before->body);
         self::assertStringContainsString('Not approved', $before->body);
