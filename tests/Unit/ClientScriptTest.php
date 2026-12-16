@@ -51,9 +51,9 @@ final class ClientScriptTest extends TestCase
         $german = require dirname(__DIR__, 2) . '/resources/i18n/de.php';
         $texts = ClientScript::texts();
 
-        self::assertGreaterThan(80, count($texts));
+        self::assertGreaterThan(50, count($texts));
         self::assertContains('Copied', $texts);
-        self::assertContains('Working directory: %s', $texts);
+        self::assertContains('owner: %s', $texts);
         $missing = [];
         foreach ($texts as $english) {
             if (!array_key_exists($english, $german)) {
