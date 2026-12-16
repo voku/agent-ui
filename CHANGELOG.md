@@ -16,6 +16,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- Requires `voku/agent-loop` `^0.21.52` (was `^0.21.51`). The managed `agent-loop-learning-boundary` skill for Claude and Codex is re-synced from that release with `setup install-assets`: it now explains optional post-close Learning work and how a Finding's scope decides where Recall offers the lesson. No UI code changes.
 - Requires `voku/agent-loop` `^0.21.51` so task pages reuse one workflow context manifest and stay within the existing file access budgets.
 - Requires `voku/agent-loop` `^0.21.48` (was `^0.21.46`) and `voku/agent-learning` `^0.26.3` (was `^0.26.2`). The managed skills for Claude and Codex are re-synced from those releases with `setup install-assets`; no UI code changes.
 - Task and coordination pages render Loop decision briefs, proof tables and expandable choices. Unsupported briefs keep the existing decision card.
