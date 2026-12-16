@@ -54,24 +54,23 @@ $stateLabel ??= TemplateRenderer::englishStateLabel();
         <ul class="decision-card__choices">
             <?php foreach ($brief?->choices ?? $decisionCard->choices as $index => $choice): ?>
                 <li>
-                    <?php if ($brief !== null): ?>
-                        <details name="<?= TemplateRenderer::escape($decisionCardDomId) ?>" data-brief-choice>
-                            <summary><?= TemplateRenderer::escape($choice['label']) ?></summary>
-                    <?php else: ?>
+                    <?php if ($brief === null || $choice['command'] === null): ?>
                         <strong><?= TemplateRenderer::escape($choice['label']) ?></strong>
+                        <span class="small"><?= TemplateRenderer::escape($choice['effect']) ?></span>
                     <?php endif; ?>
-                    <span class="small"><?= TemplateRenderer::escape($choice['effect']) ?></span>
                     <?php if ($choice['command'] !== null): ?>
                         <?php $choiceDomId = $decisionCardDomId . '-choice-' . $index; ?>
-                        <details class="choice-command">
-                            <summary><?= $t('CLI command') ?></summary>
+                        <details class="choice-command"<?php if ($brief !== null): ?> name="<?= TemplateRenderer::escape($decisionCardDomId) ?>" data-brief-choice<?php endif; ?>>
+                            <summary><?php if ($brief !== null): ?>
+                                <strong><?= TemplateRenderer::escape($choice['label']) ?></strong>
+                                <span class="small"><?= TemplateRenderer::escape($choice['effect']) ?></span>
+                            <?php endif; ?><?= $t('CLI command') ?></summary>
                             <div class="codeblock">
                                 <pre id="<?= TemplateRenderer::escape($choiceDomId) ?>"><?= TemplateRenderer::escape($choice['command']) ?></pre>
                                 <button type="button" class="copy" hidden data-copy-target="<?= TemplateRenderer::escape($choiceDomId) ?>"><?= $t('Copy') ?></button>
                             </div>
                         </details>
                     <?php endif; ?>
-                <?php if ($brief !== null): ?></details><?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ul>

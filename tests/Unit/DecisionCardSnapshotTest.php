@@ -31,7 +31,8 @@ final class DecisionCardSnapshotTest extends TestCase
         self::assertStringContainsString("<pre>&lt;script&gt;\n~~~</pre>", $html);
         self::assertStringContainsString('<td>&quot;a|b&#039;</td><td>&lt;img&gt;</td>', $html);
         self::assertStringContainsString('<pre>Next</pre>', $html);
-        self::assertSame(2, substr_count($html, 'data-brief-choice'));
+        self::assertSame(1, substr_count($html, 'data-brief-choice'));
+        self::assertMatchesRegularExpression('~data-brief-choice>\s*<summary>\s*<strong>Approve</strong>\s*<span class="small">Work may begin.</span>~', $html);
         self::assertSame(1, substr_count($html, 'class="choice-command"'));
         self::assertStringNotContainsString('<form', $html);
 

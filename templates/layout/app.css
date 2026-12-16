@@ -1516,7 +1516,7 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .decision-card__authorizes { margin: 10px 0 14px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); font-size: 13px; }
 .decision-brief pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .decision-brief table { width: 100%; table-layout: fixed; overflow-wrap: anywhere; }
-[data-brief-choice] > summary { cursor: pointer; font-weight: 600; }
+[data-brief-choice] summary span { display: block; margin: 4px 0; color: var(--ink); font-weight: normal; }
 .decision-card__choices { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
 .decision-card__choices li { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
 
