@@ -144,14 +144,18 @@ final readonly class HumanDecisionGateway
         return $digest === null ? [] : [null, $digest];
     }
 
-    public function approve(string $taskId, string $actor, int $expectedRevision, ?string $expectedHead = null, ?string $digest = null): void
+    /**
+     * `$contractSha256` is the TaskContract::contentSha256() of the Contract the page showed: agent-loop refuses the
+     * approval when the current Contract holds other content under the same revision.
+     */
+    public function approve(string $taskId, string $actor, int $expectedRevision, ?string $expectedHead = null, ?string $digest = null, ?string $contractSha256 = null): void
     {
         if ($expectedRevision < 1) {
             throw new RequestRejected('A positive expected Contract revision is required.');
         }
 
         try {
-            $this->service->approveContract($taskId, $actor, $expectedRevision, $expectedHead, ...self::context($digest));
+            $this->service->approveContract($taskId, $actor, $expectedRevision, $expectedHead, null, $digest, contractSha256: $contractSha256);
         } catch (\RuntimeException $exception) {
             throw new RequestRejected('Contract approval refused by agent-loop: %s', [$exception->getMessage()], $exception);
         }

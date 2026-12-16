@@ -179,6 +179,7 @@ if ($explanation?->digest !== null) {
             <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
             <input type="hidden" name="return_to" value="progress">
             <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
+            <input type="hidden" name="contract_sha256" value="<?= TemplateRenderer::escape($contract->contentSha256()) ?>">
             <?php if ($explanation?->status === 'current' && $explanation->digest !== null): ?>
                 <input type="hidden" name="explanation_digest" value="<?= TemplateRenderer::escape($explanation->digest) ?>">
             <?php endif; ?>

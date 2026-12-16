@@ -41,7 +41,7 @@ final readonly class HumanDecisionAction
     private function approve(string $taskId, string $actor, Request $request): void
     {
         $revision = $this->revision($request, 'approve');
-        $this->decisions->approve($taskId, $actor, $revision, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null);
+        $this->decisions->approve($taskId, $actor, $revision, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null, $this->reviewedContent($request));
 
         $this->notice->record('agent-loop recorded the Contract approval for %s by %s.', $taskId, $actor);
     }
@@ -84,6 +84,14 @@ final readonly class HumanDecisionAction
     }
 
     /** The HEAD the human reviewed; agent-loop refuses the decision when it moved. */
+    /** The content digest agent-loop gave the rendered Contract; agent-loop checks it, the UI only carries it. */
+    private function reviewedContent(Request $request): ?string
+    {
+        $digest = trim($request->body['contract_sha256'] ?? '');
+
+        return $digest === '' ? null : $digest;
+    }
+
     private function reviewedHead(Request $request): ?string
     {
         $head = trim($request->body['head_commit'] ?? '');

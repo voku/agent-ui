@@ -472,6 +472,75 @@ final class WorkflowProgressTest extends TestCase
         self::assertNull($contract->approvedBy);
     }
 
+    public function testApprovalBindsTheContractContentTheFormShowed(): void
+    {
+        $contracts = new TaskContractStore($this->root);
+        $contracts->create('UI-36', 'Original goal.', ['src'], [], ['composer ci'], 'planner');
+        $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+        $page = $app->handle(new Request('GET', '/task/UI-36/progress'))->body;
+        $shown = $contracts->load('UI-36')->contentSha256();
+        self::assertStringContainsString('name="contract_sha256" value="' . $shown . '"', $page);
+        $csrf = $_SESSION['_agent_ui_csrf'] ?? null;
+        self::assertIsString($csrf);
+
+        $response = $app->handle(new Request('POST', '/task/UI-36/approve', body: [
+            '_csrf' => $csrf,
+            'actor' => 'human-reviewer',
+            'return_to' => 'progress',
+            'revision' => '1',
+            'contract_sha256' => $shown,
+        ]));
+
+        self::assertSame(303, $response->status);
+        $contract = $contracts->load('UI-36');
+        self::assertSame(TaskContract::APPROVED, $contract->status);
+        self::assertSame($shown, $contract->approvedContractSha256);
+    }
+
+    public function testTheTaskPageApproveFormNamesTheRevisionAndContentItShows(): void
+    {
+        $contracts = new TaskContractStore($this->root);
+        $contracts->create('UI-36', 'Original goal.', ['src'], [], ['composer ci'], 'planner');
+
+        $body = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('GET', '/task/UI-36'))->body;
+
+        $form = substr($body, (int) strpos($body, 'action="/task/UI-36/approve"'), 400);
+        self::assertStringContainsString('name="revision" value="1"', $form);
+        self::assertStringContainsString('name="contract_sha256" value="' . $contracts->load('UI-36')->contentSha256() . '"', $form);
+    }
+
+    public function testApprovalRefusesOtherContentUnderTheRevisionTheFormShowed(): void
+    {
+        $contracts = new TaskContractStore($this->root);
+        $contracts->create('UI-36', 'Original goal.', ['src'], [], ['composer ci'], 'planner');
+        $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+        $app->handle(new Request('GET', '/task/UI-36/progress'));
+        $shown = $contracts->load('UI-36')->contentSha256();
+        $csrf = $_SESSION['_agent_ui_csrf'] ?? null;
+        self::assertIsString($csrf);
+
+        // Another checkout's candidate under the same revision number, as an uncommitted .agent-loop/ allows.
+        $path = $contracts->path('UI-36');
+        $record = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($record);
+        $record['goal'] = 'Delete the helper and its callers.';
+        file_put_contents($path, json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+        $response = $app->handle(new Request('POST', '/task/UI-36/approve', body: [
+            '_csrf' => $csrf,
+            'actor' => 'human-reviewer',
+            'return_to' => 'progress',
+            'revision' => '1',
+            'contract_sha256' => $shown,
+        ]));
+
+        self::assertSame(400, $response->status);
+        self::assertStringContainsString('has other content than the one that was reviewed', $response->body);
+        $contract = $contracts->load('UI-36');
+        self::assertSame(TaskContract::CANDIDATE, $contract->status);
+        self::assertNull($contract->approvedBy);
+    }
+
     public function testChangeRequestIsRecordedAsItsOwnKindThroughTheRejectForm(): void
     {
         $contracts = new TaskContractStore($this->root);

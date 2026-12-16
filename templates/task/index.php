@@ -175,6 +175,8 @@ require __DIR__ . '/../layout/header.php';
 
             <form class="form" method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/approve">
                 <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
+                <input type="hidden" name="contract_sha256" value="<?= TemplateRenderer::escape($contract->contentSha256()) ?>">
                 <h3><?= $t('Approve the current Contract') ?></h3>
                 <?php if ($contractDelta !== null): ?>
                     <?php // Loop selects the real approval baseline and computes
