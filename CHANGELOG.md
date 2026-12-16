@@ -16,6 +16,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- Requires `voku/agent-loop` `^0.21.51` so task pages reuse one workflow context manifest and stay within the existing file access budgets.
 - Requires `voku/agent-loop` `^0.21.48` (was `^0.21.46`) and `voku/agent-learning` `^0.26.3` (was `^0.26.2`). The managed skills for Claude and Codex are re-synced from those releases with `setup install-assets`; no UI code changes.
 - Task and coordination pages render Loop decision briefs, proof tables and expandable choices. Unsupported briefs keep the existing decision card.
 - Requires voku/agent-loop `^0.21.46` (was `^0.21.44`). The Contract approval card now also shows Loop's *Pause* and *Abandon* choices, and *Approve and continue autonomously* where Loop offers it for a bound host session; the card renders each choice's label, effect and command as before (voku/agent-loop#1851). The managed `.claude`/`.codex` skills and the AGENTS.md router block are synced from 0.21.46.

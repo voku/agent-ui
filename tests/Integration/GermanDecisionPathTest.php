@@ -396,7 +396,7 @@ final class GermanDecisionPathTest extends TestCase
             $texts = json_decode($block[1], true, flags: JSON_THROW_ON_ERROR);
             self::assertIsArray($texts);
             self::assertSame('Kopiert', $texts['Copied'] ?? null, $path);
-            self::assertSame('Arbeitsverzeichnis: %s', $texts['Working directory: %s'] ?? null, $path);
+            self::assertSame('Owner: %s', $texts['owner: %s'] ?? null, $path);
             self::assertSame(array_keys($texts), array_values(array_intersect(ClientScript::texts(), array_keys($texts))), 'only the script\'s own texts are sent');
             self::assertStringContainsString('<script>' . ClientScript::code() . '</script>', $html, 'the script body does not change with the language');
         }

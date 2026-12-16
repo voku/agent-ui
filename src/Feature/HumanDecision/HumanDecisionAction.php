@@ -25,7 +25,7 @@ final readonly class HumanDecisionAction
     {
         $this->csrf->assertValid($request->body['_csrf'] ?? null);
         $returnPath = $this->returnPath($taskId, $request);
-        $actor = $this->required($request, 'actor', 200);
+        $actor = $request->requiredString('actor', 200);
 
         match ($route) {
             'approve' => $this->approve($taskId, $actor, $request),
@@ -49,7 +49,7 @@ final readonly class HumanDecisionAction
     private function reject(string $taskId, string $actor, Request $request): void
     {
         $revision = $this->revision($request, 'reject');
-        $reason = $this->required($request, 'reason', 4000);
+        $reason = $request->requiredString('reason', 4000);
         $kind = $request->body['kind'] ?? 'rejection';
         if ($kind === 'change_request') {
             $this->decisions->requestChanges($taskId, $actor, $revision, $reason, $this->reviewedHead($request), $request->body['explanation_digest'] ?? null);
@@ -99,7 +99,7 @@ final readonly class HumanDecisionAction
 
     private function acknowledgeReview(string $taskId, string $actor, Request $request): void
     {
-        $digest = $this->required($request, 'report_sha256', 80);
+        $digest = $request->requiredString('report_sha256', 80);
         $this->decisions->acknowledgeReview($taskId, $digest, $actor);
 
         $this->notice->record('agent-loop recorded the review acknowledgement by %s for report %s.', $actor, $digest);
@@ -107,21 +107,21 @@ final readonly class HumanDecisionAction
 
     private function learning(string $taskId, string $actor, Request $request): void
     {
-        $decision = $this->required($request, 'decision', 40);
+        $decision = $request->requiredString('decision', 40);
         if (!in_array($decision, ['no_durable_learning', 'follow_up_required'], true)) {
             throw new RequestRejected('Unsupported Learning decision for this UI form.');
         }
 
         $followUpRef = null;
         if ($decision === 'follow_up_required') {
-            $followUpRef = $this->required($request, 'follow_up_ref', 500);
+            $followUpRef = $request->requiredString('follow_up_ref', 500);
         }
 
         $this->decisions->recordLearning(
             $taskId,
             $decision,
             $actor,
-            $this->required($request, 'reason', 2000),
+            $request->requiredString('reason', 2000),
             $followUpRef,
         );
 
@@ -130,9 +130,9 @@ final readonly class HumanDecisionAction
 
     private function attention(string $taskId, string $actor, Request $request): void
     {
-        $attentionId = $this->required($request, 'attention_id', 120);
+        $attentionId = $request->requiredString('attention_id', 120);
         $responseValue = trim($request->body['response'] ?? '');
-        $response = $responseValue === '' ? null : $this->required($request, 'response', 4000);
+        $response = $responseValue === '' ? null : $request->requiredString('response', 4000);
         $revision = $this->revision($request, 'resolve Attention for');
         $attempt = filter_var($request->body['attempt'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (!is_int($attempt)) {
@@ -144,9 +144,9 @@ final readonly class HumanDecisionAction
 
         $this->decisions->resolveAttention($taskId, $attentionId, $actor, $response, [
             'contract_revision' => $revision,
-            'execution_plan_digest' => $this->required($request, 'execution_plan_digest', 80),
+            'execution_plan_digest' => $request->requiredString('execution_plan_digest', 80),
             'attempt' => $attempt,
-            'candidate_revision' => $this->required($request, 'candidate_revision', 200),
+            'candidate_revision' => $request->requiredString('candidate_revision', 200),
             'head_commit' => $head,
         ]);
 
@@ -168,15 +168,5 @@ final readonly class HumanDecisionAction
         }
 
         throw new RequestRejected('Unsupported human-decision return target.');
-    }
-
-    private function required(Request $request, string $key, int $maxLength): string
-    {
-        $value = trim($request->body[$key] ?? '');
-        if ($value === '' || strlen($value) > $maxLength || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
-            throw new RequestRejected('%s must be a non-empty value of at most %d bytes.', [$key, $maxLength]);
-        }
-
-        return $value;
     }
 }

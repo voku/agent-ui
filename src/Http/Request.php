@@ -55,4 +55,27 @@ final readonly class Request
 
         return $result;
     }
+
+    public function requiredString(string $key, int $maxLength): string
+    {
+        $value = trim($this->body[$key] ?? '');
+        if ($value === '' || strlen($value) > $maxLength || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
+            throw new RequestRejected('%s must be a non-empty value of at most %d bytes.', [$key, $maxLength]);
+        }
+
+        return $value;
+    }
+
+    public function optionalString(string $key): ?string
+    {
+        $value = trim($this->body[$key] ?? '');
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
+            throw new RequestRejected('%s contains invalid characters.', [$key]);
+        }
+
+        return $value;
+    }
 }
