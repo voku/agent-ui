@@ -82,10 +82,17 @@ final class GermanDecisionPathTest extends TestCase
         'commands/index.php',
     ];
 
+    /** Templates that print only owner text and agent-ui markup, so they have nothing to translate. */
+    private const array TEMPLATES_WITHOUT_OWN_TEXT = [
+        'task/_decision-brief.php',
+    ];
+
     /** Sources outside the templates that write agent-ui's own text through a $plain('...') closure. */
     private const array PLAIN_TEXT_SOURCES = [
         'src/Feature/Search/GlobalSearch.php',
         'src/Feature/Knowledge/DeliveredPrecedentComposer.php',
+        'src/Integration/AgentLearning/FindingPromotionSnapshot.php',
+        'src/Integration/AgentLoop/ValidationAuditSnapshot.php',
     ];
 
     /** Sources whose notices (FlashNotice::record) and error pages read in the page's language. */
@@ -267,6 +274,41 @@ final class GermanDecisionPathTest extends TestCase
         }
 
         self::assertSame([], $missing, 'Template texts without a German entry');
+    }
+
+    /**
+     * The translation checks read the hand-kept lists above. A new template, $plain source or notice source that is
+     * missing from them would print English on a German page without failing any check, so the lists must match the code.
+     */
+    public function testTheTranslationChecksCoverEveryTemplateAndSourceWithAgentUiText(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $templates = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/templates', \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file instanceof \SplFileInfo && $file->getExtension() === 'php') {
+                $templates[] = substr($file->getPathname(), strlen($root . '/templates/'));
+            }
+        }
+        $sources = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/src', \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file instanceof \SplFileInfo && $file->getExtension() === 'php') {
+                $sources['src/' . substr($file->getPathname(), strlen($root . '/src/'))] = (string) file_get_contents($file->getPathname());
+            }
+        }
+        $sorted = static function (array $list): array {
+            sort($list);
+
+            return $list;
+        };
+
+        self::assertSame($sorted($templates), $sorted([...self::TEMPLATES, ...self::TEMPLATES_WITHOUT_OWN_TEXT]), 'Every template is checked for German text or listed as having none');
+        foreach (self::TEMPLATES_WITHOUT_OWN_TEXT as $template) {
+            self::assertDoesNotMatchRegularExpression('/\$(?:t|tc|plain)\(/', (string) file_get_contents($root . '/templates/' . $template), $template . ' has text to translate; list it in TEMPLATES');
+        }
+        $plain = array_keys(array_filter($sources, static fn(string $code): bool => str_contains($code, '$plain(')));
+        self::assertSame($sorted($plain), $sorted(self::PLAIN_TEXT_SOURCES), 'Every source that writes text through $plain() is checked');
+        $notices = array_keys(array_filter($sources, static fn(string $code): bool => str_contains($code, 'FlashNotice') && str_contains($code, '->record(')));
+        self::assertSame($sorted($notices), $sorted(self::NOTICE_SOURCES), 'Every source that records a notice is checked');
     }
 
     /**
