@@ -61,10 +61,28 @@ async function stopTransport() {
 }
 
 async function run() {
+    const waiting = process.env.COCKPIT_TEST_WAIT === '1';
+    if (waiting) {
+        const other = path.join(temp, 'refusal');
+        const make = command('php', [path.join(repo, 'tools/rendered/workflow-live-fixture.php'), other]);
+        assert.equal(make.status, 0, make.stderr);
+        const wait = (...args) => command('php', [path.join(repo, 'bin/agent-ui'), 'session', 'wait', 'UI-36',
+            '--root=' + other, '--timeout=1', ...args]);
+        assert.equal(wait().status, 1, 'a revision is required');
+        assert.equal(wait('--revision=2').status, 3, 'a different revision cannot release the host');
+        assert.equal(wait('--revision=1').status, 2, 'pending approval times out');
+        const rejected = spawnSync('php', [path.join(repo, 'vendor/bin/agent-loop'), 'workflow', 'reject',
+            'UI-36', '--revision', '1', '--by', 'synthetic-fixture', '--reason', 'Exercise refusal'], { cwd: other });
+        assert.equal(rejected.status, 0);
+        assert.equal(wait('--revision=1').status, 3, 'rejection cannot release the host');
+    }
     const fixture = command('php', [path.join(repo, 'tools/rendered/workflow-live-fixture.php'), project]);
     assert.equal(fixture.status, 0, fixture.stderr);
     // A Composer consumer has a project-local CLI, with no global agent-loop required.
-    fs.symlinkSync(path.join(repo, 'vendor'), path.join(project, 'vendor'), 'dir');
+    const binaries = path.join(project, 'vendor/bin');
+    fs.mkdirSync(binaries, { recursive: true });
+    fs.symlinkSync(path.join(repo, 'vendor/bin/agent-loop'), path.join(binaries, 'agent-loop'));
+    fs.symlinkSync(path.join(repo, 'bin/agent-ui'), path.join(binaries, 'agent-ui'));
     fs.writeFileSync(path.join(project, '.gitignore'), '/vendor\n');
     fs.mkdirSync(path.join(project, 'bin'));
     fs.writeFileSync(path.join(project, 'bin/agy'),
@@ -150,6 +168,16 @@ async function run() {
     assert.equal(await insert.evaluate(button => button.hidden), true, 'a pending decision is not a shell command');
     const originalBrief = await page.locator('[data-workflow-brief]').getAttribute('data-brief-digest');
     assert.ok((await page.locator('[data-workflow-brief]').textContent()).includes('Not approved'));
+    const resultFile = path.join(temp, 'loop-after.json');
+    if (waiting) {
+        const line = await page.locator('#wait-for-contract').textContent();
+        assert.equal(line, 'vendor/bin/agent-ui session wait UI-36 --revision=1 && vendor/bin/agent-loop enter UI-36 --format=json');
+        await frame.locator('.xterm-helper-textarea').focus();
+        await page.keyboard.insertText(line + ' > ' + shellArg(resultFile));
+        await page.keyboard.press('Enter');
+        await until(() => pane('Waiting for UI-36 revision 1'), 'host waiting before browser approval');
+        assert.equal(fs.existsSync(resultFile), false);
+    }
     await page.evaluate(() => { window.__shellLifecycleMarker = 'same-document'; });
     await page.locator('[data-workflow-approval-form] input[name="actor"]').fill('browser-fixture-reviewer');
     await page.locator('[data-workflow-approval-form] button[type="submit"]').click();
@@ -162,11 +190,20 @@ async function run() {
     assert.equal(await page.locator('[data-workflow-approval-form]').count(), 0);
     assert.equal(pid(), originalPid, 'human decision does not restart the shell');
 
-    const commandLine = 'vendor/bin/agent-loop enter UI-36';
-    assert.equal(await page.locator('[data-task-next-action]').textContent(), commandLine);
-    await insert.click();
-    await until(() => pane(commandLine), 'displayed command inserted into the existing shell');
-    const after = await enterThroughBrowser(path.join(temp, 'loop-after.json'), true);
+    let after;
+    if (waiting) {
+        // No keyboard input after the click. Only the pre-armed host re-enters.
+        await until(() => {
+            try { after = JSON.parse(fs.readFileSync(resultFile, 'utf8')); return true; }
+            catch (_) { return false; }
+        }, 'automatic re-entry on the approved revision');
+    } else {
+        const commandLine = 'vendor/bin/agent-loop enter UI-36';
+        assert.equal(await page.locator('[data-task-next-action]').textContent(), commandLine);
+        await insert.click();
+        await until(() => pane(commandLine), 'displayed command inserted into the existing shell');
+        after = await enterThroughBrowser(resultFile, true);
+    }
     assert.equal(after.mutation_ready, true, 'real Loop now authorizes in-scope host work');
     // Which non-human step follows (host work, or e.g. `pipeline status` for an execution
     // profile) is Loop's routing; the UI only checks that the human gate is gone.

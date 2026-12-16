@@ -61,6 +61,33 @@ Do not expose the access URL or bind it to public interfaces. The terminal and
 its optional image upload require independent security review and authenticated
 host end-to-end acceptance before production deployment.
 
+## Resume after Contract approval
+
+When the coding host reaches a Contract approval, have it run the command under
+**Let the CLI wait for this approval** in the cockpit. For example, give the host
+this instruction before starting work:
+
+> When Loop requests Contract approval, show me the decision. While I decide in
+> the browser, run the following command from the project root using the actual
+> task ID and revision. Continue only as directed by the returned Loop JSON.
+
+```sh
+vendor/bin/agent-ui session wait UI-145 --revision=1 && vendor/bin/agent-loop enter UI-145 --format=json
+```
+
+The first command reads the current Contract every half second. It exits 0 only
+for the approved revision, including an approval recorded just before the wait
+began. The second command rechecks current authority. No input is sent to a
+terminal and no stopped agent is restarted. An idle agent that never started
+the wait still needs a prompt.
+
+The default wait is 300 seconds. Set `--timeout=30` for a host with a short
+command limit (range 1–3600 seconds). Timeout exits 2. A different revision,
+rejection or change request exits 3. Invalid options or unavailable state exit 1.
+For any nonzero result, inspect current workflow status before proceeding.
+The wait needs no terminal server and observes approvals from any supported
+surface. It does not answer other human decisions or coding-host prompts.
+
 ## Open a task terminal from the control plane
 
 Instead of running `agent-ui session serve TASK` per task, start the regular control plane with

@@ -3,6 +3,7 @@
 
 declare(strict_types=1);
 
+use voku\AgentUi\Runtime\ContractWait;
 use voku\AgentUi\Runtime\ControlPlaneIdentity;
 use voku\AgentUi\Runtime\ControlPlaneProbe;
 
@@ -36,6 +37,7 @@ Usage:
   agent-ui session start TASK [--host=shell|agy|codex|claude] [--root=PATH] [--port=PORT]
   agent-ui session attach TASK [--root=PATH] [--port=PORT]
   agent-ui session status TASK [--root=PATH] [--format=text|json]
+  agent-ui session wait TASK --revision=N [--timeout=SECONDS] [--root=PATH]
   agent-ui session stop TASK [--root=PATH]
   agent-ui help
 
@@ -50,6 +52,7 @@ Options:
   --host=HOST    Host address to serve/probe (default: 127.0.0.1)
   --root=PATH    Target project root path (default: current working directory)
   --format=FORMAT  Status output: text or json (default: text)
+  --timeout=SECONDS  Wait for Contract approval for 1–3600 seconds (default 300)
   -h, --help     Show this help message
 
 HELP;
@@ -72,7 +75,7 @@ if ($command === 'session') {
         exit(0);
     }
     $taskId = array_shift($args);
-    if (!is_string($sessionAction) || !in_array($sessionAction, ['serve', 'start', 'attach', 'status', 'stop'], true)
+    if (!is_string($sessionAction) || !in_array($sessionAction, ['serve', 'start', 'attach', 'status', 'stop', 'wait'], true)
         || !is_string($taskId) || preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/D', $taskId) !== 1) {
         fwrite(STDERR, "Error: session requires an action and a valid task ID.\n");
         $help();
@@ -81,13 +84,27 @@ if ($command === 'session') {
 
     $sessionOptions = [];
     foreach ($args as $arg) {
-        if (preg_match('/^--(root|port|host|format)=(.+)$/D', $arg, $matches) !== 1 || isset($sessionOptions[$matches[1]])) {
+        if (preg_match('/^--(root|port|host|format|revision|timeout)=(.+)$/D', $arg, $matches) !== 1 || isset($sessionOptions[$matches[1]])) {
             fwrite(STDERR, "Error: invalid or repeated session option.\n");
             exit(1);
         }
         $sessionOptions[$matches[1]] = $matches[2];
     }
     $sessionRoot = $sessionOptions['root'] ?? getcwd();
+    if ($sessionAction === 'wait') {
+        $revision = filter_var($sessionOptions['revision'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $timeout = filter_var($sessionOptions['timeout'] ?? '300', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 3600]]);
+        if (!is_string($sessionRoot) || !is_dir($sessionRoot) || !is_int($revision) || !is_int($timeout)
+            || array_diff_key($sessionOptions, array_flip(['root', 'revision', 'timeout'])) !== []) {
+            fwrite(STDERR, "Error: wait requires --revision=N and accepts --timeout=1..3600 and --root=PATH.\n");
+            exit(1);
+        }
+        exit(ContractWait::run($sessionRoot, $taskId, $revision, $timeout));
+    }
+    if (isset($sessionOptions['revision']) || isset($sessionOptions['timeout'])) {
+        fwrite(STDERR, "Error: --revision and --timeout require session wait.\n");
+        exit(1);
+    }
     $sessionHost = $sessionOptions['host'] ?? null;
     $sessionPort = $sessionOptions['port'] ?? null;
     $sessionFormat = $sessionOptions['format'] ?? null;

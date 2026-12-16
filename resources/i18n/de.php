@@ -8,6 +8,8 @@ declare(strict_types=1);
  * a text missing here renders in English. Read through agent-loop's MessageCatalog.
  */
 return [
+    'Let the CLI wait for this approval' => 'CLI auf diese Freigabe warten lassen',
+    'Run this in the project root before approving. It waits up to five minutes, then rechecks Loop only if this revision was approved.' => 'Vor der Freigabe im Projektverzeichnis ausführen. Der Befehl wartet bis zu fünf Minuten und fragt Loop nur bei Freigabe dieser Revision erneut ab.',
     // templates/layout/header.php
     'Skip to content' => 'Zum Inhalt springen',
     'agent-ui, agent-loop control plane — Overview' => 'agent-ui, Steuerzentrale für agent-loop — Übersicht',
