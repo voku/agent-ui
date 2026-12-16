@@ -19,6 +19,8 @@ use voku\AgentUi\View\TemplateRenderer;
  */
 /** @var \Closure(string, string|int...): string $t */
 $t ??= TemplateRenderer::english();
+$blocks = $decisionCard->brief === null ? null : \voku\AgentUi\View\DecisionBriefRenderer::blocks($decisionCard->brief->markdown);
+$brief = $blocks === null ? null : $decisionCard->brief;
 $stateLabel ??= TemplateRenderer::englishStateLabel();
 ?>
 <article class="decision-card" aria-label="<?= TemplateRenderer::escape($decisionCard->title) ?>">
@@ -28,6 +30,9 @@ $stateLabel ??= TemplateRenderer::englishStateLabel();
         <p class="small note"><?= $t('agent-loop wrote this card in <code>%s</code>; <code>%s</code> was requested. The text is shown as the owner wrote it.', $decisionCard->language, $decisionCard->requestedLanguage) ?></p>
     <?php endif; ?>
 
+    <?php if ($brief !== null): ?>
+        <?php require __DIR__ . '/_decision-brief.php'; ?>
+    <?php endif; ?>
     <?php if ($decisionCard->question !== null || $decisionCard->goal !== null || $decisionCard->blocked !== null): ?>
         <dl class="decision-card__lead" lang="<?= TemplateRenderer::escape($decisionCard->language) ?>" data-decision-first>
             <?php if ($decisionCard->question !== null): ?>
@@ -47,9 +52,14 @@ $stateLabel ??= TemplateRenderer::englishStateLabel();
     <?php if ($decisionCard->choices !== []): ?>
         <h4><?= $t('Choices') ?></h4>
         <ul class="decision-card__choices">
-            <?php foreach ($decisionCard->choices as $index => $choice): ?>
+            <?php foreach ($brief?->choices ?? $decisionCard->choices as $index => $choice): ?>
                 <li>
-                    <strong><?= TemplateRenderer::escape($choice['label']) ?></strong>
+                    <?php if ($brief !== null): ?>
+                        <details name="<?= TemplateRenderer::escape($decisionCardDomId) ?>" data-brief-choice>
+                            <summary><?= TemplateRenderer::escape($choice['label']) ?></summary>
+                    <?php else: ?>
+                        <strong><?= TemplateRenderer::escape($choice['label']) ?></strong>
+                    <?php endif; ?>
                     <span class="small"><?= TemplateRenderer::escape($choice['effect']) ?></span>
                     <?php if ($choice['command'] !== null): ?>
                         <?php $choiceDomId = $decisionCardDomId . '-choice-' . $index; ?>
@@ -61,6 +71,7 @@ $stateLabel ??= TemplateRenderer::englishStateLabel();
                             </div>
                         </details>
                     <?php endif; ?>
+                <?php if ($brief !== null): ?></details><?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ul>

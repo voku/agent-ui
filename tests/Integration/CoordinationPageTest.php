@@ -291,6 +291,8 @@ final class CoordinationPageTest extends TestCase
             }
         }
         self::assertNotNull($card, "agent-loop's coordination view carries the card");
+        self::assertStringContainsString('data-decision-brief', $response->body);
+        self::assertStringContainsString('data-brief-choice', $response->body);
         self::assertStringContainsString('data-coordination-decision-card', $response->body);
         self::assertStringContainsString(TemplateRenderer::escape($card->title), $response->body);
         self::assertStringContainsString(TemplateRenderer::escape($card->authorizes), $response->body);
