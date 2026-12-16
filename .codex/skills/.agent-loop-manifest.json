@@ -262,8 +262,8 @@
             "semantic_owner": "voku/agent-skills",
             "source_path": null,
             "source_reference": "skills/code-review-performance",
-            "source_sha256": "sha256:860b8b4095421d446895589818431bdc51117c1ebbd10089e1329b88052506a3",
-            "representation_sha256": "sha256:860b8b4095421d446895589818431bdc51117c1ebbd10089e1329b88052506a3",
+            "source_sha256": "sha256:ccbc3e56edbb56653032d216c6780319ad1eaa3d481f9ae028db61ccb6cc6638",
+            "representation_sha256": "sha256:ccbc3e56edbb56653032d216c6780319ad1eaa3d481f9ae028db61ccb6cc6638",
             "adopted": false
         },
         {

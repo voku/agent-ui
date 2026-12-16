@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0",
+  "version": "3.0.0",
   "skill": {
     "name": "code-review-performance",
-    "version": "2.1.0",
+    "version": "3.0.0",
     "description": "Performance-focused review lens for identifying inefficiencies, high-cost query shapes, resource waste, and worst-case scalability issues during code review.",
     "author": "Agent Skills Team",
     "license": "MIT",
@@ -38,7 +38,7 @@
   ],
   "meta": {
     "created": "2026-05-26",
-    "last_updated": "2026-12-06",
+    "last_updated": "2026-12-16",
     "rule_count": 6,
     "structure_version": "2.0",
     "canonical_sources": ["SKILL.md", "rules/"],
