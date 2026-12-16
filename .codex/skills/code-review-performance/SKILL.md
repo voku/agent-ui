@@ -4,7 +4,7 @@ description: Performance-focused review lens for identifying inefficiencies, hig
 license: MIT
 metadata:
   author: Agent Skills Team
-  version: "2.1.0"
+  version: "3.0.0"
 ---
 
 # Code Review Performance
@@ -13,16 +13,16 @@ Targeted performance review lens for query shape, algorithmic complexity, memory
 
 ## Quick Reference
 
-| Category | Priority | Rule File | Primary Focus |
-|----------|----------|-----------|---------------|
-| **Database Performance** | CRITICAL | [`perf-database-nplusone`](rules/perf-database-nplusone.md) | Eliminating N+1 queries, eager loading, index alignment, typed count queries |
-| **Algorithmic Complexity** | CRITICAL | [`perf-algorithmic-collections`](rules/perf-algorithmic-collections.md) | O(1) hash maps / lookup sets over O(N^2) nested scans and linear in-array searches |
-| **Memory Management** | HIGH | [`perf-memory-streaming`](rules/perf-memory-streaming.md) | Generators (`yield`), chunked iteration, constant memory streaming for files/data |
-| **Caching Strategy** | HIGH | [`perf-caching-invalidation`](rules/perf-caching-invalidation.md) | Explicit TTLs, versioned cache keys, stampede / thundering-herd lock guards |
-| **Network I/O & Batching** | HIGH | [`perf-network-batching`](rules/perf-network-batching.md) | Batching remote API / LDAP calls, avoiding over-fetching with narrow selects |
-| **Empirical Scaling** | HIGH | [`perf-empirical-scaling`](rules/perf-empirical-scaling.md) | Operation counts across input sizes against expected behaviour and a negative control; measured regressions against the base |
+Rules hold examples and procedures. Open one only when you need it.
 
----
+| Rule | Priority | Focus |
+|---|---|---|
+| [`perf-database-nplusone`](rules/perf-database-nplusone.md) | CRITICAL | Queries in loops, query shape, index alignment |
+| [`perf-algorithmic-collections`](rules/perf-algorithmic-collections.md) | CRITICAL | Nested scans and linear searches over unbounded input |
+| [`perf-memory-streaming`](rules/perf-memory-streaming.md) | HIGH | Whole files or result sets held in memory |
+| [`perf-caching-invalidation`](rules/perf-caching-invalidation.md) | HIGH | Expiry, invalidation, stampedes |
+| [`perf-network-batching`](rules/perf-network-batching.md) | HIGH | Remote calls in loops, over-fetching |
+| [`perf-empirical-scaling`](rules/perf-empirical-scaling.md) | HIGH | How to measure growth and regressions |
 
 ## Scope
 
@@ -41,12 +41,11 @@ When another concern becomes dominant, emit **at most one** focused handoff with
 
 ## Evidence Discipline
 
-- Tie each finding to an observed cost path, query shape, allocation pattern, network call, or concurrency boundary.
-- When the changed path can amplify work with input size, construct one credible worst-case input. Where it can be exercised safely, measure it per [`perf-empirical-scaling`](rules/perf-empirical-scaling.md): deterministic operation counts across increasing synthetic sizes, compared with the expected behaviour and a negative control, in an authorized isolated environment, without changing the reviewed candidate. Otherwise estimate the growth and report it as reasoned. Do not block unrelated changes merely because no synthetic worst case exists.
-- Observed scaling over a few sizes is evidence, not proof of a Big-O class. A regression must be material and repeatable. `not reproduced` stays in the investigation evidence and `inconclusive` is never a confirmed defect. Measurement is never a gate and never sets severity on its own.
-- Drop micro-optimizations that show no measurable difference at a realistic input size.
-- Prefer removing work over adding caches or concurrency machinery when deletion solves the measured problem.
-- If the claimed regression depends on unavailable runtime/query evidence, return `blocked` instead of guessing.
+- Tie each finding to an observed cost path and the input size it can realistically reach. Say nothing about small bounded collections, and drop micro-optimizations without a measurable difference at a realistic size.
+- When the path can grow with input and can be exercised safely, measure it per [`perf-empirical-scaling`](rules/perf-empirical-scaling.md): operation counts at several synthetic sizes against the expected behaviour and a control, in an authorized isolated environment, with the candidate unchanged. Never load-test a production or shared system. Otherwise report the finding as `reasoned`; measurement is never a gate and never sets severity.
+- Observed growth over a few sizes is not a proven Big-O class. `inconclusive` is never a confirmed defect, and `not reproduced` is not a finding.
+- Prefer removing work over adding a cache or concurrency. For a cache or lock, check what a miss, an expiry and a lock holder's competitors actually get.
+- If a claimed regression depends on unavailable runtime or query evidence, return `blocked` instead of guessing.
 
 ## Terminal Contract
 

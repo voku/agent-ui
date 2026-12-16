@@ -3,7 +3,7 @@ id: perf-database-nplusone
 title: "Database Query Shape, N+1 Prevention, and Index Alignment"
 category: database
 priority: CRITICAL
-triggers: [n-plus-one-query, missing-eager-load, unindexed-filter, query-in-loop, count-zero-folding]
+triggers: [n-plus-one-query, missing-eager-load, unindexed-filter, query-in-loop]
 tags: [performance, database, n-plus-one, eager-loading, indexing, sql-queries]
 ---
 
@@ -25,9 +25,6 @@ foreach ($users as $user) {
 // ❌ Loading entire result set into memory merely to count rows
 $rows = $db->query('SELECT * FROM orders WHERE status = "pending"')->fetchAll();
 $count = count($rows);
-
-// ❌ Using deprecated query helper that folds 0 count into -1
-$count = $pdo->querySingleItem("SELECT COUNT(*) FROM tasks WHERE status = 'done'");
 ```
 
 ### Good
@@ -43,8 +40,6 @@ if ($userIds !== []) {
     $profiles = $stmt->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_UNIQUE);
 }
 
-// ✅ Efficient index-backed count query returning typed integer
-$count = (int)$db->querySingleItemAsIntOrThrowException(
-    'SELECT COUNT(*) FROM orders WHERE status = "pending"'
-);
+// ✅ Let the database count
+$count = (int) $db->query("SELECT COUNT(*) FROM orders WHERE status = 'pending'")->fetchColumn();
 ```
