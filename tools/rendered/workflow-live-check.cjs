@@ -37,8 +37,10 @@ const captureGraph = () => {
 
         await staticPage.goto(base + '/task/UI-36/progress');
         const decision = staticPage.locator('[data-workflow-decision]');
-        assert.ok(await decision.locator('.decision-card__authorizes').isVisible());
-        assert.ok(await decision.locator('.decision-card__question').isVisible());
+        const brief = decision.locator('[data-decision-brief]');
+        assert.ok(await brief.isVisible());
+        assert.match((await brief.innerText()).replace(/\s+/g, ' '), /What approval authorizes: /);
+        assert.equal(await decision.locator('[data-decision-first], .decision-card__authorizes').count(), 0);
         assert.ok(await decision.locator('.decision-card__choices li').first().locator('span').first().isVisible());
         assert.equal(await staticPage.locator('[data-task-next-action]').isVisible(), false);
         const choice = decision.locator('.choice-command').first();
