@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-17
+
 ### Changed
 
 - Requires `voku/agent-loop` `^0.21.56`. With it the task and Work pages no longer count agent-loop's own records under the state root (the Contract, run records, the board card) as changed outside the Contract scope. In the C3 fresh-consumer run on 0.30.0 a clean close showed 26 files outside the scope while the review said 2, all inside (voku/agent-loop#1868).
