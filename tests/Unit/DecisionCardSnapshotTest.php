@@ -6,6 +6,7 @@ namespace voku\AgentUi\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
+use voku\AgentUi\View\TemplateRenderer;
 
 /**
  * A card the UI does not understand is no card, never a partial one.
@@ -41,6 +42,41 @@ final class DecisionCardSnapshotTest extends TestCase
         self::assertNotNull($fallback);
         self::assertStringNotContainsString('data-decision-brief', self::renderCard($fallback));
         self::assertStringContainsString('Work may begin.', self::renderCard($fallback));
+    }
+
+    /**
+     * C3 (agent-loop#1868): with a brief, the page printed the question, goal,
+     * blocked and authorizes texts twice, in the brief and in the list below it.
+     */
+    public function testABriefIsNotFollowedByASecondCopyOfItsLead(): void
+    {
+        $raw = self::card();
+        $lead = [$raw['question'], 'Show the <owner> goal first.', $raw['blocked'], $raw['authorizes']];
+        $brief = [
+            'language' => 'en',
+            'choices' => $raw['choices'],
+            'render' => ['format' => 'gfm', 'allowed' => ['fenced_code', 'table']],
+            'markdown' => "~~~\nDecision: " . $lead[0] . "\nGoal: " . $lead[1] . "\nBlocked: " . $lead[2] . "\n" . $lead[3] . "\nChoices:\n  Approve: Work may begin.\n~~~",
+        ];
+        $card = DecisionCardSnapshot::fromOwnerArray($raw, $brief);
+        self::assertNotNull($card);
+        $html = self::renderCard($card);
+
+        self::assertSame(1, substr_count($html, 'data-decision-brief'));
+        self::assertStringNotContainsString('data-decision-first', $html);
+        self::assertStringNotContainsString('decision-card__authorizes', $html);
+        foreach ($lead as $text) {
+            self::assertSame(1, substr_count($html, TemplateRenderer::escape($text)), $text);
+        }
+        self::assertStringContainsString('<h4>Choices</h4>', $html);
+        self::assertSame(1, substr_count($html, 'data-brief-choice'));
+
+        // Without a brief the card keeps its own lead and boundary line.
+        $plain = DecisionCardSnapshot::fromOwnerArray($raw);
+        self::assertNotNull($plain);
+        $html = self::renderCard($plain);
+        self::assertStringContainsString('data-decision-first', $html);
+        self::assertStringContainsString('decision-card__authorizes', $html);
     }
 
     public function testAWellFormedOwnerCardIsReadInOwnerOrder(): void
