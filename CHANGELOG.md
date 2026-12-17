@@ -8,6 +8,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
+- Requires `voku/agent-loop` `^0.21.56`. With it the task and Work pages no longer count agent-loop's own records under the state root (the Contract, run records, the board card) as changed outside the Contract scope. In the C3 fresh-consumer run on 0.30.0 a clean close showed 26 files outside the scope while the review said 2, all inside (voku/agent-loop#1868).
 - The German translation checks now fail when a template, a `$plain()` source or a notice source is missing from their hand-kept lists. Two `$plain()` sources (`FindingPromotionSnapshot`, `ValidationAuditSnapshot`) were missing; their texts already had German entries. In the review census of voku/agent-loop#1868, missing translations were the most frequent review finding (11 of 45), each costing a repair loop.
 
 ### Fixed
