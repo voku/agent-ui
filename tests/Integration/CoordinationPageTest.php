@@ -295,7 +295,7 @@ final class CoordinationPageTest extends TestCase
         self::assertStringContainsString('data-brief-choice', $response->body);
         self::assertStringContainsString('data-coordination-decision-card', $response->body);
         self::assertStringContainsString(TemplateRenderer::escape($card->title), $response->body);
-        self::assertStringContainsString(TemplateRenderer::escape($card->authorizes), $response->body);
+        self::assertStringContainsString(TemplateRenderer::escape($card->authorizes), (string) preg_replace('/\s+/', ' ', $response->body), 'the brief states what approval authorizes, wrapped across lines');
         self::assertStringContainsString('Coordinate the &lt;sessions&gt;.', $response->body, 'the goal is shown, escaped');
         self::assertNotSame([], $card->choices);
         foreach ($card->choices as $choice) {

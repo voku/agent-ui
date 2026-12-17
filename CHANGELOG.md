@@ -10,6 +10,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 - The German translation checks now fail when a template, a `$plain()` source or a notice source is missing from their hand-kept lists. Two `$plain()` sources (`FindingPromotionSnapshot`, `ValidationAuditSnapshot`) were missing; their texts already had German entries. In the review census of voku/agent-loop#1868, missing translations were the most frequent review finding (11 of 45), each costing a repair loop.
 
+### Fixed
+
+- A decision card with agent-loop's brief no longer repeats the brief's lead below it: the question, goal, what is blocked and what approval authorizes now appear once, in the brief. A card without a brief keeps its own lead and boundary line. Found in the C3 fresh-consumer run on 0.30.0, where the Contract approval showed both copies one under the other (voku/agent-loop#1868).
+
 ## [0.30.0] - 2026-12-16
 
 ### Added

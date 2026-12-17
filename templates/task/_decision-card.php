@@ -33,7 +33,8 @@ $stateLabel ??= TemplateRenderer::englishStateLabel();
     <?php if ($brief !== null): ?>
         <?php require __DIR__ . '/_decision-brief.php'; ?>
     <?php endif; ?>
-    <?php if ($decisionCard->question !== null || $decisionCard->goal !== null || $decisionCard->blocked !== null): ?>
+    <?php // Loop's brief already states the question, goal, what is blocked and what approval authorizes. ?>
+    <?php if ($brief === null && ($decisionCard->question !== null || $decisionCard->goal !== null || $decisionCard->blocked !== null)): ?>
         <dl class="decision-card__lead" lang="<?= TemplateRenderer::escape($decisionCard->language) ?>" data-decision-first>
             <?php if ($decisionCard->question !== null): ?>
                 <div class="decision-card__question"><dt><?= $t('Decision') ?></dt><dd><?= TemplateRenderer::escape($decisionCard->question) ?></dd></div>
@@ -47,7 +48,9 @@ $stateLabel ??= TemplateRenderer::englishStateLabel();
         </dl>
     <?php endif; ?>
 
-    <p class="decision-card__authorizes"><strong><?= TemplateRenderer::escape($decisionCard->authorizes) ?></strong></p>
+    <?php if ($brief === null): ?>
+        <p class="decision-card__authorizes"><strong><?= TemplateRenderer::escape($decisionCard->authorizes) ?></strong></p>
+    <?php endif; ?>
 
     <?php if ($decisionCard->choices !== []): ?>
         <h4><?= $t('Choices') ?></h4>
