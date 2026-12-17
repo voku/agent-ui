@@ -1,7 +1,22 @@
 {
-    "permissions": {
-        "allow": [],
-        "ask": [],
-        "deny": []
-    }
+  "permissions": {
+    "allow": [],
+    "ask": [],
+    "deny": [
+      "Bash(git checkout -- *)",
+      "Bash(git clean *)",
+      "Bash(git push * --delete *)",
+      "Bash(git push --delete *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard*)",
+      "Bash(git restore *)",
+      "Bash(git stash clear*)",
+      "Bash(git stash drop*)",
+      "Bash(git tag --delete *)",
+      "Bash(git tag -d *)",
+      "Read(/.env)",
+      "Read(/.env.*)"
+    ]
+  }
 }
