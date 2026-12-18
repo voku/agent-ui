@@ -19,8 +19,10 @@ use voku\AgentUi\View\TemplateRenderer;
  */
 /** @var \Closure(string, string|int...): string $t */
 $t ??= TemplateRenderer::english();
-$blocks = $decisionCard->brief === null ? null : \voku\AgentUi\View\DecisionBriefRenderer::blocks($decisionCard->brief->markdown);
-$brief = $blocks === null ? null : $decisionCard->brief;
+// Null when agent-loop sent no brief or one with a shape this page does not draw; the card then keeps its own lead.
+$brief = $decisionCard->brief;
+// Read by the progress page, which leaves out its own copy of an attention message the brief already shows whole.
+$blocks = $brief === null ? null : ['text' => $brief->text()];
 $stateLabel ??= TemplateRenderer::englishStateLabel();
 ?>
 <article class="decision-card" aria-label="<?= TemplateRenderer::escape($decisionCard->title) ?>">

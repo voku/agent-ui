@@ -42,6 +42,7 @@ final class GermanDecisionPathTest extends TestCase
         'layout/task-nav.php',
         'layout/task-context.php',
         'task/_decision-card.php',
+        'task/_decision-brief.php',
         'task/_progress-decision.php',
         'coordination/decision.php',
         'task/index.php',
@@ -80,11 +81,6 @@ final class GermanDecisionPathTest extends TestCase
         'prompts/_form.php',
         'prompts/_result.php',
         'commands/index.php',
-    ];
-
-    /** Templates that print only owner text and agent-ui markup, so they have nothing to translate. */
-    private const array TEMPLATES_WITHOUT_OWN_TEXT = [
-        'task/_decision-brief.php',
     ];
 
     /** Sources outside the templates that write agent-ui's own text through a $plain('...') closure. */
@@ -301,10 +297,7 @@ final class GermanDecisionPathTest extends TestCase
             return $list;
         };
 
-        self::assertSame($sorted($templates), $sorted([...self::TEMPLATES, ...self::TEMPLATES_WITHOUT_OWN_TEXT]), 'Every template is checked for German text or listed as having none');
-        foreach (self::TEMPLATES_WITHOUT_OWN_TEXT as $template) {
-            self::assertDoesNotMatchRegularExpression('/\$(?:t|tc|plain)\(/', (string) file_get_contents($root . '/templates/' . $template), $template . ' has text to translate; list it in TEMPLATES');
-        }
+        self::assertSame($sorted($templates), $sorted(self::TEMPLATES), 'Every template is checked for German text');
         $plain = array_keys(array_filter($sources, static fn(string $code): bool => str_contains($code, '$plain(')));
         self::assertSame($sorted($plain), $sorted(self::PLAIN_TEXT_SOURCES), 'Every source that writes text through $plain() is checked');
         $notices = array_keys(array_filter($sources, static fn(string $code): bool => str_contains($code, 'FlashNotice') && str_contains($code, '->record(')));

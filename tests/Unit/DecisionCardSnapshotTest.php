@@ -17,30 +17,49 @@ use voku\AgentUi\View\TemplateRenderer;
  */
 final class DecisionCardSnapshotTest extends TestCase
 {
-    public function testBriefRendersEscapedFencesProofAndReadOnlyChoices(): void
+    public function testBriefDrawsItsTypedSectionsEscapedWithReadOnlyChoices(): void
     {
         $raw = self::card();
         $brief = [
             'language' => 'en',
             'choices' => $raw['choices'],
-            'render' => ['format' => 'gfm', 'allowed' => ['fenced_code', 'table']],
-            'markdown' => "~~~~\n<script>\n~~~\n~~~~\n\n| Validation | Review |\n| --- | --- |\n| &#34;a&#124;b&#39; | &#60;img&#62; |\n\n~~~\nNext\n~~~",
+            'blocks' => [
+                [
+                    ['kind' => 'field', 'label' => 'Decision', 'values' => ['Approve <script>alert(1)</script>?'], 'literal' => false],
+                    ['kind' => 'field', 'label' => 'May change', 'values' => ['src/A.php', 'tests/<B>Test.php'], 'literal' => true],
+                    ['kind' => 'field', 'label' => 'Validation', 'values' => ['composer ci'], 'literal' => true],
+                ],
+                [
+                    ['kind' => 'proof', 'label' => 'Proof', 'values' => ['"a|b\'', '<img>'], 'literal' => false],
+                    ['kind' => 'text', 'label' => null, 'values' => ['What approval authorizes: work only.'], 'literal' => false],
+                ],
+            ],
         ];
         $card = DecisionCardSnapshot::fromOwnerArray($raw, $brief);
         self::assertNotNull($card);
-        $html = self::renderCard($card);
-        self::assertStringContainsString("<pre>&lt;script&gt;\n~~~</pre>", $html);
-        self::assertStringContainsString('<td>&quot;a|b&#039;</td><td>&lt;img&gt;</td>', $html);
-        self::assertStringContainsString('<pre>Next</pre>', $html);
+        $rendered = self::renderCard($card);
+        // Markup between tags only; the space between a label and its value is content and is asserted as rendered.
+        $html = (string) preg_replace('/>\s+</', '><', $rendered);
+
+        self::assertSame(2, substr_count($html, '<section class="decision-brief__section">'));
+        self::assertStringContainsString('<p><strong>Decision:</strong> Approve &lt;script&gt;alert(1)&lt;/script&gt;?</p>', $html);
+        self::assertStringNotContainsString('<script>alert(1)</script>', $html);
+        self::assertStringContainsString('<p><strong>May change (2):</strong></p><ul><li><code>src/A.php</code></li><li><code>tests/&lt;B&gt;Test.php</code></li></ul>', $html);
+        self::assertStringContainsString('<p><strong>Validation:</strong> <code>composer ci</code></p>', $rendered);
+        self::assertStringContainsString('<thead><tr><th scope="col">Validation</th><th scope="col">Review</th></tr></thead><tbody><tr><td>&quot;a|b&#039;</td><td>&lt;img&gt;</td></tr></tbody>', $html);
+        self::assertStringContainsString('<p>What approval authorizes: work only.</p>', $html);
+        self::assertLessThan(strpos($html, '<table>'), strpos($html, 'May change (2)'), 'sections keep the owner\'s order');
         self::assertSame(1, substr_count($html, 'data-brief-choice'));
-        self::assertMatchesRegularExpression('~data-brief-choice>\s*<summary>\s*<strong>Approve</strong>\s*<span class="small">Work may begin.</span>~', $html);
+        self::assertMatchesRegularExpression('~data-brief-choice><summary><strong>Approve</strong><span class="small">Work may begin.</span>~', $html);
         self::assertSame(1, substr_count($html, 'class="choice-command"'));
         self::assertStringNotContainsString('<form', $html);
 
-        $brief['markdown'] .= "\n<html>";
+        // One entry of a kind this page does not draw: the card keeps its own lead and no brief is shown.
+        $brief['blocks'][1][] = ['kind' => 'chart', 'label' => null, 'values' => ['x'], 'literal' => false];
         $fallback = DecisionCardSnapshot::fromOwnerArray($raw, $brief);
         self::assertNotNull($fallback);
         self::assertStringNotContainsString('data-decision-brief', self::renderCard($fallback));
+        self::assertStringContainsString('data-decision-first', self::renderCard($fallback));
         self::assertStringContainsString('Work may begin.', self::renderCard($fallback));
     }
 
@@ -55,8 +74,13 @@ final class DecisionCardSnapshotTest extends TestCase
         $brief = [
             'language' => 'en',
             'choices' => $raw['choices'],
-            'render' => ['format' => 'gfm', 'allowed' => ['fenced_code', 'table']],
-            'markdown' => "~~~\nDecision: " . $lead[0] . "\nGoal: " . $lead[1] . "\nBlocked: " . $lead[2] . "\n" . $lead[3] . "\nChoices:\n  Approve: Work may begin.\n~~~",
+            'blocks' => [[
+                ['kind' => 'field', 'label' => 'Decision', 'values' => [$lead[0]], 'literal' => false],
+                ['kind' => 'field', 'label' => 'Goal', 'values' => [$lead[1]], 'literal' => false],
+                ['kind' => 'field', 'label' => 'Blocked', 'values' => [$lead[2]], 'literal' => false],
+                ['kind' => 'text', 'label' => null, 'values' => [$lead[3]], 'literal' => false],
+                ['kind' => 'field', 'label' => 'Choices', 'values' => ['Approve: Work may begin.'], 'literal' => false],
+            ]],
         ];
         $card = DecisionCardSnapshot::fromOwnerArray($raw, $brief);
         self::assertNotNull($card);

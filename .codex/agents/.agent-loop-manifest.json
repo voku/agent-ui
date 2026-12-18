@@ -22,8 +22,8 @@
             "semantic_owner": "voku/agent-loop",
             "source_path": null,
             "source_reference": "resources/subagents/agent-loop-code-reviewer.md",
-            "source_sha256": "sha256:341ce85cb82141ad6b614ea5682377b1f992a14b09744368fabff693c7555710",
-            "representation_sha256": "sha256:e83c4809a03685b5faf57d449fa6561ef7011b48c14f40b0a7af685ececf5ad8",
+            "source_sha256": "sha256:65ee0b07166e590188102a307ec04f949c28ea1c7fdaaf16b0758175a1a697ef",
+            "representation_sha256": "sha256:688251e328a11c8d7361222d75b16e93b7f398ed9a498cc9a2aed004f80d752e",
             "adopted": false
         },
         {

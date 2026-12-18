@@ -8,7 +8,9 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
-- Requires `voku/agent-loop` `^0.21.57` (was `^0.21.56`), `voku/agent-learning` `^0.26.4` (was `^0.26.3`) and `voku/agent-recall-compiler` `^0.29.34` (was `^0.29.33`). No UI code changes.
+- Requires `voku/agent-loop` `^0.21.61` (was `^0.21.56`), `voku/agent-learning` `^0.26.4` (was `^0.26.3`) and `voku/agent-recall-compiler` `^0.29.34` (was `^0.29.33`).
+- The decision card draws agent-loop's decision brief from its typed sections (`brief.blocks`): bold labels, a list for a field with several values, paths and commands as code, and the proof as a Validation/Review table. Since agent-loop 0.21.58 the brief is GitHub-flavored Markdown and no longer fenced text; agent-ui accepted only the old format, so with a newer agent-loop the card fell back to its own lead and showed no brief (voku/agent-loop#1868). A brief with an entry agent-ui cannot draw is still not shown in part: the card then keeps its own lead.
+- The checked-in Claude and Codex managed assets and the router text in `AGENTS.md` are re-synced with agent-loop 0.21.61 and agent-recall-compiler 0.29.36 (`setup install-assets`).
 
 ### Fixed
 
