@@ -111,6 +111,7 @@ final class AttentionResolutionDecisionTest extends TestCase
         self::assertStringContainsString('id="decision"', $overviewMain);
         self::assertStringContainsString('Execution stage investigate requires human attention', $overviewMain);
         self::assertStringContainsString('Ambiguity in business requirement for worker output.', $overviewMain);
+        self::assertSame(1, substr_count($overviewMain, 'Ambiguity in business requirement for worker output.'), 'The decision brief shows the message whole, so the overview does not repeat it.');
         self::assertStringContainsString((string) $attention->id, $overviewMain);
         // The overview leads to the one resolver that shows the bound identity.
         self::assertStringContainsString('href="/task/APP-1/progress#workflow-approval"', $overviewMain);
@@ -128,6 +129,7 @@ final class AttentionResolutionDecisionTest extends TestCase
         $progress = $app->handle(new Request('GET', '/task/APP-1/progress'));
         self::assertSame(200, $progress->status);
         self::assertStringContainsString('Attention required: stage investigate', $progress->body);
+        self::assertSame(1, substr_count($progress->body, 'Ambiguity in business requirement for worker output.'), 'The decision brief shows the message whole, so the progress page does not repeat it.');
         self::assertStringContainsString('data-workflow-decision-form', $progress->body);
         self::assertStringContainsString('Resolve Attention', $progress->body);
         self::assertStringContainsString('data-workspace-decision-badge>decision</span>', $progress->body);

@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Fixed
+
+- The task overview no longer repeats a pending Attention's message below the decision brief when the brief already shows that message whole, as the progress page already did. When the brief shortens the message or there is no brief, the full message stays under "Reason".
+
 ## [0.30.2] - 2026-12-18
 
 ### Changed

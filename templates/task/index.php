@@ -102,7 +102,10 @@ require __DIR__ . '/../layout/header.php';
                     </div>
                     <span class="small faint"><?= TemplateRenderer::escape($pendingAttention->createdAt) ?></span>
                 </div>
-                <p style="margin:4px 0 8px"><strong><?= $t('Reason') ?>:</strong> <?= TemplateRenderer::escape($pendingAttention->message) ?></p>
+                <?php // The decision brief above already shows the message when it holds it whole. ?>
+                <?php if (!str_contains($decisionCard?->brief?->text() ?? '', $pendingAttention->message)): ?>
+                    <p style="margin:4px 0 8px"><strong><?= $t('Reason') ?>:</strong> <?= TemplateRenderer::escape($pendingAttention->message) ?></p>
+                <?php endif; ?>
                 <div class="small" style="margin-top:6px">
                     <p style="margin:0 0 2px"><strong><?= $t('Attention ID:') ?></strong> <code class="mono"><?= TemplateRenderer::escape($pendingAttention->id) ?></code></p>
                     <p style="margin:0 0 2px"><strong><?= $t('Run ID:') ?></strong> <code class="mono"><?= TemplateRenderer::escape($pendingAttention->runId) ?></code></p>
