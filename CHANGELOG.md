@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.30.4] - 2026-12-18
+
 ### Changed
 
 - Requires `voku/agent-loop` `^0.21.62` (was `^0.21.61`), `voku/agent-learning` `^0.26.5` (was `^0.26.4`) and `voku/agent-recall-compiler` `^0.29.36` (was `^0.29.34`). agent-loop 0.21.62 reviews the stages of a `standard` Run as one review round; the installed `agent-loop-workflow` skill is synced to that release.
