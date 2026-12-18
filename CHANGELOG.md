@@ -6,6 +6,14 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `voku/agent-loop` `^0.21.57` (was `^0.21.56`), `voku/agent-learning` `^0.26.4` (was `^0.26.3`) and `voku/agent-recall-compiler` `^0.29.34` (was `^0.29.33`). No UI code changes.
+
+### Fixed
+
+- The Composer dist archive no longer ships development files: `.agent-loop/`, `.claude/`, `.codex/`, `.release/`, `docs/`, `AGENTS.md`, `CLAUDE.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.php-cs-fixer.dist.php`, `renovate.json` and the dev scripts under `tools/` (`dogfood/`, `perf/`, `rendered/`, `architecture-evidence-dogfood.php`, `runner-optional-smoke.php`). `bin/`, `public/`, `resources/`, `templates/` and `tools/terminal/`, which agent-ui loads at runtime, still ship. The README's links into `docs/` resolve on GitHub, not in `vendor/`.
+
 ## [0.30.1] - 2026-12-17
 
 ### Changed

@@ -9,5 +9,20 @@
 /.gitignore export-ignore
 /.gitattributes export-ignore
 /.editorconfig export-ignore
-
-/docs/276 export-ignore
+/.agent-loop export-ignore
+/.claude export-ignore
+/.codex export-ignore
+/.release export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/CODE_OF_CONDUCT.md export-ignore
+/CONTRIBUTING.md export-ignore
+/SECURITY.md export-ignore
+/docs export-ignore
+/renovate.json export-ignore
+/tools/architecture-evidence-dogfood.php export-ignore
+/tools/dogfood export-ignore
+/tools/perf export-ignore
+/tools/rendered export-ignore
+/tools/runner-optional-smoke.php export-ignore
