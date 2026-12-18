@@ -140,10 +140,15 @@ function child(command, args, env, onStderr, onFailure) {
         if (onFailure) onFailure();
         else { console.error(`${command} could not start.`); cleanup(1); }
     });
-    processChild.on('exit', () => {
+    processChild.on('exit', (code, signal) => {
         if (quitting) return;
         if (onFailure) onFailure();
-        else { console.error(`${command} exited; the tmux session was left running.`); cleanup(1); }
+        else {
+            // Say how it ended: "exited" alone does not tell a crash (signal) from a refusal to start (code).
+            const how = signal !== null ? `was stopped by ${signal}` : `exited with code ${code}`;
+            console.error(`${command} ${how}; the tmux session was left running.`);
+            cleanup(1);
+        }
     });
     return processChild;
 }

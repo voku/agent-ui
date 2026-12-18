@@ -6,6 +6,11 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `voku/agent-learning` `^0.26.5` (was `^0.26.4`) and `voku/agent-recall-compiler` `^0.29.36` (was `^0.29.34`).
+- When the local cockpit stops because one of its child processes ended, its message says how: `php exited with code 255; …` or `php was stopped by SIGSEGV; …` instead of `php exited; …`. A failed `Local terminal browser` run on a dependency-update branch showed only that the PHP backend was gone, not why.
+
 ## [0.30.3] - 2026-12-18
 
 ### Fixed
