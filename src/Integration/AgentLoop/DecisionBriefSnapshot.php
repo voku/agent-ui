@@ -83,14 +83,13 @@ final readonly class DecisionBriefSnapshot
         if ($label !== null && !is_string($label)) {
             return null;
         }
-        $kind = $entry['kind'] ?? null;
-        $known = match ($kind) {
-            'field' => $label !== null && $label !== '',
-            'text' => $label === null && count($values) === 1,
-            'proof' => count($values) === 2,
-            default => false,
+        $kind = match ($entry['kind'] ?? null) {
+            'field' => $label !== null && $label !== '' ? 'field' : null,
+            'text' => $label === null && count($values) === 1 ? 'text' : null,
+            'proof' => count($values) === 2 ? 'proof' : null,
+            default => null,
         };
-        if (!$known) {
+        if ($kind === null) {
             return null;
         }
 
