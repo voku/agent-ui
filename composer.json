@@ -38,7 +38,7 @@
     "php": "^8.3",
     "voku/agent-kanban": "^0.5.5",
     "voku/agent-learning": "^0.26.5 || ^0.27.0",
-    "voku/agent-loop": "^0.21.62",
+    "voku/agent-loop": "^0.21.65",
     "voku/agent-map": "^0.22.3 || ^0.23.0 || ^0.24.0 || ^0.25.0 || ^0.26.0",
     "voku/agent-recall-compiler": "^0.29.36 || ^0.30.0"
   },
