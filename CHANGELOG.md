@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Allows `voku/agent-learning` `^0.27.0` and `voku/agent-recall-compiler` `^0.30.0` next to `^0.26.5` and `^0.29.36` (voku/agent-learning#260). Recall 0.30 writes one selection-history line per compilation and agent-learning 0.27 reads it. The next voku/agent-loop release requires both, and agent-ui must resolve with it before the floors can rise.
+
 ## [0.30.4] - 2026-12-18
 
 ### Changed
