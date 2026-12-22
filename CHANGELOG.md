@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-22
+
 ### Removed
 
 - **Breaking:** the experimental browser terminal and everything that belonged to it: `agent-ui session serve|start|attach|status|stop`, **Open terminal** on the task page, the terminal panel and its layout controls on the Workflow page, `tools/terminal/`, and the environment variables `AGENT_UI_TERMINAL_LAUNCH`, `AGENT_UI_TERMINAL_TASK` and `AGENT_UI_INTERNAL_PROXY_SECRET`. agent-ui no longer needs Node.js, tmux or ttyd and no longer offers a shell of your OS user in the browser. Run the coding agent in your own terminal; the browser shows the board and records decisions. What was still open survives the update, so end it yourself. Both steps affect every project of your OS user. Stop a terminal gateway with `pkill -f 'tools/terminal/[l]ocal-cockpit.cjs'`; until then anyone with its access URL can still reach a shell, even though the page no longer shows one. Terminal sessions run on their own tmux server: `env -u TMUX_TMPDIR tmux -L agent-ui ls` lists them and `env -u TMUX_TMPDIR tmux -L agent-ui kill-server` ends all of them. Then delete what is left in the system temp directory: `agent-ui-attachments-*` holds images attached to a terminal, `agent-ui-cockpit-*` holds gateway logs.
