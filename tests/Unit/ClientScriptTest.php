@@ -51,7 +51,7 @@ final class ClientScriptTest extends TestCase
         $german = require dirname(__DIR__, 2) . '/resources/i18n/de.php';
         $texts = ClientScript::texts();
 
-        self::assertGreaterThan(50, count($texts));
+        self::assertGreaterThan(20, count($texts));
         self::assertContains('Copied', $texts);
         self::assertContains('owner: %s', $texts);
         $missing = [];

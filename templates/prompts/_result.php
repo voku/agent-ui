@@ -59,7 +59,7 @@ $ownerState = static fn (string $token): string => $stateLabel($token) === Templ
     </dl>
     <?php if ($workflow->nextAction !== null): ?>
         <h2 style="margin-top:18px"><?= $t('Canonical next action') ?></h2>
-        <div class="codeblock"><pre id="workbench-next"><?= TemplateRenderer::escape($workflow->nextAction) ?></pre><button type="button" class="copy" hidden data-copy-target="workbench-next"><?= $t('Copy') ?></button><button type="button" class="terminal-insert" hidden data-terminal-insert-target="workbench-next" title="<?= $t('Paste into the local terminal without pressing Enter') ?>"><?= $t('Insert in terminal') ?></button></div>
+        <div class="codeblock"><pre id="workbench-next"><?= TemplateRenderer::escape($workflow->nextAction) ?></pre><button type="button" class="copy" hidden data-copy-target="workbench-next"><?= $t('Copy') ?></button></div>
         <?php $cmdRef = Presentation::commandReference($workflow->nextAction); ?>
         <?php if ($cmdRef !== null): ?>
             <p class="small note" style="margin-top:6px"><a href="/commands#<?= TemplateRenderer::escape($cmdRef) ?>"><?= $t('View command reference: <code>%s</code> →', $cmdRef) ?></a></p>

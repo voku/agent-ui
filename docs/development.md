@@ -30,5 +30,4 @@ where a UI change belongs:
 | Task views and application models | [`src/Feature/`](../src/Feature/), [`src/Application/`](../src/Application/) and [`src/View/`](../src/View/) |
 | Server-rendered pages and styling | [`templates/`](../templates/) and [`templates/layout/app.css`](../templates/layout/app.css) |
 | Local entry point and browser assets | [`public/`](../public/), [`bin/`](../bin/) and [`src/View/client.js`](../src/View/client.js) (loaded by [`ClientScript.php`](../src/View/ClientScript.php)) |
-| Experimental local terminal transport | [`tools/terminal/local-cockpit.cjs`](../tools/terminal/local-cockpit.cjs) (session start/stop, not workflow authority) |
 | Regression and security contracts | [`tests/`](../tests/) and [`composer.json`](../composer.json) |

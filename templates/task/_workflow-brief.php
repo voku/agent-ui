@@ -105,9 +105,6 @@ $contractApproved = $contract !== null && $contract->status === TaskContract::AP
         <a class="btn btn--small" href="/task/<?= rawurlencode($card->id) ?>/evidence"><?= $t('Evidence') ?></a>
         <a class="btn btn--small" href="/task/<?= rawurlencode($card->id) ?>/work"><?= $t('Work &amp; review') ?></a>
         <a class="btn btn--small" href="/task/<?= rawurlencode($card->id) ?>/prompts?recipe=continue-until-done"><?= $t('Prompts') ?></a>
-        <?php if (getenv('AGENT_UI_TERMINAL_TASK') === $card->id && \voku\AgentUi\Runtime\LocalTerminal::origin() !== null): ?>
-            <a class="btn btn--small" href="#workflow-terminal"><?= $t('Browser terminal') ?></a>
-        <?php endif; ?>
     </nav>
-    <p class="small faint"><?= $t('Source: agent-loop workflow projection + exact Contract. Terminal output is not used to infer progress, approval, or verification.') ?></p>
+    <p class="small faint"><?= $t('Source: agent-loop workflow projection + exact Contract.') ?></p>
 </section>

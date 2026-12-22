@@ -98,7 +98,6 @@ final class GermanDecisionPathTest extends TestCase
         'src/Feature/HumanDecision/HumanDecisionAction.php',
         'src/Feature/Setup/SetupAction.php',
         'src/Feature/Knowledge/DreamAction.php',
-        'src/Feature/Terminal/TerminalAction.php',
     ];
 
     private string $root;
@@ -572,9 +571,9 @@ final class GermanDecisionPathTest extends TestCase
         $notice = new FlashNotice();
         $notice->record('Card %s claimed by %s.', 'APP-1', '<b>Lars</b>');
         self::assertSame('Karte APP-1 wurde von <b>Lars</b> übernommen.', $notice->take($renderer->plainText(...)));
-        $notice->record('Terminal cockpit: 100% <script>');
+        $notice->record('An unlisted notice: 100% <script>');
         $html = $this->page('/');
-        self::assertStringContainsString('<p class="notice" role="status">Terminal cockpit: 100% &lt;script&gt;</p>', $html, 'an untranslated notice stays as recorded, escaped');
+        self::assertStringContainsString('<p class="notice" role="status">An unlisted notice: 100% &lt;script&gt;</p>', $html, 'an untranslated notice stays as recorded, escaped');
 
         $response = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('GET', '/task/APP-404'));
         self::assertSame(404, $response->status);
@@ -1109,7 +1108,7 @@ final class GermanDecisionPathTest extends TestCase
      * The Setup, Coordination, Prompt Workbench and Commands pages read German around the
      * owners' text; a generated prompt keeps the owner's bytes, so it differs from the English
      * page's only where agent-loop's envelope names the project's language. The notices after a
-     * Setup, Dream or Terminal action and a delivered precedent's origin note read German too.
+     * Setup or Dream action and a delivered precedent's origin note read German too.
      */
     public function testTheSetupCoordinationPromptAndCommandPagesReadGerman(): void
     {
@@ -1187,15 +1186,13 @@ final class GermanDecisionPathTest extends TestCase
         self::assertStringContainsString('Write explanatory prose in de;', $germanPrompt, 'agent-loop\'s envelope names the project language');
         self::assertSame($englishPrompt, str_replace('Write explanatory prose in de;', 'Write explanatory prose in en;', $germanPrompt), 'agent-ui adds no German to the prompt');
 
-        // The notices after a Setup, Dream or Terminal action; the cockpit's own message stays as given.
+        // The notices after a Setup or Dream action.
         $renderer = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', $german);
         $notice = new FlashNotice();
         $notice->record('agent-loop applied the install/update plan for %s.', 'claude');
         self::assertSame('agent-loop hat den Installations-/Aktualisierungsplan für claude angewendet.', $notice->take($renderer->plainText(...)));
         $notice->record('agent-learning wrote %d candidate Proposal(s). They are candidates only and need review before any becomes guidance.', 2);
         self::assertStringStartsWith('agent-learning hat 2 Kandidaten-Proposal(s) geschrieben.', (string) $notice->take($renderer->plainText(...)));
-        $notice->record('Terminal cockpit: %s', 'tmux is 100% <missing>');
-        self::assertSame('Terminal-Cockpit: tmux is 100% <missing>', $notice->take($renderer->plainText(...)));
 
         // A delivered precedent Recall recorded without its note: agent-ui's origin note reads German.
         $this->writeRecallPrecedentWithoutNote('APP-1');

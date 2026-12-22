@@ -156,7 +156,7 @@ final readonly class PromptWorkbenchAction
             return Response::html($this->templates->render('prompts/_result', ['workbench' => $workbench]), $status);
         }
 
-        // The task workspace embeds the same form beside the terminal. It asks
+        // The task workspace embeds the same form in its Prompts panel. It asks
         // for the form region only; recipes, fields and results are still the
         // owner-driven markup of this page.
         if ($request->method === 'GET' && $card !== null && ($request->query['_fragment'] ?? '') === 'form') {

@@ -35,7 +35,6 @@ use voku\AgentUi\Feature\Setup\SetupAction;
 use voku\AgentUi\Feature\Task\TaskAction;
 use voku\AgentUi\Feature\Task\TaskContextComposer;
 use voku\AgentUi\Feature\Task\WorkflowProgressAction;
-use voku\AgentUi\Feature\Terminal\TerminalAction;
 use voku\AgentUi\Feature\Work\WorkAction;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Http\RequestRejected;
@@ -63,7 +62,6 @@ use voku\AgentUi\Integration\AgentMap\SourceViewGateway;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationGateway;
 use voku\AgentUi\Integration\AgentRecallCompiler\OperatingPromptCatalogGateway;
 use voku\AgentUi\Runtime\ControlPlaneIdentity;
-use voku\AgentUi\Runtime\TerminalCockpit;
 use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\TemplateRenderer;
 
@@ -88,7 +86,6 @@ final readonly class Application
     private HistoryAction $history;
     private HumanDecisionAction $humanDecision;
     private RunnerAction $runner;
-    private TerminalAction $terminal;
     private ControlPlaneIdentity $identity;
 
     /** The language this server's pages render in. */
@@ -118,7 +115,6 @@ final readonly class Application
         $codeSearch = new CodeSearchGateway($projectRoot, $mapArtifacts, $map, $source);
         $taskContext = new TaskContextComposer($board, $workflow, $decisions);
         $csrf = new CsrfTokenManager();
-        $terminal = new TerminalCockpit($projectRoot);
         $catalog = self::catalog($projectRoot);
         $this->language = $catalog->language;
         $templates = new TemplateRenderer($templateRoot, $catalog);
@@ -150,7 +146,6 @@ final readonly class Application
             $taskContext,
             $csrf,
             $templates,
-            terminal: $terminal,
         );
         $this->progress = new WorkflowProgressAction($board, $workflowProgress, $decisions, $runner, $csrf, $taskContext, $templates);
         $this->prompts = new PromptWorkbenchAction(
@@ -174,7 +169,6 @@ final readonly class Application
         );
         $this->humanDecision = new HumanDecisionAction($decisions, $csrf);
         $this->runner = new RunnerAction($runner, $csrf);
-        $this->terminal = new TerminalAction($terminal, $csrf);
     }
 
     /** agent-ui's own text in the configured presentation language; English when that cannot be read. */
@@ -255,11 +249,6 @@ final readonly class Application
                     $request,
                 ),
                 'runner_run', 'runner_resume', 'runner_cancel' => ($this->runner)(
-                    $route['task_id'] ?? '',
-                    $route['route'],
-                    $request,
-                ),
-                'terminal_open', 'terminal_stop' => ($this->terminal)(
                     $route['task_id'] ?? '',
                     $route['route'],
                     $request,

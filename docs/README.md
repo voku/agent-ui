@@ -7,7 +7,6 @@ into the reference material that lives under `docs/`.
 
 - [Running agent-ui and its pages](usage.md): install, run options, the development run, every route and the implemented roadmap status.
 - [Owner-backed views](owner-backed-views.md): Setup, context, work, knowledge, execution modes, evidence/history and the Map code search and visualization, with the owner each one reads.
-- [Browser workbench and terminal cockpit (experimental)](terminal-cockpit.md): the local-only live workflow page, terminal sessions, security model, image input and known limitations.
 
 ## How it is built
 

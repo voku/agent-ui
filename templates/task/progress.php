@@ -2,7 +2,6 @@
 use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressSnapshot;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerSnapshot;
-use voku\AgentUi\Runtime\LocalTerminal;
 use voku\AgentUi\View\ClientScript;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
@@ -18,9 +17,6 @@ $decisionHtml = $model['decision_html'];
 $briefHtml = $model['brief_html'];
 $runner = $model['runner'] ?? null;
 $csrf = $model['csrf_token'] ?? '';
-$terminalTask = getenv('AGENT_UI_TERMINAL_TASK');
-$terminalOrigin = LocalTerminal::origin();
-$showTerminal = is_string($terminalTask) && $terminalTask === $card->id && $terminalOrigin !== null;
 $title = $card->id . ' · ' . $plain('Workflow') . ' · agent-ui';
 $nav = null;
 $projectLabel = null;
@@ -30,28 +26,8 @@ require __DIR__ . '/../layout/header.php';
 <?php $taskNavCurrent = '/progress'; require __DIR__ . '/../layout/task-context.php'; ?>
 
 <?php $humanWaiting = ($model['human_waiting'] ?? false) === true; ?>
-<div class="workspace<?= $showTerminal ? ' workspace--terminal' : '' ?>" data-workspace data-workspace-task="<?= TemplateRenderer::escape($card->id) ?>">
-<?php if ($showTerminal): ?>
-<div class="workspace__toolbar" data-workspace-toolbar hidden role="toolbar" aria-label="<?= $t('Workspace layout') ?>">
-    <span class="small faint"><?= $t('Layout') ?></span>
-    <div class="segmented" role="group" aria-label="<?= $t('Arrange panels') ?>">
-        <button type="button" class="btn btn--small" data-workspace-layout="split" aria-pressed="true" title="<?= $t('Workflow and terminal side by side') ?>"><?= $t('Side by side') ?></button>
-        <button type="button" class="btn btn--small" data-workspace-layout="stack" aria-pressed="false" title="<?= $t('Terminal below the workflow, full width') ?>"><?= $t('Stacked') ?></button>
-        <button type="button" class="btn btn--small" data-workspace-layout="terminal" aria-pressed="false" title="<?= $t('Only the terminal') ?>"><?= $t('Terminal only') ?></button>
-        <button type="button" class="btn btn--small" data-workspace-layout="work" aria-pressed="false" title="<?= $t('Only the workflow panels') ?>"><?= $t('Workflow only') ?></button>
-    </div>
-    <span class="small faint"><?= $t('Terminal height') ?></span>
-    <div class="segmented" role="group" aria-label="<?= $t('Terminal height') ?>">
-        <button type="button" class="btn btn--small" data-workspace-height="-1" title="<?= $t('Shorter terminal') ?>" aria-label="<?= $t('Shorter terminal') ?>">−</button>
-        <output class="small mono" data-workspace-height-value aria-live="polite"></output>
-        <button type="button" class="btn btn--small" data-workspace-height="1" title="<?= $t('Taller terminal') ?>" aria-label="<?= $t('Taller terminal') ?>">+</button>
-        <button type="button" class="btn btn--small" data-workspace-height="fit" title="<?= $t('Fill the visible window') ?>"><?= $t('Fit window') ?></button>
-    </div>
-    <button type="button" class="btn btn--small" data-workspace-fullscreen><?= $t('Fullscreen terminal') ?></button>
-    <button type="button" class="btn btn--small btn--ghost" data-workspace-reset><?= $t('Reset layout') ?></button>
-</div>
-<?php endif; ?>
-<div class="workspace__work workflow-cockpit__progress" data-workspace-work>
+<div class="workspace" data-workspace data-workspace-task="<?= TemplateRenderer::escape($card->id) ?>">
+<div class="workspace__work" data-workspace-work>
 <nav class="workspace-tabs" aria-label="<?= $t('Workspace panels') ?>" data-workspace-tabs>
     <a class="workspace-tabs__tab" href="#ws-overview" data-workspace-tab="overview"><?= $t('Overview') ?><?php if ($humanWaiting): ?> <span class="pill pill--attention workspace-tabs__badge" data-workspace-decision-badge><?= $t('decision') ?></span><?php endif; ?></a>
     <a class="workspace-tabs__tab" href="#ws-steps" data-workspace-tab="steps"><?= $t('Workflow steps') ?> <span class="small faint" data-workspace-step-count><?= count($progress->steps) ?></span></a>
@@ -202,57 +178,12 @@ require __DIR__ . '/../layout/header.php';
     <p class="eyebrow"><?= $t('Owner-provided prompts') ?></p>
     <div data-workspace-prompts data-workspace-prompts-src="/task/<?= rawurlencode($card->id) ?>/prompts?_fragment=form">
         <section class="panel">
-            <p style="margin:0"><?= $t('Pick an agent-recall-compiler recipe, fill only the arguments it declares, and generate a deterministic prompt for this task. Copy it into your terminal; multi-line prompts are never inserted for you.') ?></p>
+            <p style="margin:0"><?= $t('Pick an agent-recall-compiler recipe, fill only the arguments it declares, and generate a deterministic prompt for this task. Copy it into your coding agent.') ?></p>
             <p class="btn-row" style="margin:12px 0 0"><a class="btn btn--primary btn--small" href="/task/<?= rawurlencode($card->id) ?>/prompts"><?= $t('Open the Prompt Workbench') ?></a> <a class="btn btn--small" href="/task/<?= rawurlencode($card->id) ?>/prompts?recipe=continue-until-done"><?= $t('Continue until done') ?></a></p>
         </section>
     </div>
 </section>
 </div>
-<?php if ($showTerminal): ?>
-<div class="workspace__splitter" data-workspace-splitter hidden role="separator" tabindex="0" aria-orientation="vertical" aria-label="<?= $t('Resize terminal width') ?>" aria-controls="workflow-terminal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" title="<?= $t('Drag or use the arrow keys to resize') ?>"></div>
-<aside id="workflow-terminal" class="workspace__terminal workflow-cockpit__terminal panel" aria-label="<?= $t('Local terminal session') ?>" data-terminal-panel>
-    <div class="terminal-head">
-        <strong><?= $t('Terminal') ?></strong>
-        <span class="small faint" data-terminal-state aria-live="polite"><?= $t('Live session status requires JavaScript.') ?></span>
-        <span class="terminal-head__actions">
-            <button type="button" class="btn btn--small" data-terminal-toggle hidden><?= $t('Disconnect') ?></button>
-            <button type="button" class="btn btn--small" data-terminal-stop hidden><?= $t('Stop session') ?></button>
-        </span>
-    </div>
-    <div class="terminal-start" data-terminal-start hidden>
-        <label for="terminal-host"><?= $t('Start in this task\'s project') ?></label>
-        <select id="terminal-host" data-terminal-host>
-            <option value="shell"><?= $t('Interactive shell (any CLI)') ?></option>
-            <option value="agy"><?= $t('%s shortcut', 'Antigravity (agy)') ?></option>
-            <option value="codex"><?= $t('%s shortcut', 'Codex') ?></option>
-            <option value="claude"><?= $t('%s shortcut', 'Claude Code') ?></option>
-        </select>
-        <button type="button" class="btn btn--primary btn--small" data-terminal-start-button><?= $t('Start session') ?></button>
-    </div>
-    <div class="workspace__frame" data-workspace-frame>
-        <iframe title="<?= $t('Local interactive terminal') ?>" sandbox="allow-scripts allow-same-origin" src="<?= TemplateRenderer::escape($terminalOrigin . '/_terminal/') ?>" data-terminal-frame data-terminal-url="<?= TemplateRenderer::escape($terminalOrigin . '/_terminal/') ?>"></iframe>
-    </div>
-    <div class="workspace__height-handle" data-workspace-height-handle hidden role="separator" tabindex="0" aria-orientation="horizontal" aria-label="<?= $t('Resize terminal height') ?>" title="<?= $t('Drag or use the arrow keys to resize') ?>"></div>
-    <p class="small note" data-terminal-message aria-live="polite"><?= $t('Connection status appears in the terminal. Disconnecting leaves the session running.') ?></p>
-    <div class="terminal-quick" aria-label="<?= $t('Quick commands') ?>">
-        <span class="small faint"><?= $t('Quick commands') ?></span>
-        <div class="codeblock codeblock--compact"><pre id="terminal-cmd-enter">vendor/bin/agent-loop enter <?= TemplateRenderer::escape($card->id) ?> --format=json</pre><button type="button" class="copy" hidden data-copy-target="terminal-cmd-enter"><?= $t('Copy') ?></button><button type="button" class="terminal-insert" hidden data-terminal-insert-target="terminal-cmd-enter" title="<?= $t('Paste into the local terminal without pressing Enter') ?>"><?= $t('Insert') ?></button></div>
-        <div class="codeblock codeblock--compact"><pre id="terminal-cmd-finish">vendor/bin/agent-loop finish <?= TemplateRenderer::escape($card->id) ?> --format=json</pre><button type="button" class="copy" hidden data-copy-target="terminal-cmd-finish"><?= $t('Copy') ?></button><button type="button" class="terminal-insert" hidden data-terminal-insert-target="terminal-cmd-finish" title="<?= $t('Paste into the local terminal without pressing Enter') ?>"><?= $t('Insert') ?></button></div>
-        <p class="small note"><?= $t('The canonical next action above can be inserted the same way; generated prompts in the <a href="#ws-prompts" data-workspace-tab-link="prompts">Prompts</a> panel are Copy-only. Nothing is submitted for you; terminal output is never workflow authority.') ?></p>
-    </div>
-    <details class="terminal-tools" data-terminal-tools>
-        <summary><?= $t('Session tools · images, external terminal, environment') ?></summary>
-        <div class="panel" data-terminal-attachment hidden>
-            <label for="terminal-image-file"><?= $t('Attach screenshot or image (PNG, JPEG, WebP, GIF; max 8 MiB)') ?></label>
-            <input type="file" id="terminal-image-file" data-terminal-image-file accept="image/png,image/jpeg,image/webp,image/gif">
-            <button type="button" class="btn btn--small" data-terminal-image-clipboard><?= $t('Paste image from clipboard') ?></button>
-            <p class="note"><?= $t('The image is stored privately for this task. Its path is pasted into the terminal without pressing Enter. Drop an image here or choose a file if clipboard access is unavailable.') ?></p>
-        </div>
-        <p class="small faint" data-terminal-attach-note hidden><strong><?= $t('External terminal:') ?></strong> <code id="terminal-attach-cmd" data-terminal-attach-cmd></code> <button type="button" class="copy copy--inline" hidden data-copy-target="terminal-attach-cmd"><?= $t('Copy') ?></button></p>
-        <p class="small"><strong><?= $t('Task:') ?></strong> <code><?= TemplateRenderer::escape($card->id) ?></code> · <strong><?= $t('Project:') ?></strong> <code>AGENT_UI_PROJECT_ROOT</code> · <strong><?= $t('Context:') ?></strong> <code>AGENT_LOOP_TASK_ID</code></p>
-    </details>
-</aside>
-<?php endif; ?>
 </div>
 
 <?php if (ClientScript::graphLibrary() !== ''): ?><script><?= ClientScript::graphLibrary() ?></script><?php endif; ?>
