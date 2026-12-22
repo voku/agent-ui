@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-22
+
 ### Changed
 
 - Requires `voku/agent-map` `^0.26.14` (was `^0.22.3` to `^0.26.0`): a map built without `--paths` no longer picks up agent-map's own PHPStan cache (voku/agent-map#272). The next full `agent-loop map build` removes such files from an existing map.
