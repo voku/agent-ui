@@ -57,7 +57,7 @@ Releases are marker-driven. A `.release/<version>.json` marker must point at a r
 <!-- agent-loop:project-instructions:begin -->
 ## agent-loop workflow router
 
-Use `voku/agent-loop` for governed work; detailed procedures live in installed skills and CLI help. When setup is uncertain, run `vendor/bin/agent-loop init host-status --agent=<host> --format=json` (omit `--agent` only when your host is unknown) and obey `next_action_kind` / `next_action`; `runtime_boundary` grants no mutation authority. Troubleshoot with `vendor/bin/agent-loop init status` or `init sync-instructions`.
+Use `voku/agent-loop` for governed work; detailed procedures live in installed skills and CLI help. When setup is uncertain, run `vendor/bin/agent-loop setup host-status --agent=<host> --format=json` (omit `--agent` only when your host is unknown) and obey `next_action_kind` / `next_action`; `runtime_boundary` grants no mutation authority. Troubleshoot with `vendor/bin/agent-loop setup status` or `setup install-assets --agent=<host> --dry-run`.
 
 Before the CLI is runnable, do only reversible workspace bootstrap, not product edits, approvals, or owner artifacts. Missing dependencies or preferred tools alone are not terminal blockers.
 
