@@ -1160,7 +1160,8 @@ async function main() {
     phpPort = await new Promise((resolve, reject) => {
         let startup = '';
         const timer = setTimeout(() => reject(new Error('The local UI did not start.')), 5000);
-        child('php', ['-S', '127.0.0.1:0', '-t', path.join(packageRoot, 'public'), path.join(packageRoot, 'public/index.php')], {
+        // PHP's JIT can crash this server with SIGSEGV (#345, seen with PHP 8.3.38), so it stays off whatever php.ini says.
+        child('php', ['-d', 'opcache.jit=disable', '-S', '127.0.0.1:0', '-t', path.join(packageRoot, 'public'), path.join(packageRoot, 'public/index.php')], {
             ...process.env, AGENT_UI_PROJECT_ROOT: root, AGENT_UI_COMPOSER_AUTOLOAD: autoload,
             AGENT_UI_INTERNAL_PROXY_SECRET: internalProxySecret,
             AGENT_UI_TERMINAL_TASK: options.task, AGENT_UI_TERMINAL_ORIGIN: terminalOrigin,

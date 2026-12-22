@@ -11,6 +11,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 - Requires `voku/agent-loop` `^0.21.70` (was `^0.21.69`) and is tested with `voku/agent-loop-runner` 0.1.20. An older installed runner from 0.1.13 on still works.
 - Allows `voku/agent-learning` `^0.27.0` and `voku/agent-recall-compiler` `^0.30.0` next to `^0.26.5` and `^0.29.36` (voku/agent-learning#260). Recall 0.30 writes one selection-history line per compilation and agent-learning 0.27 reads it. The next voku/agent-loop release requires both, and agent-ui must resolve with it before the floors can rise.
 
+### Fixed
+
+- The local cockpit could stop with `php was stopped by SIGSEGV` when PHP's JIT compiler was turned on, for example in `php.ini`. The cockpit now starts its PHP server without JIT (#345). PHP has JIT turned off by default.
+
 ## [0.30.4] - 2026-12-18
 
 ### Changed

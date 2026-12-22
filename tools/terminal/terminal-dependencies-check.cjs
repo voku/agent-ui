@@ -51,6 +51,8 @@ async function check() {
         assert.equal(status.terminal_available, false);
         assert.match(status.terminal_error, /Missing required terminal tools: ttyd, tmux\./);
         assert.equal((await fetch(origin + '/task/UI-36/progress', { headers: { Cookie: cookie } })).status, 200);
+        const children = spawnSync('ps', ['-ww', '-o', 'args=', '--ppid', String(child.pid)], { encoding: 'utf8' });
+        assert.match(children.stdout, /php -d opcache\.jit=disable -S /, 'the PHP server runs without JIT, which can crash it (#345)');
         console.log('Missing terminal dependencies are reported while the workflow remains available.');
     } finally {
         const exited = new Promise((resolve) => child.once('exit', resolve));
