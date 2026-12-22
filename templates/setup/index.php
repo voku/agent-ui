@@ -144,7 +144,7 @@ require __DIR__ . '/../layout/header.php';
 <p class="eyebrow"><?= $t('Review policy') ?></p>
 <section class="panel" id="review-policy" data-review-policy>
     <h2><?= $t('Review policy') ?></h2>
-    <p class="muted"><?= $t('Read from <code>agent-loop</code>\'s init wizard, read-only. The UI never writes <code>.agent-loop/init.json</code>: apply a proposed fragment yourself and commit it.') ?></p>
+    <p class="muted"><?= $t('Read from <code>agent-loop</code>\'s setup wizard, read-only. The UI never writes <code>.agent-loop/init.json</code>: apply a proposed fragment yourself and commit it.') ?></p>
     <?php if ($reviewPolicy->error !== null): ?>
         <p><span class="pill pill--attention"><?= $t('Unavailable') ?></span></p>
         <p class="small muted"><?= TemplateRenderer::escape($reviewPolicy->error) ?></p>
@@ -177,7 +177,7 @@ require __DIR__ . '/../layout/header.php';
                         </select>
                     </label>
                     <label><?= $t('Value') ?> <input type="text" name="<?= TemplateRenderer::escape($field) ?>__value" value="<?= TemplateRenderer::escape($answer['value']) ?>"<?php
-                        // The hints agent-loop's own init wizard prints for these kinds; other kinds get none.
+                        // The hints agent-loop's own setup wizard prints for these kinds; other kinds get none.
                         $hint = match ($question['kind']) {
                             'reviewer_sequence' => $plain('comma-separated, in order, or preset'),
                             'reviewer_set' => $plain('comma-separated, or none'),

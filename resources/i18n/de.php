@@ -1167,7 +1167,7 @@ return [
     'Destructive' => 'Destruktiv',
     'Remove the %d managed asset(s) the owner lists above for %s.' => 'Die %d oben vom Owner aufgeführten verwalteten Assets für %s entfernen.',
     'Remove managed assets' => 'Verwaltete Assets entfernen',
-    'Read from <code>agent-loop</code>\'s init wizard, read-only. The UI never writes <code>.agent-loop/init.json</code>: apply a proposed fragment yourself and commit it.' => 'Aus dem Init-Assistenten von <code>agent-loop</code> gelesen, nur lesend. Die UI schreibt nie <code>.agent-loop/init.json</code>: Übernimm ein vorgeschlagenes Fragment selbst und committe es.',
+    'Read from <code>agent-loop</code>\'s setup wizard, read-only. The UI never writes <code>.agent-loop/init.json</code>: apply a proposed fragment yourself and commit it.' => 'Aus dem Setup-Assistenten von <code>agent-loop</code> gelesen, nur lesend. Die UI schreibt nie <code>.agent-loop/init.json</code>: Übernimm ein vorgeschlagenes Fragment selbst und committe es.',
     'Committed (plans read this)' => 'Committet (Pläne lesen dies)',
     'Working tree' => 'Arbeitsverzeichnis',
     'required' => 'erforderlich',

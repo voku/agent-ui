@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- The setup page and the docs name agent-loop's `setup` command. agent-loop drops the old name `init` before 1.0 (voku/agent-loop#1868).
+
 ## [0.31.1] - 2026-12-22
 
 ### Changed

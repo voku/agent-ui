@@ -7,7 +7,7 @@ view, which owner each page reads and what the UI refuses to infer.
 ## Setup
 
 `/setup` consumes `voku\AgentLoop\Init\RepositorySetupService` through a thin
-typed gateway. It does not shell out to `agent-loop init`, capture stdout, scan
+typed gateway. It does not shell out to `agent-loop setup`, capture stdout, scan
 owner directories, or parse sync manifests.
 
 The page shows each supported host's runtime/integration projection, canonical

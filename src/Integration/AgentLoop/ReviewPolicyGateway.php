@@ -9,7 +9,7 @@ use Throwable;
 use voku\AgentLoop\Init\InitWizardCommand;
 
 /**
- * Reads agent-loop's review policy through its read-only init wizard projection.
+ * Reads agent-loop's review policy through its read-only setup wizard projection.
  *
  * Answers follow the owner's own answer protocol (keep, recommended, skip, or change to
  * a value). The only thing the UI does is turn form text into the value type the

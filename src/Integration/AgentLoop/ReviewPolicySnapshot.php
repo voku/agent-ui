@@ -7,7 +7,7 @@ namespace voku\AgentUi\Integration\AgentLoop;
 /**
  * The owner's review policy as the setup page shows it (agent-ui#243).
  *
- * Every value here is agent-loop's init wizard projection, read-only: the committed
+ * Every value here is agent-loop's setup wizard projection, read-only: the committed
  * section plans read, the working tree's, the review questions, and - for submitted
  * answers - the proposed fragment and instruction or the owner's refusal. The UI
  * never writes `.agent-loop/init.json`; a human applies the fragment and commits it.
