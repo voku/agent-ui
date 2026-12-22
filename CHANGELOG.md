@@ -15,7 +15,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 ### Changed
 
 - The start page is the board. **Needs you** on top lists every task agent-loop reports as waiting on a human and opens one of them with agent-loop's decision brief and the form that records the answer, so a Contract can be approved without leaving the board. The lanes below hold compact cards with one state each, a text filter and quick filters. A click on the state of any other card opens that task on top: agent-loop leaves review acknowledgements and Learning decisions to the agent, and there you can record them yourself. Tasks without a card and projects without a board are shown too, and their decisions work with any task id agent-loop accepts, such as `GH-12-DOCS`. `/board` is the same page.
-- Requires `voku/agent-loop` `^0.21.74` (was `^0.21.73`): it no longer reads the whole search index for every page (voku/agent-loop#2010). A board with 85 cards renders in about 0.2 instead of 1.3 seconds.
+- Requires `voku/agent-loop` `^0.21.74` (was `^0.21.73`): it no longer reads the whole search index for every page (voku/agent-loop#2010). A board with 85 cards renders in about 0.2 instead of 1.3 seconds. It is tested with `voku/agent-loop-runner` 0.1.21; an older installed runner from 0.1.13 on still works.
 
 ### Fixed
 
