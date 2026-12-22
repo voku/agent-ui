@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `voku/agent-map` `^0.26.14` (was `^0.22.3` to `^0.26.0`): a map built without `--paths` no longer picks up agent-map's own PHPStan cache (voku/agent-map#272). The next full `agent-loop map build` removes such files from an existing map.
+
 ### Fixed
 
 - The Learning page of a task opens without a card. Knowledge links there for every task a Finding, Proposal or note names, and the link answered 404 when the card was gone, the project had no board, or the task id is no card id, such as `GH-12-DOCS`. The page then says that no card was found and leaves out the links to the pages that need one.
