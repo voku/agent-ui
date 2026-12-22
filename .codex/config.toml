@@ -1,0 +1,4 @@
+# Codex 0.176 and later list skills by name only. Show the descriptions, so that
+# Codex can choose a skill by its "use when" text (about 2,000 tokens per session).
+[features]
+omit_skill_descriptions = false
