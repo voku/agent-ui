@@ -21,7 +21,7 @@ final class CliApplicationTest extends TestCase
         self::assertStringContainsString('--port=PORT', $output);
     }
 
-    public function testBinPassesComposerAutoloaderToRouter(): void
+    public function testBinPassesComposerAutoloaderToRouterAndServesWithoutJit(): void
     {
         $root = dirname(__DIR__, 2);
         $temporaryRoot = sys_get_temp_dir() . '/agent-ui-router-autoload-' . bin2hex(random_bytes(5));
@@ -30,11 +30,16 @@ final class CliApplicationTest extends TestCase
         $marker = $temporaryRoot . '/autoload.marker';
         $autoload = $temporaryRoot . '/consumer-autoload.php';
         $launcher = $temporaryRoot . '/consumer-agent-ui.php';
+        $serverState = $temporaryRoot . '/server.txt';
+        $ini = $temporaryRoot . '/jit.ini';
         $port = $this->availablePort();
 
         file_put_contents($autoload, sprintf(
-            "<?php\nfile_put_contents(%s, getmypid() . ' ' . get_cfg_var('opcache.jit') . \"\\n\", FILE_APPEND);\nrequire %s;\n",
+            "<?php\nfile_put_contents(%s, \"loaded\\n\", FILE_APPEND);\n"
+                . "if (PHP_SAPI === 'cli-server') { file_put_contents(%s, (function_exists('opcache_get_status') && ((opcache_get_status(false) ?: [])['jit']['on'] ?? false) ? 'jit on ' : 'jit off ') . getmypid()); }\n"
+                . "require %s;\n",
             var_export($marker, true),
+            var_export($serverState, true),
             var_export($root . '/vendor/autoload.php', true),
         ));
         file_put_contents($launcher, sprintf(
@@ -43,15 +48,18 @@ final class CliApplicationTest extends TestCase
             var_export($root . '/bin/agent-ui', true),
         ));
 
+        // A developer who turned JIT on in php.ini: the server must not use it, because it can crash there (#345).
+        file_put_contents($ini, "opcache.jit=tracing\nopcache.jit_buffer_size=16M\n");
+
         $process = proc_open(
             [PHP_BINARY, $launcher, '--host=127.0.0.1', '--port=' . $port],
             [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             $root,
+            [...getenv(), 'PHP_INI_SCAN_DIR' => (getenv('PHP_INI_SCAN_DIR') ?: '') . PATH_SEPARATOR . $temporaryRoot],
         );
 
         self::assertIsResource($process);
-        $server = null;
 
         try {
             $response = false;
@@ -65,15 +73,14 @@ final class CliApplicationTest extends TestCase
 
             self::assertIsString($response, 'The launched control plane should answer the Dream route.');
             self::assertStringContainsString('Dream', $response);
-            if (preg_match('/^\d+ .*\n(\d+) (.*)\n$/', (string) file_get_contents($marker), $router) !== 1) {
-                self::fail('The selected Composer autoloader must run in both launcher and router processes.');
-            }
-            $server = $router[1];
-            self::assertSame('disable', $router[2], 'The PHP server runs without JIT, which can crash it (#345).');
+            self::assertSame("loaded\nloaded\n", file_get_contents($marker), 'The selected Composer autoloader must run in both launcher and router processes.');
+            self::assertStringStartsWith('jit off ', (string) file_get_contents($serverState), 'The control plane must run without JIT.');
         } finally {
             proc_terminate($process);
-            if ($server !== null) {
-                exec('kill ' . $server); // stopping the launcher does not stop the PHP server it started
+            // Ending the launcher leaves its server running.
+            $serverPid = is_file($serverState) ? (int) preg_replace('/\D/', '', (string) file_get_contents($serverState)) : 0;
+            if ($serverPid > 0 && function_exists('posix_kill')) {
+                posix_kill($serverPid, 15);
             }
             foreach ($pipes as $pipe) {
                 if (is_resource($pipe)) {
@@ -82,7 +89,7 @@ final class CliApplicationTest extends TestCase
             }
             proc_close($process);
 
-            foreach ([$marker, $autoload, $launcher] as $file) {
+            foreach ([$marker, $autoload, $launcher, $serverState, $ini] as $file) {
                 if (is_file($file)) {
                     unlink($file);
                 }

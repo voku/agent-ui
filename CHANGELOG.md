@@ -17,7 +17,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Fixed
 
-- `agent-ui` starts its PHP server without JIT. With JIT turned on in `php.ini` the server sometimes stopped with SIGSEGV (#345). PHP has JIT turned off by default.
+- agent-ui could stop with a segmentation fault when PHP's JIT compiler was turned on in `php.ini`. `vendor/bin/agent-ui` now starts its server without JIT (#345). PHP has JIT turned off by default.
 
 ## [0.30.5] - 2026-12-22
 

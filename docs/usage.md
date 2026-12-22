@@ -64,8 +64,11 @@ rejection or a change request exits 3. Invalid options or unavailable state exit
 
 ```bash
 composer install
-AGENT_UI_PROJECT_ROOT=/path/to/project php -S 127.0.0.1:8088 -t public
+AGENT_UI_PROJECT_ROOT=/path/to/project php -d opcache.jit=disable -S 127.0.0.1:8088 -t public
 ```
+
+PHP's JIT compiler can crash the built-in server, so it is turned off here.
+`vendor/bin/agent-ui` does the same.
 
 The Host/Origin guard uses PHP's server-provided request scheme. If TLS terminates
 before PHP, configure the trusted web server to set `HTTPS=on` for secure
