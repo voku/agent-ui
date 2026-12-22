@@ -222,8 +222,8 @@
             "semantic_owner": "voku/agent-recall-compiler",
             "source_path": null,
             "source_reference": "resources/skills/agent-recall-consumer",
-            "source_sha256": "sha256:0a0663917803e5cad8b60b2f5c99319ce6d90da45877337253a796a3b75017cf",
-            "representation_sha256": "sha256:0a0663917803e5cad8b60b2f5c99319ce6d90da45877337253a796a3b75017cf",
+            "source_sha256": "sha256:536d14a3cf6051d088397ddaea8676f87c7c8a21faf999a1615970054791f012",
+            "representation_sha256": "sha256:536d14a3cf6051d088397ddaea8676f87c7c8a21faf999a1615970054791f012",
             "adopted": false
         },
         {
