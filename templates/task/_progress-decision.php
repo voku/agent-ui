@@ -21,11 +21,7 @@ $pendingAttention = $model['pending_attention'] ?? null;
 $attentionDecision = $model['attention_decision'] ?? null;
 $attentionHistory = $model['attention_history'] ?? [];
 $headCommit = $model['head_commit'] ?? null;
-$reviewUrl = '/task/' . rawurlencode($taskId) . '/review.html';
-$explanationUrl = '/task/' . rawurlencode($taskId) . '/explanation.html';
-if ($explanation?->digest !== null) {
-    $explanationUrl .= '?digest=' . rawurlencode($explanation->digest);
-}
+$explanationQuery = $explanation?->digest === null ? '' : '?digest=' . rawurlencode($explanation->digest);
 $returnTo = $model['return_to'] ?? 'progress';
 ?>
 <div class="decision-split">
@@ -41,8 +37,8 @@ $returnTo = $model['return_to'] ?? 'progress';
         <?php if ($explanation->status !== 'current' && $explanation->reason !== null): ?>
             <p class="small note"><?= TemplateRenderer::escape($explanation->reason) ?></p>
         <?php endif; ?>
-        <p class="small" style="margin:6px 0 0"><a href="<?= TemplateRenderer::escape($explanationUrl) ?>" target="_blank" rel="noopener"><?= $t('Open the explanation in a new tab ↗') ?></a></p>
-        <iframe title="<?= $t('agent-loop decision explanation') ?>" src="<?= TemplateRenderer::escape($explanationUrl) ?>" sandbox="allow-scripts" loading="lazy"></iframe>
+        <p class="small" style="margin:6px 0 0"><a href="/task/<?= TemplateRenderer::escape($taskId) ?>/explanation.html<?= TemplateRenderer::escape($explanationQuery) ?>" target="_blank" rel="noopener"><?= $t('Open the explanation in a new tab ↗') ?></a></p>
+        <iframe title="<?= $t('agent-loop decision explanation') ?>" src="/task/<?= TemplateRenderer::escape($taskId) ?>/explanation.html<?= TemplateRenderer::escape($explanationQuery) ?>" sandbox="allow-scripts" loading="lazy"></iframe>
         <p class="small faint"><?= $t('Written by an agent and rendered by agent-loop in an isolated sandbox, diagrams included. It is a reading aid, not authority; only the decision forms record a decision.') ?></p>
     </details>
 <?php endif; ?>
@@ -197,8 +193,8 @@ $returnTo = $model['return_to'] ?? 'progress';
         <p class="mono small" style="overflow-wrap:anywhere"><strong><?= $t('Report SHA-256:') ?></strong> <?= TemplateRenderer::escape($decisions->reviewReportSha256) ?></p>
         <details class="review-frame" open>
             <summary><?= $t('agent-loop review page') ?></summary>
-            <p class="small" style="margin:6px 0 0"><a href="<?= TemplateRenderer::escape($reviewUrl) ?>" target="_blank" rel="noopener"><?= $t('Open the review page in a new tab ↗') ?></a></p>
-            <iframe title="<?= $t('agent-loop human review page') ?>" src="<?= TemplateRenderer::escape($reviewUrl) ?>" sandbox="allow-scripts" loading="lazy"></iframe>
+            <p class="small" style="margin:6px 0 0"><a href="/task/<?= TemplateRenderer::escape($taskId) ?>/review.html" target="_blank" rel="noopener"><?= $t('Open the review page in a new tab ↗') ?></a></p>
+            <iframe title="<?= $t('agent-loop human review page') ?>" src="/task/<?= TemplateRenderer::escape($taskId) ?>/review.html" sandbox="allow-scripts" loading="lazy"></iframe>
             <p class="small faint"><?= $t('Rendered by agent-loop in an isolated sandbox. It is a reading aid, not authority; only the form below records a decision.') ?></p>
         </details>
         <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($taskId) ?>/review-ack">

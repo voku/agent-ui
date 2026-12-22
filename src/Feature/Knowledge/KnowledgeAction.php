@@ -114,14 +114,18 @@ final readonly class KnowledgeAction
         ]));
     }
 
+    /** What a task taught us outlives its card, and Knowledge links here for every task a record names. */
     public function task(string $taskId): Response
     {
+        $taskContext = $this->taskContext->forTaskWithCard($taskId);
+        $taskId = $taskContext->taskId ?? $taskId;
+
         return Response::html($this->templates->render('knowledge/task', [
             'learning' => $this->learning->task($taskId),
             'precedents' => $this->learning->taskPrecedents($taskId),
             'delivered' => $this->delivered->forTask($taskId, $this->templates->plainText(...)),
             'downstream_deliveries' => $this->delivered->downstreamDeliveries(),
-            'task_context' => $this->taskContext->forTask($taskId),
+            'task_context' => $taskContext,
             'project_label' => $this->projectPrefix(),
         ]));
     }

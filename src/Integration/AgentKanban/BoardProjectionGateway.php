@@ -10,6 +10,7 @@ use voku\AgentKanban\Cli\BoardContextFactory;
 use voku\AgentKanban\Domain\Card;
 use voku\AgentKanban\Domain\CardId;
 use voku\AgentKanban\Domain\CardRestore;
+use voku\AgentKanban\Exception\ConfigurationException;
 use voku\AgentKanban\Exception\NotFoundException;
 use voku\AgentKanban\Transition\TransitionPolicy;
 use voku\AgentLoop\ProjectLayout;
@@ -71,6 +72,20 @@ final class BoardProjectionGateway
             // Only the empty state shows it, and counting reads every archived card file.
             archivedCount: $cards === [] ? $activeContext->repository->archivedCount() : 0,
         );
+    }
+
+    /** Null for a task without a card: its card is gone, its id is no card id, or the project has no usable board. */
+    public function cardOrNull(string $taskId): ?CardSnapshot
+    {
+        if (CardId::tryFromString($taskId) === null) {
+            return null;
+        }
+
+        try {
+            return $this->card($taskId);
+        } catch (ConfigurationException|RequestRejected) {
+            return null;
+        }
     }
 
     public function card(string $taskId): CardSnapshot
