@@ -20,8 +20,6 @@ use voku\AgentUi\Integration\AgentLoop\WorkflowProjectionReader;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerGateway;
 use voku\AgentUi\Integration\AgentMap\MapProjectionGateway;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationGateway;
-use voku\AgentUi\Runtime\TerminalCockpit;
-use voku\AgentUi\Runtime\TerminalCockpitStatus;
 use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\TemplateRenderer;
 
@@ -40,7 +38,6 @@ final readonly class TaskAction
         private CsrfTokenManager $csrf,
         private TemplateRenderer $templates,
         private FlashNotice $notice = new FlashNotice(),
-        private ?TerminalCockpit $terminal = null,
     ) {
     }
 
@@ -87,7 +84,6 @@ final readonly class TaskAction
             'contract' => $contract,
             'contract_delta' => $this->contractDelta($taskId, $contract, $workflow->nextAction, $workflow->nextActionKind),
             'runner' => $this->runner->observeStatus($taskId),
-            'terminal' => $this->terminal?->status($taskId) ?? new TerminalCockpitStatus(TerminalCockpitStatus::DISABLED),
             'context_explanation' => $this->context->task($taskId),
             'context_coverage' => $transparency->context,
             'task_transparency' => $transparency,

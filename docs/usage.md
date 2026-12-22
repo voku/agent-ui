@@ -10,8 +10,7 @@ composer require --dev voku/agent-ui
 ```
 
 Requirements: PHP 8.3+ and Composer, in a project that uses `voku/agent-loop`
-(installed as a dependency). The optional terminal cockpit has extra requirements,
-listed in [the terminal cockpit guide](terminal-cockpit.md#experimental-local-terminal-cockpit).
+(installed as a dependency).
 
 ## Quickstart
 
@@ -40,6 +39,26 @@ ready, it also reports `language`: the language agent-ui's pages render in, as
 the running server resolves it (agent-loop's session, default or
 project language, else English). agent-loop's `enter` offers the agent-ui
 decision overview only when that matches the language the CLI renders.
+
+### Let a coding agent wait for your approval
+
+Decide in the browser while the agent waits in its own terminal. When Loop asks
+for Contract approval, the agent runs this from the project root with the actual
+task ID and revision:
+
+```sh
+vendor/bin/agent-ui session wait UI-145 --revision=1 && vendor/bin/agent-loop enter UI-145 --format=json
+```
+
+The first command reads the current Contract every half second and exits 0 only
+for the approved revision, also when the approval was recorded before the wait
+began. The second command rechecks current authority. The wait needs no running
+server and sees approvals from any surface.
+
+The default wait is 300 seconds; set `--timeout=30` for a host with a short
+command limit (range 1–3600 seconds). A timeout exits 2. A different revision, a
+rejection or a change request exits 3. Invalid options or unavailable state exit
+1. After any nonzero result, check the current workflow status before proceeding.
 
 ### Development run
 
@@ -163,5 +182,3 @@ The v0.1 → v0.10 control-plane roadmap is implemented:
 - bounded durable Learning/Knowledge browsing through `agent-learning`;
 - an attention-first cockpit that composes Setup, Needs you, Current work, Knowledge and the board without inventing a universal priority algorithm;
 - a code search and code visualization surface driven by `agent-map`: hybrid chunk search with visible channel provenance, hash-verified source windows, and a bounded reverse-dependency impact projection.
-
-The [browser workbench and terminal cockpit](terminal-cockpit.md) are **local-only and experimental**.

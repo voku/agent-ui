@@ -21,7 +21,6 @@ use voku\AgentUi\Integration\AgentLoop\WorkflowProgressStepSnapshot;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerGateway;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationGateway;
-use voku\AgentUi\Runtime\TerminalCockpitStatus;
 use voku\AgentUi\View\TemplateRenderer;
 
 final class WorkflowProgressTest extends TestCase
@@ -688,7 +687,6 @@ final class WorkflowProgressTest extends TestCase
             'contract' => $contract,
             'contract_delta' => null,
             'runner' => (new RunnerGateway($this->root))->observeStatus('UI-36'),
-            'terminal' => new TerminalCockpitStatus(TerminalCockpitStatus::DISABLED),
             'context_explanation' => (new ContextExplanationGateway($this->root))->task('UI-36'),
             'context_coverage' => $transparency->context,
             'task_transparency' => $transparency,

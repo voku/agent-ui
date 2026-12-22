@@ -34,7 +34,8 @@ jobs:
       - name: Start an owner-backed fixture
         run: |
           php tools/rendered/workflow-live-fixture.php "$RUNNER_TEMP/workflow-project"
-          AGENT_UI_PROJECT_ROOT="$RUNNER_TEMP/workflow-project" php -S 127.0.0.1:8080 -t public public/index.php > "$RUNNER_TEMP/workflow-server.log" 2>&1 &
+          # setup-php turns JIT on; PHP 8.3 then sometimes dies with SIGSEGV as a built-in server (#345).
+          AGENT_UI_PROJECT_ROOT="$RUNNER_TEMP/workflow-project" php -d opcache.jit=disable -S 127.0.0.1:8080 -t public public/index.php > "$RUNNER_TEMP/workflow-server.log" 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/task/UI-36/progress >/dev/null && exit 0; sleep 1; done
           exit 1
       - name: Check live workflow behavior

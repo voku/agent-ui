@@ -60,7 +60,8 @@ Learning retain their own truth.
 - parse board cards (that comes from `voku/agent-kanban`) or infer lane policy;
 - keep a database, ORM, JavaScript framework, or frontend build pipeline;
 - grant governed workflow authority through a browser control: owner-state
-  mutations use the typed owner API and CSRF-protected POST routes, and the
-  experimental local terminal has a separate authenticated session-transport
-  boundary;
+  mutations use the typed owner API and CSRF-protected POST routes;
+- run a shell or a coding agent itself: the agent works in its own terminal and
+  reads the recorded decision from `agent-loop`; only the optional
+  `voku/agent-loop-runner` starts an agent process;
 - merge Runner observations into Loop decisions.

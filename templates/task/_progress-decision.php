@@ -167,13 +167,6 @@ if ($explanation?->digest !== null) {
         </details>
 
         <?php if ($approveAllowed): ?>
-        <?php if (getenv('AGENT_UI_TERMINAL_TASK') === $card->id && \voku\AgentUi\Runtime\LocalTerminal::origin() !== null): ?>
-        <details>
-            <summary><?= $t('Let the CLI wait for this approval') ?></summary>
-            <p class="note"><?= $t('Run this in the project root before approving. It waits up to five minutes, then rechecks Loop only if this revision was approved.') ?></p>
-            <div class="codeblock"><pre id="wait-for-contract">vendor/bin/agent-ui session wait <?= TemplateRenderer::escape($card->id) ?> --revision=<?= (int) $contract->revision ?> &amp;&amp; vendor/bin/agent-loop enter <?= TemplateRenderer::escape($card->id) ?> --format=json</pre><button type="button" class="copy" hidden data-copy-target="wait-for-contract"><?= $t('Copy') ?></button></div>
-        </details>
-        <?php endif; ?>
         <form class="form" method="post" data-workflow-approval-form data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/approve" style="margin-top:16px">
             <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
             <input type="hidden" name="return_to" value="progress">
@@ -285,7 +278,7 @@ if ($explanation?->digest !== null) {
 <?php elseif ($decisions->actions !== []): ?>
     <h2 class="eyebrow"><?= $t('Human decision available') ?></h2>
     <section class="panel panel--attention">
-        <p class="note"><?= $t('The owner projects another recordable decision. Its details are available on the full task page; this cockpit will not invent a generic approval.') ?></p>
+        <p class="note"><?= $t('The owner projects another recordable decision. Its details are available on the full task page; this page will not invent a generic approval.') ?></p>
         <a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($card->id) ?>#decision"><?= $t('Open exact owner decision') ?></a>
     </section>
 <?php endif; ?>
