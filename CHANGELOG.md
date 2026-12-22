@@ -13,7 +13,7 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 ### Changed
 
 - Requires `voku/agent-loop` `^0.21.72` (was `^0.21.62`) and is tested with `voku/agent-loop-runner` 0.1.20. An older installed runner from 0.1.13 on still works.
-- Allows `voku/agent-learning` `^0.27.0` and `voku/agent-recall-compiler` `^0.30.0` next to `^0.26.5` and `^0.29.36` (voku/agent-learning#260). Recall 0.30 writes one selection-history line per compilation and agent-learning 0.27 reads it. The next voku/agent-loop release requires both, and agent-ui must resolve with it before the floors can rise.
+- Requires `voku/agent-learning` `^0.27.1` (was `^0.26.5`) and allows `voku/agent-recall-compiler` `^0.30.0` and `^0.31.0` next to `^0.29.36` (voku/agent-learning#260). The installed skills are those of agent-learning 0.27.1: an agent records a finding as a candidate, and a human validates it.
 
 ## [0.30.4] - 2026-12-18
 

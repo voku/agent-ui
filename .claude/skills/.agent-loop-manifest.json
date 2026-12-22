@@ -12,8 +12,8 @@
             "semantic_owner": "voku/agent-learning",
             "source_path": null,
             "source_reference": "resources/skills/agent-hard-constraint-author",
-            "source_sha256": "sha256:af1855dcc7b856b7a0cc736021433d0fc442b74666e2c8fa0a864aa35da93ac9",
-            "representation_sha256": "sha256:af1855dcc7b856b7a0cc736021433d0fc442b74666e2c8fa0a864aa35da93ac9",
+            "source_sha256": "sha256:f0e83624fefac3ae1de9de0674d8fe7a7c20a4709fe7142c90ecd154d6777f73",
+            "representation_sha256": "sha256:f0e83624fefac3ae1de9de0674d8fe7a7c20a4709fe7142c90ecd154d6777f73",
             "adopted": false
         },
         {
@@ -22,8 +22,8 @@
             "semantic_owner": "voku/agent-learning",
             "source_path": null,
             "source_reference": "resources/skills/agent-learning-consumer",
-            "source_sha256": "sha256:1f4ebfa99dbc2dc02ae81025d09803f8209395372f47086e583104e17295872d",
-            "representation_sha256": "sha256:1f4ebfa99dbc2dc02ae81025d09803f8209395372f47086e583104e17295872d",
+            "source_sha256": "sha256:8427bc6a9468a1269c438bb465e6fd2cc1d6514a9d7a4d2e1cf71dcb0bb76a49",
+            "representation_sha256": "sha256:8427bc6a9468a1269c438bb465e6fd2cc1d6514a9d7a4d2e1cf71dcb0bb76a49",
             "adopted": false
         },
         {
