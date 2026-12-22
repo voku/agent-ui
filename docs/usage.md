@@ -112,9 +112,9 @@ vendor/bin/agent-loop map query UserService         # where a symbol is and what
 vendor/bin/agent-loop map callers UserService::save # who calls it
 ```
 
-Name your code folders in `--paths`. Without it, a second build also indexes
-agent-map's own cache files. The Contract page reads the same index to show which
-files a change affects.
+Name your code folders in `--paths`; without it, the build indexes the whole
+project except folders such as `vendor`. The Contract page reads the same index to
+show which files a change affects.
 
 To search the code for text, build the search index once with
 `agent-loop map search-index build`, then run `agent-loop map search "save user"`.
