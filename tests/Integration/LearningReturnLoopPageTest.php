@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace voku\AgentUi\Tests\Integration;
 
 use FilesystemIterator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SplFileInfo;
@@ -109,6 +110,44 @@ final class LearningReturnLoopPageTest extends TestCase
         self::assertStringNotContainsString(self::TITLE, $panel);
     }
 
+    /** Knowledge links to the task of every Finding, also when its card is gone or its id never was a card id. */
+    #[DataProvider('tasksWithoutACard')]
+    public function testTheTaskLinkOfAFindingOpensItsLearningPageWithoutACard(string $taskId, bool $board): void
+    {
+        if (!$board) {
+            unlink($this->root . '/.agent-loop/todo/board.md');
+            rmdir($this->root . '/.agent-loop/todo/cards');
+            rmdir($this->root . '/.agent-loop/todo');
+        }
+        $findingId = $this->finding((new ProjectLayout($this->root))->learningRoot(), $taskId, 'session-1');
+        $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+
+        $address = '/task/' . $taskId . '/learning';
+        self::assertStringContainsString('href="' . $address . '"', $this->main($app, '/knowledge/findings/' . $findingId));
+        $main = $this->main($app, $address);
+
+        self::assertStringContainsString('/knowledge/findings/' . $findingId, $main, 'The page lists what this task taught.');
+        self::assertStringContainsString('No card was found for this task.', $main);
+        self::assertStringNotContainsString('href="/task/' . $taskId, $main, 'The other task pages need a card.');
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function tasksWithoutACard(): iterable
+    {
+        yield 'card removed' => ['APP-9', true];
+        yield 'no card id' => ['GH-12-DOCS', true];
+        yield 'lower case id' => ['app-9', true];
+        yield 'no board' => ['APP-9', false];
+    }
+
+    public function testTheAddressOfATaskWithACardIgnoresCase(): void
+    {
+        $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
+        $this->card($app, 'APP-1');
+
+        self::assertStringContainsString('href="/task/APP-1/evidence"', $this->main($app, '/task/app-1/learning'));
+    }
+
     private function ladder(): Application
     {
         $app = new Application($this->root, dirname(__DIR__, 2) . '/templates');
@@ -129,23 +168,7 @@ final class LearningReturnLoopPageTest extends TestCase
         self::assertNotNull($session);
         $learningRoot = WorkflowLearningRoot::forRun($this->root, $run);
 
-        $finding = (new FindingCreator())->createValidated(
-            root: $learningRoot,
-            taskId: 'APP-1',
-            session: $session->id,
-            createdBy: 'maintainer',
-            scope: ['composer.json'],
-            observation: 'Downstream UI work required released owner APIs instead of dev-main coupling.',
-            evidence: [['type' => 'manual_verification', 'summary' => 'Verified against the downstream release flow.']],
-            hypothesis: 'Release the semantic owner first, then consume the stable contract.',
-            validatedConclusion: 'Cross-package UI work should consume a released owner API, not dev-main.',
-            confidence: 'high',
-            sensitivity: 'public',
-            classification: LearningClassification::ADD_LEARNING_NOTE,
-            patternKey: 'consumer.release_owner_before_integration',
-            validationCase: new ValidationCase('A downstream package needs a new owner capability.', 'The owner is released first.', 'The consumer proves compatibility without dev-main.'),
-        );
-        $findingId = $finding->finding->id;
+        $findingId = $this->finding($learningRoot, 'APP-1', $session->id);
 
         (new LearningNoteService())->publish(
             $learningRoot,
@@ -172,6 +195,26 @@ final class LearningReturnLoopPageTest extends TestCase
         self::assertSame(0, $this->frontDoor('enter', 'APP-2'));
 
         return new Application($this->root, dirname(__DIR__, 2) . '/templates');
+    }
+
+    private function finding(string $learningRoot, string $taskId, string $session): string
+    {
+        return (new FindingCreator())->createValidated(
+            root: $learningRoot,
+            taskId: $taskId,
+            session: $session,
+            createdBy: 'maintainer',
+            scope: ['composer.json'],
+            observation: 'Downstream UI work required released owner APIs instead of dev-main coupling.',
+            evidence: [['type' => 'manual_verification', 'summary' => 'Verified against the downstream release flow.']],
+            hypothesis: 'Release the semantic owner first, then consume the stable contract.',
+            validatedConclusion: 'Cross-package UI work should consume a released owner API, not dev-main.',
+            confidence: 'high',
+            sensitivity: 'public',
+            classification: LearningClassification::ADD_LEARNING_NOTE,
+            patternKey: 'consumer.release_owner_before_integration',
+            validationCase: new ValidationCase('A downstream package needs a new owner capability.', 'The owner is released first.', 'The consumer proves compatibility without dev-main.'),
+        )->finding->id;
     }
 
     private function card(Application $app, string $id): void

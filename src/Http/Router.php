@@ -43,8 +43,8 @@ final readonly class Router
         '/runner/cancel' => 'runner_cancel',
     ];
 
-    /** These need no card, so they take the task id exactly as agent-loop reports it (GH-12-DOCS, app-7). */
-    private const OWNER_TASK_ROUTES = ['approve', 'reject', 'review_ack', 'learning', 'attention', 'task_review_html', 'task_explanation_html'];
+    /** These need no card, so they take the task id exactly as its owner reports it (GH-12-DOCS, app-7). */
+    private const OWNER_TASK_ROUTES = ['approve', 'reject', 'review_ack', 'learning', 'attention', 'task_review_html', 'task_explanation_html', 'task_learning'];
 
     /** @return array{route: 'health'|'board'|'board_new'|'board_create'|'setup'|'knowledge'|'knowledge_dream'|'knowledge_dream_write'|'knowledge_finding'|'knowledge_proposal'|'knowledge_guidance'|'search'|'task'|'task_progress'|'task_progress_json'|'task_edit'|'task_update'|'task_move'|'task_archive'|'task_restore'|'task_claim'|'task_release'|'task_contract'|'task_contract_propose'|'task_learning'|'context'|'work'|'evidence'|'history'|'task_review_html'|'task_explanation_html'|'approve'|'reject'|'review_ack'|'learning'|'attention'|'runner_run'|'runner_resume'|'runner_cancel'|'setup_install'|'setup_remove'|'setup_sync_policy'|'setup_sync_git', task_id?: string, knowledge_id?: string, agent?: string} */
     public function match(Request $request): array

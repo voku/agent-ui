@@ -41,6 +41,14 @@ final readonly class TaskContextComposer
         );
     }
 
+    /** Null when the task has no card: the header states the card's title and lane, and links to pages that need it. */
+    public function forTaskWithCard(string $taskId): ?TaskContext
+    {
+        $card = $this->board->cardOrNull($taskId);
+
+        return $card === null ? null : $this->forCard($card);
+    }
+
     /**
      * Reuse a fresh workflow projection the caller already needed for this request.
      *

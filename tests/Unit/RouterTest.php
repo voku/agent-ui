@@ -39,7 +39,8 @@ final class RouterTest extends TestCase
         yield 'task restore' => [new Request('POST', '/task/abc-12/restore'), ['route' => 'task_restore', 'task_id' => 'ABC-12']];
         yield 'task contract' => [new Request('GET', '/task/abc-12/contract'), ['route' => 'task_contract', 'task_id' => 'ABC-12']];
         yield 'task contract propose' => [new Request('POST', '/task/abc-12/contract'), ['route' => 'task_contract_propose', 'task_id' => 'ABC-12']];
-        yield 'task learning' => [new Request('GET', '/task/abc-12/learning'), ['route' => 'task_learning', 'task_id' => 'ABC-12']];
+        yield 'task learning' => [new Request('GET', '/task/ABC-12/learning'), ['route' => 'task_learning', 'task_id' => 'ABC-12']];
+        yield 'task learning needs no card id' => [new Request('GET', '/task/GH-1588-CACHE/learning'), ['route' => 'task_learning', 'task_id' => 'GH-1588-CACHE']];
         yield 'context' => [new Request('GET', '/task/ABC-12/context'), ['route' => 'context', 'task_id' => 'ABC-12']];
         yield 'work' => [new Request('GET', '/task/ABC-12/work'), ['route' => 'work', 'task_id' => 'ABC-12']];
         yield 'evidence' => [new Request('GET', '/task/ABC-12/evidence'), ['route' => 'evidence', 'task_id' => 'ABC-12']];
@@ -79,13 +80,15 @@ final class RouterTest extends TestCase
             self::assertInstanceOf(\SplFileInfo::class, $file);
             // An output tag after a slash is an id; anywhere else in an address it is the query.
             $html = preg_replace('~(?<=/)<\?=.*?\?>~s', 'ABC-12', (string) file_get_contents($file->getPathname()));
-            preg_match_all('~href="(/[^"?<\#\']*)["?<\#]~', (string) $html, $matches);
+            preg_match_all('~(?:href|src)="(/[^"?<\#\']*)["?<\#]~', (string) $html, $matches);
             foreach ($matches[1] as $path) {
                 $links[$path] = substr($file->getPathname(), strlen($templates) + 1);
             }
         }
 
-        self::assertArrayHasKey('/task/ABC-12/progress', $links);
+        foreach (['progress', 'review.html', 'explanation.html'] as $page) {
+            self::assertArrayHasKey('/task/ABC-12/' . $page, $links);
+        }
         foreach ($links as $path => $template) {
             try {
                 (new Router())->match(new Request('GET', $path));

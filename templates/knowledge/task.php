@@ -1,13 +1,14 @@
 <?php
 use voku\AgentLearning\Catalog\TaskLearningProjection;
 use voku\AgentUi\Feature\Knowledge\DeliveredPrecedents;
+use voku\AgentUi\Feature\Task\TaskContext;
 use voku\AgentUi\Integration\AgentLearning\TaskPrecedentSnapshot;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 $t ??= TemplateRenderer::english();
 $plain ??= TemplateRenderer::englishPlainText();
 $stateLabel ??= TemplateRenderer::englishStateLabel();
-/** @var array{learning: TaskLearningProjection, precedents: TaskPrecedentSnapshot, delivered: DeliveredPrecedents, downstream_deliveries?: array<string, list<string>>} $model */
+/** @var array{task_context: ?TaskContext, learning: TaskLearningProjection, precedents: TaskPrecedentSnapshot, delivered: DeliveredPrecedents, downstream_deliveries?: array<string, list<string>>} $model */
 $learning = $model['learning'];
 $taskContext = $model['task_context'];
 $precedents = $model['precedents'];
@@ -18,9 +19,12 @@ $nav = null;
 $projectLabel = $model['project_label'] ?? null;
 require __DIR__ . '/../layout/header.php';
 ?>
-<p class="crumbs"><a href="/board"><?= $t('Board') ?></a><span>/</span><a href="/task/<?= TemplateRenderer::escape($learning->taskId) ?>"><?= TemplateRenderer::escape($learning->taskId) ?></a><span>/</span><?= $t('Learning') ?></p>
+<p class="crumbs"><a href="/board"><?= $t('Board') ?></a><span>/</span><?php if ($taskContext === null): ?><?= TemplateRenderer::escape($learning->taskId) ?><?php else: ?><a href="/task/<?= TemplateRenderer::escape($learning->taskId) ?>"><?= TemplateRenderer::escape($learning->taskId) ?></a><?php endif; ?><span>/</span><?= $t('Learning') ?></p>
+<?php if ($taskContext !== null): ?>
 <?php $taskNavCurrent = '/learning'; require __DIR__ . '/../layout/task-context.php'; ?>
+<?php endif; ?>
 <div class="page-head"><h1><?= $t('What this task taught us') ?></h1><p class="lede"><?= $t('Lineage appears here only where its owner recorded it: agent-learning for Findings, notes and what became durable, and agent-recall-compiler for which precedents were delivered to this task. Missing links remain unknown rather than being guessed from filenames or text.') ?></p></div>
+<?php if ($taskContext === null): ?><p class="note" role="status"><?= $t('No card was found for this task. Its other pages need one, so they are not linked here.') ?></p><?php endif; ?>
 <p class="eyebrow"><?= $t('Findings') ?></p><section class="panel"><?php if ($learning->findings === []): ?><p class="empty"><?= $t('No Learning Finding is linked to this task.') ?></p><?php else: ?><div class="stack"><?php foreach ($learning->findings as $finding): ?><article><div class="action__head"><a class="mono" href="/knowledge/findings/<?= TemplateRenderer::escape($finding->id) ?>"><?= TemplateRenderer::escape($finding->id) ?></a><span class="pill pill--<?= TemplateRenderer::escape(Presentation::tone($finding->status)) ?>"><?= TemplateRenderer::escape($stateLabel($finding->status)) ?></span></div><p class="small" style="margin:6px 0 0"><?= TemplateRenderer::escape($finding->observation) ?></p></article><?php endforeach; ?></div><?php endif; ?></section>
 <p class="eyebrow"><?= $t('Learning notes') ?></p><section class="panel"><?php if (!$precedents->isAvailable()): ?><p class="empty" role="status"><?= match ($precedents->status) {
     TaskPrecedentSnapshot::NO_LEARNING => TemplateRenderer::escape($plain('This project has no Learning root, so no notes can be listed.')),
