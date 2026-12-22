@@ -10,7 +10,7 @@ use voku\AgentKanban\Exception\ValidationException;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 
 /**
- * A repository scaffolded by `agent-loop init scaffold` keeps its board below
+ * A repository scaffolded by `agent-loop setup scaffold` keeps its board below
  * the state root. Spelling `<project root>/todo` here instead of asking
  * agent-loop's layout owner made every page of the control plane answer 500.
  */

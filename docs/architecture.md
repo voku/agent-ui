@@ -34,7 +34,7 @@ and the policy that admits it come from; enhanced controls stay hidden until it
 runs.
 
 The board is read through `agent-loop`'s `ProjectLayout::boardRoot()` rather than
-a path spelled here, so a repository scaffolded by `agent-loop init scaffold` —
+a path spelled here, so a repository scaffolded by `agent-loop setup scaffold` —
 which keeps its board below the state root — is read correctly.
 
 ## Architecture and boundaries
