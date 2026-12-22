@@ -166,7 +166,6 @@ final readonly class WorkflowProgressAction
                 'next_action_kind_label' => $this->templates->stateLabel($progress->nextActionKind),
                 'next_action_kind_tone' => Presentation::tone($progress->nextActionKind),
                 'next_action_hint' => $this->templates->nextActionHint($progress->nextActionKind),
-                'command_reference' => Presentation::commandReference($progress->nextAction),
                 'has_human_decision' => $decisions->actions !== [] || $pendingAttention !== null || $progress->decisionCard !== null,
                 'decision_html' => $decisionHtml,
                 'decision_digest' => hash('sha256', $decisionHtml),

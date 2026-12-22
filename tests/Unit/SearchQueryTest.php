@@ -22,7 +22,6 @@ final class SearchQueryTest extends TestCase
             'multi-word term is kept whole' => ['guidance owner boundary', 'guidance', 'owner boundary'],
             'find means everywhere' => ['/find memory', null, 'memory'],
             'a bare scope browses that scope' => ['/task', 'task', ''],
-            'symbol' => ['symbol WorkflowProgressProjector', 'symbol', 'WorkflowProgressProjector'],
         ];
     }
 
@@ -75,7 +74,7 @@ final class SearchQueryTest extends TestCase
 
     public function testTheScopeWordsAreTheOnlyOnesTheUiHasAScopeFor(): void
     {
-        self::assertSame(['task', 'finding', 'proposal', 'guidance', 'symbol', 'code', 'prompt'], SearchQuery::SCOPES);
+        self::assertSame(['task', 'finding', 'proposal', 'guidance'], SearchQuery::SCOPES);
     }
 
     public function testNothingTypedIsEmptyAndSearchesNothing(): void
@@ -84,14 +83,6 @@ final class SearchQueryTest extends TestCase
         self::assertTrue(SearchQuery::parse('   ')->isEmpty());
         self::assertTrue(SearchQuery::parse('/find')->isEmpty());
         self::assertFalse(SearchQuery::parse('/task')->isEmpty());
-    }
-
-    public function testCodeScopesAskForATermInsteadOfListingTheIndex(): void
-    {
-        self::assertTrue(SearchQuery::parse('symbol')->needsTerm());
-        self::assertTrue(SearchQuery::parse('/code')->needsTerm());
-        self::assertFalse(SearchQuery::parse('symbol Foo')->needsTerm());
-        self::assertFalse(SearchQuery::parse('task')->needsTerm());
     }
 
     public function testAQueryPastTheLimitIsRefusedNotTruncated(): void

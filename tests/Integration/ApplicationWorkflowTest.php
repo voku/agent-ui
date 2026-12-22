@@ -269,9 +269,6 @@ final class ApplicationWorkflowTest extends TestCase
         self::assertSame(200, $taskResponse->status);
         self::assertStringContainsString('Build login system', $taskResponse->body);
         self::assertStringContainsString('Edit card', $taskResponse->body);
-        // The Map stays reachable from the masthead's "More"; the task page no longer
-        // competes with its own next action by offering a way into the code first.
-        self::assertStringContainsString('href="/map"', $taskResponse->body);
         self::assertStringContainsString('History', $taskResponse->body);
         self::assertStringContainsString('href="/task/APP-1/history"', $taskResponse->body);
         self::assertStringContainsString('Move to READY', $taskResponse->body);
@@ -325,10 +322,7 @@ final class ApplicationWorkflowTest extends TestCase
         // navigable "approved scope" before Loop records human approval.
         $candidateWorkResponse = $app->handle(new Request('GET', '/task/APP-1/work'));
         self::assertSame(200, $candidateWorkResponse->status);
-        self::assertStringContainsString('Work ↔ Architecture', $candidateWorkResponse->body);
-        self::assertStringContainsString('Loop · approved scope', $candidateWorkResponse->body);
-        self::assertStringContainsString('No approved Contract scope is available to navigate.', $candidateWorkResponse->body);
-        self::assertStringNotContainsString('/map?q=src%2FAuth%2F', $candidateWorkResponse->body);
+        self::assertStringContainsString('<span class="pill pill--attention">candidate</span>', $candidateWorkResponse->body);
 
         // 10. POST /task/APP-1/approve approves the contract
         $approveResponse = $app->handle(new Request('POST', '/task/APP-1/approve', body: [
@@ -345,97 +339,11 @@ final class ApplicationWorkflowTest extends TestCase
         self::assertStringContainsString('Contract Approved', $taskApprovedResponse->body);
         self::assertStringContainsString('Approved by <strong>lead-engineer</strong>', $taskApprovedResponse->body);
 
-        // 12. Work connects Loop-owned approved scope to Map navigation without
-        // merging it with Git observation or deriving an impact result in the UI.
+        // 12. Work shows the scope that Loop approved beside what Git observes.
         $workResponse = $app->handle(new Request('GET', '/task/APP-1/work'));
         self::assertSame(200, $workResponse->status);
-        self::assertStringContainsString('Work ↔ Architecture', $workResponse->body);
-        self::assertStringContainsString('Loop · approved scope', $workResponse->body);
-        self::assertStringContainsString('Git · changed paths', $workResponse->body);
-        self::assertStringContainsString('/map?q=src%2FAuth%2F', $workResponse->body);
-        self::assertStringContainsString('/map/graph', $workResponse->body);
+        self::assertStringContainsString('Repository observation', $workResponse->body);
+        self::assertStringContainsString('<code>src/Auth/</code>', $workResponse->body);
     }
 
-    public function testCommandsReferenceRouteDispatchesAndRendersCatalog(): void
-    {
-        $app = new Application($this->root, $this->templates);
-
-        $response = $app->handle(new Request('GET', '/commands'));
-        self::assertSame(200, $response->status);
-        self::assertStringContainsString('Commands Reference', $response->body);
-        self::assertStringContainsString('enter', $response->body);
-        self::assertStringContainsString('finish', $response->body);
-        self::assertStringContainsString('quick', $response->body);
-
-        $filtered = $app->handle(new Request('GET', '/commands', query: ['group' => 'workflow']));
-        self::assertSame(200, $filtered->status);
-        self::assertStringContainsString('enter', $filtered->body);
-    }
-
-    /**
-     * The workbench answers the live preview with the result region alone.
-     *
-     * It is the same POST and the same owner calls as Generate, so the preview
-     * is the exact prompt Generate would print, and a refusal arrives as the
-     * owner's reasons rather than as a page the script would have to pick apart.
-     */
-    public function testPromptWorkbenchServesTheResultFragmentForTheLivePreview(): void
-    {
-        $app = new Application($this->root, $this->templates);
-        $body = [
-            'task_id' => 'APP-7',
-            'goal' => 'Stop the workbench from jumping',
-            'recipe' => 'discovery-first',
-            'action' => 'generate',
-        ];
-
-        $page = $app->handle(new Request('POST', '/prompts', body: $body));
-        $fragment = $app->handle(new Request('POST', '/prompts', body: $body + ['_fragment' => 'result']));
-
-        self::assertSame(200, $fragment->status);
-        self::assertStringNotContainsString('<html', $fragment->body);
-        self::assertStringNotContainsString('class="masthead"', $fragment->body);
-        self::assertStringContainsString('id="workbench-prompt"', $fragment->body);
-        self::assertStringContainsString('data-copy-target="workbench-prompt"', $fragment->body);
-        preg_match('/sha256:([0-9a-f]{64})/', $fragment->body, $digest);
-        $promptDigest = $digest[1] ?? null;
-        self::assertIsString($promptDigest);
-        self::assertStringContainsString('sha256:' . $promptDigest, $page->body, 'Preview and Generate must print the same prompt digest');
-
-        $refused = $app->handle(new Request('POST', '/prompts', body: ['recipe' => 'discovery-first', 'action' => 'generate', '_fragment' => 'result']));
-        self::assertSame(400, $refused->status);
-        self::assertStringContainsString('Prompt not generated', $refused->body);
-        self::assertStringNotContainsString('id="workbench-prompt"', $refused->body);
-        self::assertStringNotContainsString('data-copy-target="workbench-prompt"', $refused->body);
-    }
-
-    /**
-     * Every recipe's owner-declared fields are on the page, but only the chosen
-     * recipe's are enabled, so a shared argument name is never submitted twice.
-     * Each submit targets the region it changes, so a reader without the
-     * script lands on the result rather than back at the top of the page.
-     */
-    public function testPromptWorkbenchRendersEveryRecipeFieldsetWithOnlyTheSelectedOneEnabled(): void
-    {
-        $app = new Application($this->root, $this->templates);
-
-        $page = $app->handle(new Request('POST', '/prompts', body: [
-            'task_id' => 'APP-7',
-            'goal' => 'x',
-            'recipe' => 'discovery-first',
-            'action' => 'select',
-        ]))->body;
-
-        $fieldsets = preg_match_all('/<fieldset class="recipe-fields" data-recipe-fields="([^"]+)"([^>]*)>/', $page, $matches, PREG_SET_ORDER);
-        self::assertGreaterThan(1, $fieldsets);
-        foreach ($matches as [, $recipeId, $attributes]) {
-            if ($recipeId === 'discovery-first') {
-                self::assertStringNotContainsString('disabled', $attributes);
-            } else {
-                self::assertStringContainsString('hidden disabled', $attributes);
-            }
-        }
-        self::assertStringContainsString('formaction="/prompts#recipe-fields"', $page);
-        self::assertStringContainsString('formaction="/prompts#prompt-result"', $page);
-    }
 }

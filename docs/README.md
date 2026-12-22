@@ -6,7 +6,7 @@ into the reference material that lives under `docs/`.
 ## Using agent-ui
 
 - [Running agent-ui and its pages](usage.md): install, run options, the development run, every route and the implemented roadmap status.
-- [Owner-backed views](owner-backed-views.md): Setup, context, work, knowledge, execution modes, evidence/history and the Map code search and visualization, with the owner each one reads.
+- [Owner-backed views](owner-backed-views.md): Setup, context, work, knowledge, execution modes and evidence/history, with the owner each one reads.
 
 ## How it is built
 

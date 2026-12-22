@@ -21,7 +21,6 @@
 /SECURITY.md export-ignore
 /docs export-ignore
 /renovate.json export-ignore
-/tools/architecture-evidence-dogfood.php export-ignore
 /tools/dogfood export-ignore
 /tools/perf export-ignore
 /tools/rendered export-ignore

@@ -24,8 +24,7 @@ final class BoardProjectionGateway
      *
      * Resolving it walks the whole board tree, archive included, to refuse a
      * symbolic link. One request builds one gateway, so the walk now runs once
-     * per request instead of once per card: the coordination page looks up a
-     * card for every governed task, and with a thousand card files each walk
+     * per request instead of once per card: with a thousand card files each walk
      * cost more than a millisecond.
      */
     private ?string $boardRoot = null;

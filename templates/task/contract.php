@@ -2,19 +2,17 @@
 use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentUi\Feature\Task\ContractScopeImpact;
 use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
-use voku\AgentUi\Integration\AgentMap\MapReadinessSnapshot;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
 $t ??= TemplateRenderer::english();
 $plain ??= TemplateRenderer::englishPlainText();
 $stateLabel ??= TemplateRenderer::englishStateLabel();
-/** @var array{card: CardSnapshot, contract: ?TaskContract, scope_impact: ContractScopeImpact, map_readiness: MapReadinessSnapshot, csrf_token: string} $model */
+/** @var array{card: CardSnapshot, contract: ?TaskContract, scope_impact: ContractScopeImpact, map_stale: bool, csrf_token: string} $model */
 $card = $model['card'];
 $taskContext = $model['task_context'];
 $contract = $model['contract'];
 $scopeImpact = $model['scope_impact'];
-$mapReadiness = $model['map_readiness'];
 $csrf = $model['csrf_token'];
 
 $title = $plain('Contract') . ' · ' . $card->id . ' · ' . $card->title . ' · agent-ui';
@@ -159,7 +157,7 @@ require __DIR__ . '/../layout/header.php';
 
             <div class="table-scroll" style="margin-top:12px">
                 <table class="table">
-                    <thead><tr><th><?= $t('Declared path') ?></th><th><?= $t('Reaches outside scope') ?></th><th><?= $t('Inside') ?></th><th><?= $t('Continue') ?></th></tr></thead>
+                    <thead><tr><th><?= $t('Declared path') ?></th><th><?= $t('Reaches outside scope') ?></th><th><?= $t('Inside') ?></th></tr></thead>
                     <tbody>
                     <?php foreach ($scopeImpact->entries as $entry): ?>
                         <tr>
@@ -173,7 +171,7 @@ require __DIR__ . '/../layout/header.php';
                                     <span class="small"><strong><?= (int) $entry->reachedOutsideScopeCount ?></strong></span>
                                     <div class="stack" style="margin-top:4px">
                                         <?php foreach ($entry->reachedOutsideScope as $reached): ?>
-                                            <code class="small"><a href="/map/source?path=<?= rawurlencode($reached) ?>"><?= TemplateRenderer::escape($reached) ?></a></code>
+                                            <code class="small"><?= TemplateRenderer::escape($reached) ?></code>
                                         <?php endforeach; ?>
                                     </div>
                                     <?php if ($entry->listTruncated()): ?>
@@ -188,11 +186,6 @@ require __DIR__ . '/../layout/header.php';
                                 <?php endif; ?>
                             </td>
                             <td class="small faint"><?= $entry->indexed ? (int) $entry->reachedInsideScopeCount : '&mdash;' ?></td>
-                            <td>
-                                <?php if ($entry->indexed): ?>
-                                    <a class="btn btn--small" href="/map/source?path=<?= rawurlencode($entry->path) ?>"><?= $t('Source') ?></a>
-                                <?php endif; ?>
-                            </td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -208,7 +201,7 @@ require __DIR__ . '/../layout/header.php';
             <?php if ($scopeImpact->anyImpactTruncated): ?>
                 <p class="note"><?= $t('At least one traversal hit agent-map\'s node bound, so the reached set is a lower bound rather than a complete one.') ?></p>
             <?php endif; ?>
-            <?php if ($mapReadiness->status === 'stale'): ?>
+            <?php if ($model['map_stale']): ?>
                 <p class="note"><?= $t('The indexed snapshot is behind the working tree. Refresh agent-map before treating this reach as current.') ?></p>
             <?php endif; ?>
         </section>

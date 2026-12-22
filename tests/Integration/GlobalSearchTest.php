@@ -9,7 +9,6 @@ use RuntimeException;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Feature\Search\GlobalSearch;
 use voku\AgentUi\Http\Request;
-use voku\AgentUi\Integration\AgentMap\CodeSearchGateway;
 use voku\AgentUi\Security\CsrfTokenManager;
 
 /**
@@ -129,9 +128,7 @@ final class GlobalSearchTest extends TestCase
         self::assertStringContainsString('has no Learning root', $page);
         self::assertStringContainsString('This is not the same as no matches.', $page);
         // Nor does it hide in the folded "searched, no matches" list.
-        $folded = $this->section($page, 'search-empty');
-        self::assertStringNotContainsString('Findings', $folded);
-        self::assertStringNotContainsString('Proposals', $folded);
+        self::assertStringNotContainsString('id="search-empty"', $page);
     }
 
     public function testASourceThatWasAskedAndFoundNothingSaysSoUnderItsOwner(): void
@@ -210,32 +207,6 @@ final class GlobalSearchTest extends TestCase
     }
 
     /**
-     * The Code panel names what agent-map said, not the identifier it filed it under.
-     *
-     * agent-map gives a machine reason (`map_missing`) and a readable failure
-     * beside it. Showing only the code leaves a developer to look up what it
-     * means; the readable sentence comes first and the code stays beside it as
-     * the owner's own identifier.
-     */
-    public function testAnUnavailableCodeIndexShowsTheOwnersReadableFailureAndKeepsItsCode(): void
-    {
-        $app = $this->applicationWithCards(['APP-1' => 'Build login system']);
-        $readiness = (new CodeSearchGateway($this->root))->readiness();
-        self::assertNotNull($readiness->failure, 'the fixture must leave agent-map with something to say');
-        self::assertNotNull($readiness->reason);
-
-        $section = $this->section($this->search($app, 'code login'), 'search-code');
-
-        self::assertStringContainsString(htmlspecialchars($readiness->failure, ENT_QUOTES), $section);
-        self::assertStringContainsString($readiness->reason, $section, 'the owner\'s identifier stays visible beside the sentence');
-        self::assertLessThan(
-            (int) strpos($section, $readiness->reason),
-            (int) strpos($section, htmlspecialchars($readiness->failure, ENT_QUOTES)),
-            'the readable sentence leads',
-        );
-    }
-
-    /**
      * Whether a Proposal is guidance is agent-learning's projection to answer.
      */
     public function testGuidanceIsWhateverAgentLearningProjectsAndLinksToBothViews(): void
@@ -276,115 +247,6 @@ final class GlobalSearchTest extends TestCase
         self::assertStringContainsString('href="/knowledge/proposals/proposal.2026-03-01.002"', $combined);
         self::assertStringContainsString('href="/knowledge/proposals/proposal.2026-03-01.003"', $combined);
         self::assertSame(1, substr_count($combined, '>Guidance</a>'), 'only the one the owner projects as guidance');
-    }
-
-    public function testAnIndexTheOwnerCallsStaleStillAnswersButSaysItMayBeIncomplete(): void
-    {
-        // The index goes in first: the Map locator chooses its root when the
-        // Application is built, and the real entry point builds one per request.
-        $this->indexedClass('OrderProcessor');
-        $hit = 'href="/map/symbol?id=class%3AOrderProcessor"';
-
-        $fresh = $this->search($this->applicationWithCards(['APP-1' => 'Build login system']), 'symbol OrderProcessor');
-        self::assertStringContainsString($hit, $fresh, 'the hit itself, not just the query echoed back');
-        self::assertStringNotContainsString('Possibly incomplete', $fresh);
-
-        // The source moves on after the map was built.
-        file_put_contents($this->root . '/src/OrderProcessor.php', "<?php\n// edited after indexing\nfinal class OrderProcessor {}\n");
-        $app = new Application($this->root, $this->templates);
-
-        $stale = $this->search($app, 'symbol OrderProcessor');
-        self::assertStringContainsString($hit, $stale, 'stale is not broken: it still answers');
-        self::assertStringContainsString('Possibly incomplete.', $stale);
-        self::assertStringContainsString('index as stale', $stale);
-
-        $none = $this->search($app, 'symbol NothingLikeThis');
-        self::assertStringNotContainsString('class%3A', $none);
-        $folded = $this->section($none, 'search-empty');
-        self::assertStringContainsString('Symbols', $folded);
-        self::assertStringContainsString('possibly incomplete', $folded, '"no matches" from a stale index is a weaker claim');
-    }
-
-    /**
-     * agent-map caps what it returns, so this page asks for one more than it shows.
-     *
-     * That extra record is the only way to say "there is more" without being
-     * handed the whole index - and the count it gives is a lower bound, which the
-     * page must not print as if it were the total.
-     */
-    public function testSymbolTruncationIsReportedAsALowerBoundNotATotal(): void
-    {
-        $this->indexedClasses('Widget', GlobalSearch::COMBINED_LIMIT + 2);
-        $app = $this->applicationWithCards(['APP-1' => 'Build login system']);
-
-        $page = $this->search($app, 'Widget');
-
-        self::assertStringContainsString('Showing ' . GlobalSearch::COMBINED_LIMIT . ' of more than ' . GlobalSearch::COMBINED_LIMIT, $page);
-        self::assertSame(GlobalSearch::COMBINED_LIMIT, substr_count($this->section($page, 'search-symbol'), 'class="search-hit"'));
-        self::assertStringContainsString('/search?q=symbol%20Widget', $page);
-    }
-
-    public function testExactlyAsManySymbolsAsTheLimitIsNotCalledTruncated(): void
-    {
-        $this->indexedClasses('Widget', GlobalSearch::COMBINED_LIMIT);
-        $app = $this->applicationWithCards(['APP-1' => 'Build login system']);
-
-        $page = $this->search($app, 'Widget');
-
-        self::assertStringContainsString(GlobalSearch::COMBINED_LIMIT . ' matches.', $page);
-        self::assertStringNotContainsString('Showing', $page);
-    }
-
-    public function testMissingCodeIndexIsUnavailableNotEmpty(): void
-    {
-        $app = $this->applicationWithCards(['APP-1' => 'Build login system']);
-
-        $page = $this->search($app, 'symbol OrderProcessor');
-
-        self::assertStringContainsString('Unavailable — not searched.', $page);
-        self::assertStringContainsString('agent-map', $page);
-    }
-
-    /**
-     * Chunk search returns the symbols the combined view already shows, with previews.
-     *
-     * Running both would put one record on the page twice under two owners' names
-     * for the same fact, so chunks are searched only when asked for - and the
-     * combined view says where to ask.
-     */
-    public function testCodeChunksAreSearchedOnlyWhenAskedFor(): void
-    {
-        $app = $this->applicationWithCards(['APP-1' => 'Build login system']);
-
-        $combined = $this->search($app, 'login');
-        self::assertStringNotContainsString('id="search-code"', $combined);
-        self::assertStringContainsString('Code chunks are not searched in the combined view', $combined);
-        self::assertStringContainsString('/search?q=code%20login', $combined);
-
-        $code = $this->search($app, 'code login');
-        self::assertStringContainsString('id="search-code"', $code);
-        self::assertStringNotContainsString('id="search-task"', $code);
-    }
-
-    public function testCodeScopesAskForATermInsteadOfListingTheIndex(): void
-    {
-        $app = $this->applicationWithCards(['APP-1' => 'Build login system']);
-
-        $page = $this->search($app, 'symbol');
-
-        self::assertStringContainsString('needs something to look for', $page);
-        self::assertStringNotContainsString('search-hit', $page);
-    }
-
-    public function testPromptRecipesAreSearchedAndSendYouToTheWorkbench(): void
-    {
-        $app = $this->applicationWithCards(['APP-1' => 'Build login system']);
-
-        $page = $this->search($app, 'prompt review');
-
-        self::assertStringContainsString('agent-recall-compiler', $page);
-        self::assertStringContainsString('href="/prompts"', $page);
-        self::assertStringContainsString('select it on the Prompt Workbench', $page);
     }
 
     /**
@@ -443,7 +305,7 @@ final class GlobalSearchTest extends TestCase
     {
         $app = $this->applicationWithCards(['APP-1' => 'Build login system']);
 
-        foreach (['/', '/board', '/task/APP-1', '/knowledge', '/map', '/prompts', '/commands', '/setup', '/search'] as $path) {
+        foreach (['/', '/board', '/task/APP-1', '/knowledge', '/setup', '/search'] as $path) {
             $page = $app->handle(new Request('GET', $path))->body;
             self::assertStringContainsString('<form class="masthead-search" role="search" action="/search" method="get">', $page, $path);
             self::assertStringContainsString('<label class="visually-hidden" for="global-search">', $page, $path);
@@ -530,33 +392,6 @@ final class GlobalSearchTest extends TestCase
         $end = strpos($page, '</section>', $start);
 
         return substr($page, $start, ($end === false ? strlen($page) : $end) - $start);
-    }
-
-    private function indexedClass(string $name): void
-    {
-        $sha = $this->fixture->writeFile('src/' . $name . '.php', "<?php\nfinal class " . $name . " {}\n");
-        $this->fixture->writeMap([[
-            'path' => 'src/' . $name . '.php',
-            'sha256' => $sha,
-            'namespace' => '',
-            'symbols' => [MapFixture::classSymbol($name, $name, 2, 2)],
-        ]]);
-    }
-
-    private function indexedClasses(string $prefix, int $count): void
-    {
-        $files = [];
-        for ($index = 1; $index <= $count; $index++) {
-            $name = $prefix . $index;
-            $sha = $this->fixture->writeFile('src/' . $name . '.php', "<?php\nfinal class " . $name . " {}\n");
-            $files[] = [
-                'path' => 'src/' . $name . '.php',
-                'sha256' => $sha,
-                'namespace' => '',
-                'symbols' => [MapFixture::classSymbol($name, $name, 2, 2)],
-            ];
-        }
-        $this->fixture->writeMap($files);
     }
 
     private function writeFinding(string $id, string $taskId, string $observation): void

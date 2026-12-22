@@ -120,7 +120,7 @@ final class ContractScopeImpactTest extends TestCase
 
         self::assertStringContainsString('What this scope reaches', $body);
         self::assertStringContainsString('1 file outside the declared scope can notice this change', $body);
-        self::assertStringContainsString('/map/source?path=src%2FKernel.php', $body);
+        self::assertStringContainsString('<code class="small">src/Kernel.php</code>', $body);
         self::assertStringContainsString('not indexed by agent-map', $body);
         self::assertStringContainsString('an absent projection, not a claim that nothing depends on them', $body);
         // The observation must never read as a judgement about the Contract.
@@ -182,7 +182,7 @@ final class ContractScopeImpactTest extends TestCase
             'card' => new CardSnapshot('UI-1', 'Fixture task', 'doing', 'in_progress', '', '', '', null, null, ''),
             'contract' => $contract,
             'scope_impact' => ContractScopeImpact::compose($map, $contract),
-            'map_readiness' => $map->readiness(),
+            'map_stale' => $map->isStale(),
             'csrf_token' => 'token',
             'task_context' => new TaskContext('UI-1', 'Fixture task', 'doing', 'incomplete', 'agent-loop enter UI-1', 'command'),
         ]);

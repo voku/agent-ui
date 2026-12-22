@@ -283,7 +283,7 @@ final readonly class TaskAction
             'card' => $card,
             'contract' => $contract,
             'scope_impact' => ContractScopeImpact::compose($this->map, $contract),
-            'map_readiness' => $this->map->readiness(),
+            'map_stale' => $this->map->isStale(),
             'csrf_token' => $this->csrf->token(),
             'task_context' => $this->taskContext->forCard($card),
         ]));

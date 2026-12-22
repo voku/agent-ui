@@ -76,7 +76,7 @@ final class ContractScopeImpactBoundedHeadlineTest extends TestCase
             'card' => new CardSnapshot('UI-BOUND', 'Bounded scope fixture', 'doing', 'in_progress', '', '', '', null, null, ''),
             'contract' => $contract,
             'scope_impact' => $impact,
-            'map_readiness' => $map->readiness(),
+            'map_stale' => $map->isStale(),
             'csrf_token' => 'token',
             'task_context' => new TaskContext('UI-1', 'Fixture task', 'doing', 'incomplete', 'agent-loop enter UI-1', 'command'),
         ]);

@@ -76,19 +76,41 @@ requests; agent-ui does not infer the scheme from `X-Forwarded-Proto`.
 
 ## Pages
 
-The primary navigation holds the **Board** and **Knowledge**; **More** holds the
-map, prompts, commands and setup. The current page is marked in the navigation,
-and all links work without JavaScript.
+The navigation holds the **Board**, **Knowledge** and **Setup**. The current page
+is marked there, and all links work without JavaScript.
 
 | Route | What it shows |
 | --- | --- |
 | `/` | The board. **Needs you** on top lists every task agent-loop reports as waiting on a human, with one decision open: the owner's decision brief and the form that records the answer (`?decide={id}` opens another one). The state on a card links there too: review acknowledgements and Learning decisions, which agent-loop leaves to the agent, open that way. Below it are the cards in their lanes, a text filter and quick filters for what needs you, runs, is blocked or disagrees with the workflow. Tasks without a card are listed below the lanes; a project without a board shows its decisions and tasks all the same. `/board` is the same page. |
-| `/search` | Read-only global search over what the owners publish (tasks, Findings, Proposals and Guidance, symbols and code, prompt recipes). Reachable from every page's header; `/` focuses it when scripts are on. |
+| `/search` | Read-only global search over what the owners publish (tasks, Findings, Proposals and Guidance). Reachable from every page's header; `/` focuses it when scripts are on. |
 | `/setup` | Host runtime/integration state and only the setup operations the owner reports as legal. |
 | `/knowledge` | Durable Learning/Knowledge browsing through `agent-learning`. |
-| `/map`, `/map/source`, `/map/impact` | Code search, hash-verified source windows and reverse-dependency impact, driven by `agent-map`. |
 | `/task/{id}` | Task page with an owner-reference ribbon of every artifact agent-loop projects. |
-| `/task/{id}/progress`, `/contract`, `/context`, `/work`, `/evidence`, `/history`, `/prompts`, `/learning`, `/edit` | Task views; every one carries the same grouped navigation. `/task/{id}/handoff` redirects to the task's Prompt Workbench. |
+| `/task/{id}/progress`, `/contract`, `/context`, `/work`, `/evidence`, `/history`, `/learning`, `/edit` | Task views; every one carries the same grouped navigation. |
+
+### Commands, code and prompts
+
+agent-ui has no pages for these. The terminal answers instead:
+
+```bash
+vendor/bin/agent-loop commands                     # all commands with their usage
+vendor/bin/agent-loop map build                    # index the code once; "map refresh" updates it
+vendor/bin/agent-loop map query UserService        # where a symbol is and what it offers
+vendor/bin/agent-loop map callers 'UserService::save'
+vendor/bin/agent-loop enter <task-id>              # the next action of a task
+```
+
+The Contract page reads the same map to show which files a change affects.
+
+A prompt recipe is written to a file. This one ends up in `/tmp/prompt/system.md`:
+
+```bash
+vendor/bin/agent-loop recall compile --task PROMPT --output-dir /tmp/prompt \
+  --operating-prompt-source bundled --operating-prompt '{"id":"deletion-first"}'
+```
+
+No command lists the recipes. Their ids are in
+`vendor/voku/agent-recall-compiler/resources/skills/agent-recall-consumer/operating-prompts.json`.
 
 `/search` keeps each owner's results apart, in the owner's order, with no score,
 and reports an owner it could not ask as unavailable rather than as "no matches".
@@ -176,12 +198,11 @@ archive as `dropped` retires the Run as abandoned in the same way.
 The v0.1 → v0.10 control-plane roadmap is implemented:
 
 - read-only workflow/board/task views;
-- typed human decisions and guided coding-agent handoff;
+- typed human decisions;
 - optional typed Runner controls, with Runner observation kept separate from workflow authority;
 - readable evidence, review and audit history;
 - repository Setup backed by `agent-loop`'s typed setup service, including stale-plan-bound install/update/remove plus policy/Git sync;
 - persisted Recall context explainability with selected/excluded Guidance, hard constraints, omissions and integrity state;
 - approved-work/scope-drift/review transparency from the typed workflow projection;
 - bounded durable Learning/Knowledge browsing through `agent-learning`;
-- one start page: the decisions that wait on a human, with their forms, above the board;
-- a code search and code visualization surface driven by `agent-map`: hybrid chunk search with visible channel provenance, hash-verified source windows, and a bounded reverse-dependency impact projection.
+- one start page: the decisions that wait on a human, with their forms, above the board.

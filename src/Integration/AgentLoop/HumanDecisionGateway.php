@@ -222,7 +222,11 @@ final readonly class HumanDecisionGateway
 
     public function acknowledgeReview(string $taskId, string $reportSha256, string $actor): void
     {
-        $this->service->acknowledgeReview($taskId, $reportSha256, $actor);
+        try {
+            $this->service->acknowledgeReview($taskId, $reportSha256, $actor);
+        } catch (\RuntimeException $exception) {
+            throw new RequestRejected('Review acknowledgement refused by agent-loop: %s', [$exception->getMessage()], $exception);
+        }
     }
 
     public function recordLearning(
@@ -232,7 +236,11 @@ final readonly class HumanDecisionGateway
         string $reason,
         ?string $followUpRef,
     ): void {
-        $this->service->recordLearning($taskId, $decision, $actor, $reason, followUpRef: $followUpRef);
+        try {
+            $this->service->recordLearning($taskId, $decision, $actor, $reason, followUpRef: $followUpRef);
+        } catch (\RuntimeException $exception) {
+            throw new RequestRejected('Learning decision refused by agent-loop: %s', [$exception->getMessage()], $exception);
+        }
     }
 
     public function pendingAttention(string $taskId): ?AttentionRequest

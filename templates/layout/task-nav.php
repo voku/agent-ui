@@ -6,10 +6,9 @@ use voku\AgentUi\View\TemplateRenderer;
  * One navigation for every route a task has, ordered by how a task is worked.
  *
  * The task story - where it stands, what was agreed, what was done, what proves
- * it, what changed - is the primary row. Context detail, the Prompt Workbench,
- * Learning and card editing are still one click away under "More", a native
- * <details> that opens by itself when one of its views is current. Every route
- * and URL is unchanged; only the emphasis moved.
+ * it, what changed - is the primary row. Context detail, Learning and card
+ * editing are one click away under "More", a native <details> that opens by
+ * itself when one of its views is current.
  *
  * @var string $taskNavId      the task the links address
  * @var string $taskNavCurrent the view being rendered
@@ -26,7 +25,6 @@ $taskNavPrimary = [
 ];
 $taskNavMore = [
     '/context' => $t('Context & constraints'),
-    '/prompts' => $t('Prompts'),
     '/learning' => $t('Learning'),
     '/edit' => $t('Edit card'),
 ];

@@ -508,7 +508,7 @@ require __DIR__ . '/../layout/header.php';
         <div class="mode mode--primary">
             <h3><?= $t('Coding-agent session') ?></h3>
             <p class="small muted"><?= $t('A coding agent performs the host-native implementation work. agent-loop remains workflow authority throughout.') ?></p>
-            <p style="margin:14px 0 0"><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($card->id) ?>/handoff"><?= $t('Open governed handoff →') ?></a></p>
+            <p style="margin:14px 0 0"><a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($card->id) ?>/progress"><?= $t('Show the next action →') ?></a></p>
         </div>
         <div class="mode">
             <h3><?= $t('Managed runner') ?></h3>

@@ -104,7 +104,7 @@ final class AttentionResolutionDecisionTest extends TestCase
         self::assertStringNotContainsString('action="/task/APP-1/attention"', $overviewMain);
 
         // 2. Persistent header links to #decision across all task subviews
-        foreach (['', '/progress', '/contract', '/context', '/work', '/evidence', '/history', '/prompts', '/learning', '/edit'] as $view) {
+        foreach (['', '/progress', '/contract', '/context', '/work', '/evidence', '/history', '/learning', '/edit'] as $view) {
             $response = $app->handle(new Request('GET', '/task/APP-1' . $view));
             self::assertSame(200, $response->status, '/task/APP-1' . $view);
             self::assertStringContainsString('href="/task/APP-1#decision"', $response->body, $view . ' must lead to #decision');

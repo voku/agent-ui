@@ -24,8 +24,7 @@ use voku\AgentUi\Security\CsrfTokenManager;
  *
  * Proves that after an attention interruption or session stop:
  * 1. The history timeline records both the attention requirement and the authoritative human resolution.
- * 2. The workflow progress cockpit surfaces execution continuation controls (resumption via runner and prompt handoff).
- * 3. Governed handoff redirects and preselects the continue-until-done recipe with pre-populated acceptance criteria.
+ * 2. The workflow progress cockpit surfaces execution continuation controls (resumption via runner).
  */
 final class SessionRecoveryAndReentryTest extends TestCase
 {
@@ -141,12 +140,9 @@ final class SessionRecoveryAndReentryTest extends TestCase
             self::assertStringContainsString('aria-label="Managed runner"', $progress->body);
             self::assertStringContainsString('attempt 2', $progress->body);
             self::assertStringContainsString($runner->allowResume ? 'Resume execution' : 'Run stage', $progress->body);
-            self::assertStringContainsString('Continue via Prompt Workbench →', $progress->body);
         } else {
             self::assertStringNotContainsString('aria-label="Managed runner"', $progress->body);
         }
-        // Continuing through a coding agent never depends on the Runner.
-        self::assertStringContainsString('/task/REC-2/prompts?recipe=continue-until-done', $progress->body);
     }
 
     public function testTaskAndWorkflowPagesDoNotPrepareExecutionArtifacts(): void
@@ -172,48 +168,6 @@ final class SessionRecoveryAndReentryTest extends TestCase
             self::assertFileDoesNotExist($planPath, $route . ' must not prepare an ExecutionPlan.');
             self::assertFileDoesNotExist($statePath, $route . ' must not prepare an ExecutionState.');
         }
-    }
-
-    public function testGovernedHandoffRedirectsAndPreselectsContinueUntilDone(): void
-    {
-        $app = $this->createTaskWithPendingAttention(
-            taskId: 'REC-3',
-            outcome: StageOutcome::NEEDS_CLARIFICATION,
-            message: 'Awaiting human clarification.',
-        );
-
-        // Resolve attention
-        $gateway = new HumanDecisionGateway($this->root);
-        $attention = $gateway->pendingAttention('REC-3');
-        self::assertNotNull($attention);
-
-        $csrf = (new CsrfTokenManager())->token();
-        $app->handle(new Request(
-            method: 'POST',
-            path: '/task/REC-3/attention',
-            body: [
-                '_csrf' => $csrf,
-                'attention_id' => $attention->id,
-                'actor' => 'maintainer-dan',
-            ] + $this->reviewed('REC-3'),
-        ));
-
-        // Handoff route redirects to prompts with continue-until-done recipe query
-        $handoffResponse = $app->handle(new Request('GET', '/task/REC-3/handoff'));
-        self::assertSame(303, $handoffResponse->status);
-        self::assertSame('/task/REC-3/prompts?recipe=continue-until-done', $handoffResponse->headers['Location']);
-
-        // Visiting prompts view for this task with continue-until-done preselects it and defaults done_condition
-        $promptsResponse = $app->handle(new Request(
-            method: 'GET',
-            path: '/task/REC-3/prompts',
-            query: ['recipe' => 'continue-until-done'],
-        ));
-        self::assertSame(200, $promptsResponse->status);
-        self::assertStringContainsString('value="continue-until-done" checked', $promptsResponse->body);
-        self::assertStringContainsString('Continue until done', $promptsResponse->body);
-        self::assertStringContainsString('name="arg_done_condition"', $promptsResponse->body);
-        self::assertStringContainsString('All approved acceptance criteria and validation pass without errors.', $promptsResponse->body);
     }
 
     /** @return array<string, string> the owner identity the workspace form carries */

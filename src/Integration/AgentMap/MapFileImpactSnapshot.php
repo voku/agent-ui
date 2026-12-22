@@ -14,43 +14,12 @@ namespace voku\AgentUi\Integration\AgentMap;
  */
 final readonly class MapFileImpactSnapshot
 {
-    /** @param list<MapImpactNode> $impacts */
+    /** @param list<string> $files distinct files the impact set covers, in the owner's order */
     public function __construct(
-        public string $path,
         public int $seedCount,
-        public array $impacts,
-        public int $maximumDepth,
-        public int $maximumNodes,
+        public array $files,
+        public bool $uncertain,
         public bool $truncated,
-        public string $mapDigest,
     ) {
-    }
-
-    /** @return list<string> distinct files the impact set covers, in the owner's order */
-    public function files(): array
-    {
-        $files = [];
-        foreach ($this->impacts as $impact) {
-            $files[$impact->file] = true;
-        }
-
-        return array_keys($files);
-    }
-
-    public function uncertainCount(): int
-    {
-        $count = 0;
-        foreach ($this->impacts as $impact) {
-            if ($impact->uncertain) {
-                ++$count;
-            }
-        }
-
-        return $count;
-    }
-
-    public function isEmpty(): bool
-    {
-        return $this->impacts === [];
     }
 }

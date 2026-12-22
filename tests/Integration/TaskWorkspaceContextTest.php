@@ -33,7 +33,7 @@ final class TaskWorkspaceContextTest extends TestCase
     /** Every task view, as a reader reaches them. */
     private const VIEWS = [
         '', '/progress', '/contract', '/context', '/work',
-        '/evidence', '/history', '/prompts', '/learning', '/edit',
+        '/evidence', '/history', '/learning', '/edit',
     ];
 
     private string $root;

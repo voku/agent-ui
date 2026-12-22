@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Tests\Integration;
 
+use DateTimeImmutable;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -73,6 +74,28 @@ final class BoardPageTest extends TestCase
         self::assertSame(15, substr_count($this->page(), 'data-board-card="APP-'));
     }
 
+    /** RouterTest reads the addresses written out in the templates; the navigation builds its own. */
+    public function testEveryLinkReachedFromTheBoardOpensAPage(): void
+    {
+        $this->contract('APP-1');
+        $linkedFrom = ['/' => 'the start page'];
+        for ($open = ['/']; $open !== [];) {
+            $path = array_shift($open);
+            $response = $this->app->handle(new Request('GET', $path));
+            // 503 is a page too: /knowledge/dream says that this project has no Learning yet.
+            self::assertContains($response->status, [200, 503], $path . ', linked from ' . $linkedFrom[$path]);
+            preg_match_all('~href="(/[^"?\#]*)~', $response->body, $links);
+            foreach (array_diff(array_unique($links[1]), array_keys($linkedFrom)) as $link) {
+                $linkedFrom[$link] = $path;
+                $open[] = $link;
+            }
+        }
+
+        foreach (['/knowledge', '/setup', '/task/APP-1/progress', '/task/APP-1/edit'] as $reached) {
+            self::assertArrayHasKey($reached, $linkedFrom);
+        }
+    }
+
     public function testTheOpenDecisionStandsAboveTheLanesWithItsForm(): void
     {
         $this->createCard('APP-2', 'Second decision');
@@ -88,6 +111,21 @@ final class BoardPageTest extends TestCase
         $second = $this->page(query: ['decide' => 'APP-2']);
         self::assertStringContainsString('action="/task/APP-2/approve"', $second);
         self::assertStringNotContainsString('action="/task/APP-1/approve"', $second);
+    }
+
+    public function testABriefNeverStandsAboveTheFormOfALaterRevision(): void
+    {
+        $this->contract('APP-1');
+        $entry = (new WorkflowCoordinationGateway($this->root))->coordination(new DateTimeImmutable())->groups['human_decision'][0];
+        $panel = new DecisionPanel(new HumanDecisionGateway($this->root), new CsrfTokenManager(), new TemplateRenderer(dirname(__DIR__, 2) . '/templates'));
+        $question = 'Approve Contract APP-1 revision 1?';
+        self::assertStringContainsString($question, (string) $panel->html('APP-1', $entry['decision_card'], '/'));
+
+        (new TaskContractStore($this->root))->reviseKeeping('APP-1', 'Another goal.', ['src'], ['composer ci'], 'planner');
+        $revised = (string) $panel->html('APP-1', $entry['decision_card'], '/');
+        self::assertStringNotContainsString($question, $revised, 'the brief was read before the revision');
+        self::assertStringContainsString('name="revision" value="2"', $revised);
+        self::assertStringContainsString('<details data-progress-contract-terms open', $revised, 'the terms of the new revision show instead');
     }
 
     public function testApprovingOnTheBoardReturnsToTheBoardAndClosesTheDecision(): void

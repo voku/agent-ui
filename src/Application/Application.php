@@ -13,7 +13,6 @@ use voku\AgentLearning\ValidationException as LearningValidationException;
 use voku\AgentLoop\Presentation\MessageCatalog;
 use voku\AgentLoop\Workflow\WorkflowPresentationLanguage;
 use voku\AgentUi\Feature\Board\BoardAction;
-use voku\AgentUi\Feature\Commands\CommandsAction;
 use voku\AgentUi\Feature\Context\ContextAction;
 use voku\AgentUi\Feature\Evidence\EvidenceAction;
 use voku\AgentUi\Feature\History\HistoryAction;
@@ -23,10 +22,6 @@ use voku\AgentUi\Feature\HumanDecision\HumanDecisionAction;
 use voku\AgentUi\Feature\Knowledge\DeliveredPrecedentComposer;
 use voku\AgentUi\Feature\Knowledge\DreamAction;
 use voku\AgentUi\Feature\Knowledge\KnowledgeAction;
-use voku\AgentUi\Feature\Map\MapAction;
-use voku\AgentUi\Feature\PromptWorkbench\PromptApplicabilityEvaluator;
-use voku\AgentUi\Feature\PromptWorkbench\PromptComposer;
-use voku\AgentUi\Feature\PromptWorkbench\PromptWorkbenchAction;
 use voku\AgentUi\Feature\Runner\RunnerAction;
 use voku\AgentUi\Feature\Search\GlobalSearch;
 use voku\AgentUi\Feature\Search\SearchAction;
@@ -43,7 +38,6 @@ use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentKanban\CardMutationGateway;
 use voku\AgentUi\Integration\AgentLearning\LearningCatalogGateway;
 use voku\AgentUi\Integration\AgentLoop\AuditTrailGateway;
-use voku\AgentUi\Integration\AgentLoop\CommandCatalogGateway;
 use voku\AgentUi\Integration\AgentLoop\DreamGateway;
 use voku\AgentUi\Integration\AgentLoop\HumanDecisionGateway;
 use voku\AgentUi\Integration\AgentLoop\RepositorySetupGateway;
@@ -52,14 +46,9 @@ use voku\AgentUi\Integration\AgentLoop\TaskTransparencyGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowCoordinationGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressGateway;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway;
-use voku\AgentUi\Integration\AgentLoop\WorkflowPromptGateway;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerGateway;
-use voku\AgentUi\Integration\AgentMap\CodeSearchGateway;
-use voku\AgentUi\Integration\AgentMap\MapArtifactLocator;
 use voku\AgentUi\Integration\AgentMap\MapProjectionGateway;
-use voku\AgentUi\Integration\AgentMap\SourceViewGateway;
 use voku\AgentUi\Integration\AgentRecallCompiler\ContextExplanationGateway;
-use voku\AgentUi\Integration\AgentRecallCompiler\OperatingPromptCatalogGateway;
 use voku\AgentUi\Runtime\ControlPlaneIdentity;
 use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\TemplateRenderer;
@@ -68,15 +57,12 @@ final readonly class Application
 {
     private Router $router;
     private SetupAction $setup;
-    private CommandsAction $commands;
     private BoardAction $board;
     private KnowledgeAction $knowledge;
     private DreamAction $dream;
-    private MapAction $map;
     private SearchAction $search;
     private TaskAction $task;
     private WorkflowProgressAction $progress;
-    private PromptWorkbenchAction $prompts;
     private ContextAction $context;
     private WorkAction $work;
     private EvidenceAction $evidence;
@@ -95,8 +81,6 @@ final readonly class Application
         $board = new BoardProjectionGateway($projectRoot);
         $workflow = new WorkflowProjectionGateway($projectRoot);
         $workflowProgress = new WorkflowProgressGateway($projectRoot);
-        $workflowPrompt = new WorkflowPromptGateway($projectRoot);
-        $promptCatalog = new OperatingPromptCatalogGateway();
         $audit = new AuditTrailGateway($projectRoot);
         $decisions = new HumanDecisionGateway($projectRoot);
         $runner = new RunnerGateway($projectRoot);
@@ -104,12 +88,8 @@ final readonly class Application
         $transparency = new TaskTransparencyGateway($projectRoot);
         $learning = new LearningCatalogGateway($projectRoot);
         $setup = new RepositorySetupGateway($projectRoot);
-        $commandCatalog = new CommandCatalogGateway();
         $mutation = new CardMutationGateway($projectRoot);
-        $mapArtifacts = new MapArtifactLocator($projectRoot);
-        $map = new MapProjectionGateway($projectRoot, $mapArtifacts);
-        $source = new SourceViewGateway($projectRoot, $mapArtifacts);
-        $codeSearch = new CodeSearchGateway($projectRoot, $mapArtifacts, $map, $source);
+        $map = new MapProjectionGateway($projectRoot);
         $taskContext = new TaskContextComposer($board, $workflow, $decisions);
         $csrf = new CsrfTokenManager();
         $catalog = self::catalog($projectRoot);
@@ -120,15 +100,10 @@ final readonly class Application
 
         $this->router = new Router();
         $this->setup = new SetupAction($setup, $csrf, $templates, reviewPolicy: new ReviewPolicyGateway($projectRoot));
-        $this->commands = new CommandsAction($commandCatalog, $templates);
         $this->board = new BoardAction($board, $mutation, new WorkflowCoordinationGateway($projectRoot), new DecisionPanel($decisions, $csrf, $templates), $csrf, $templates, $runner);
         $this->knowledge = new KnowledgeAction($learning, $taskContext, new DeliveredPrecedentComposer($context, $learning), $templates, $board);
         $this->dream = new DreamAction(new DreamGateway($projectRoot), $csrf, $templates, board: $board);
-        $this->map = new MapAction($map, $templates, $codeSearch, $source);
-        $this->search = new SearchAction(
-            new GlobalSearch($board, $learning, $map, $codeSearch, $promptCatalog),
-            $templates,
-        );
+        $this->search = new SearchAction(new GlobalSearch($board, $learning), $templates);
         $this->task = new TaskAction(
             $board,
             $workflow,
@@ -143,16 +118,6 @@ final readonly class Application
             $templates,
         );
         $this->progress = new WorkflowProgressAction($board, $workflowProgress, $decisions, $runner, $csrf, $taskContext, $templates);
-        $this->prompts = new PromptWorkbenchAction(
-            $board,
-            $workflowPrompt,
-            $promptCatalog,
-            $context,
-            new PromptApplicabilityEvaluator(),
-            new PromptComposer(),
-            $taskContext,
-            $templates,
-        );
         $this->context = new ContextAction($board, $context, $transparency, $taskContext, $templates);
         $this->work = new WorkAction($board, $transparency, $taskContext, $templates);
         $this->evidence = new EvidenceAction($workflow, $audit, $taskContext, $templates);
@@ -196,17 +161,9 @@ final readonly class Application
             return match ($route['route']) {
                 'health' => Response::json([...$this->identity->payload(), 'language' => $this->language]),
                 'setup' => $this->setup->overview($request),
-                'prompts' => $this->prompts->newTask($request),
-                'commands' => ($this->commands)($request),
                 'board' => ($this->board)($request),
                 'board_new' => $this->board->newCard($request),
                 'board_create' => $this->board->createCard($request),
-                'map' => $this->map->index($request),
-                'map_graph' => $this->map->graph($request),
-                'map_symbol' => $this->map->symbol($request),
-                'map_context' => $this->map->context($request),
-                'map_source' => $this->map->sourceView($request),
-                'map_impact' => $this->map->impact($request),
                 'search' => ($this->search)($request),
                 'knowledge' => $this->knowledge->overview($request),
                 'knowledge_dream' => $this->dream->preview(),
@@ -228,13 +185,11 @@ final readonly class Application
                 'task_release' => $this->task->release($route['task_id'] ?? '', $request),
                 'task_contract' => $this->task->contractView($route['task_id'] ?? ''),
                 'task_contract_propose' => $this->task->contractPropose($route['task_id'] ?? '', $request),
-                'task_prompts' => $this->prompts->task($route['task_id'] ?? '', $request),
                 'task_learning' => $this->knowledge->task($route['task_id'] ?? ''),
                 'context' => ($this->context)($route['task_id'] ?? ''),
                 'work' => ($this->work)($route['task_id'] ?? ''),
                 'evidence' => ($this->evidence)($route['task_id'] ?? ''),
                 'history' => ($this->history)($route['task_id'] ?? ''),
-                'handoff' => Response::redirect('/task/' . rawurlencode($route['task_id'] ?? '') . '/prompts?recipe=continue-until-done'),
                 'approve', 'reject', 'review_ack', 'learning', 'attention' => ($this->humanDecision)(
                     $route['task_id'] ?? '',
                     $route['route'],

@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 const [base, flag] = process.argv.slice(2);
 const strict = flag === '--strict';
 const PAGES = ['/', '/task/APP-1', '/task/APP-1/learning', '/task/APP-1/context', '/task/APP-1/work', '/task/APP-1/history',
-  '/knowledge', '/knowledge?tab=findings', '/knowledge?tab=analytics', '/knowledge/dream', '/map', '/prompts', '/commands', '/setup'];
+  '/knowledge', '/knowledge?tab=findings', '/knowledge?tab=analytics', '/knowledge/dream', '/setup'];
 
 const audit = () => {
   const parse = (css) => { const m = css.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r, g, b, a }; };
@@ -37,7 +37,8 @@ const audit = () => {
     if (s.visibility === 'hidden' || s.display === 'none' || r.width === 0 || r.height === 0 || ['SCRIPT', 'STYLE'].includes(el.tagName)) continue;
     let fg = parse(s.color); if (!fg) continue;
     const { bg, unknown } = background(el);
-    fg = over({ ...fg, a: fg.a * parseFloat(s.opacity || 1) }, bg);
+    let opacity = 1; for (let n = el; n; n = n.parentElement) opacity *= parseFloat(getComputedStyle(n).opacity);
+    fg = over({ ...fg, a: fg.a * opacity }, bg);
     const size = parseFloat(s.fontSize); const bold = parseInt(s.fontWeight, 10) >= 700;
     const large = size >= 24 || (size >= 18.66 && bold);
     const need = large ? 3 : 4.5;
