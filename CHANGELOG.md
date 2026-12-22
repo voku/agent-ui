@@ -6,12 +6,16 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** requires `voku/agent-loop` `^0.23.0` (was `^0.22.0`). It renames commands, for example `init` to `setup`, and does not continue unfinished tasks last used before 0.20.108, so finish those before you update. agent-loop's `UPGRADING.md` lists what to change. The setup page and the docs use the new names. With the optional `voku/agent-loop-runner`, use version 0.1.23 or newer.
+- The task page shows the mode `unplanned` for a task without a plan. agent-loop called it `legacy_inferred` before.
+
 ## [0.32.0] - 2026-12-22
 
 ### Changed
 
 - **Breaking:** requires `voku/agent-loop` `^0.22.0` (was `^0.21.74`). The JSON answers of its commands are shorter, and scripts that read them may need `--details`; agent-loop's `UPGRADING.md` names what to change. agent-ui does not read those answers. The optional `voku/agent-loop-runner` needs 0.1.22 or newer. The checked-in agent-loop skills are synced to this version.
-- The setup page and the docs name agent-loop's `setup` command. agent-loop drops the old name `init` before 1.0 (voku/agent-loop#1868).
 
 ## [0.31.1] - 2026-12-22
 

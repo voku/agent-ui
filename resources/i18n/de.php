@@ -391,7 +391,7 @@ return [
     "state\x04governed" => 'gesteuert',
     "state\x04planned" => 'geplant',
     "state\x04ephemeral" => 'flüchtig',
-    "state\x04legacy inferred" => 'abgeleitet',
+    "state\x04unplanned" => 'ohne Plan',
     "state\x04ready" => 'bereit',
     "state\x04unverified" => 'nicht bestätigt',
     "state\x04prepared" => 'vorbereitet',

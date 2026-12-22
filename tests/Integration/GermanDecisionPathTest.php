@@ -368,7 +368,7 @@ final class GermanDecisionPathTest extends TestCase
             RunProgressStep::STATUS_DONE, RunProgressStep::STATUS_CURRENT, RunProgressStep::STATUS_PENDING,
             RunProgressStep::STATUS_BLOCKED, RunProgressStep::STATUS_NOT_APPLICABLE,
             'superseded', 'abandoned', 'board_completed', 'open', 'answered', 'waived',
-            'candidate', 'approved', 'rejected', 'change_request', 'governed', 'planned', 'ephemeral', 'legacy_inferred',
+            'candidate', 'approved', 'rejected', 'change_request', 'governed', 'planned', 'ephemeral', 'unplanned',
             'ready',
             RunnerSnapshot::OBSERVATION_STALE, RunnerSnapshot::OBSERVATION_UNVERIFIED,
             ...array_map(static fn(AttemptStatus $status): string => $status->value, AttemptStatus::cases()),
