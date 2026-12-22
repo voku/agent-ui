@@ -25,6 +25,11 @@ final readonly class DecisionPanel
      */
     public function html(string $taskId, ?DecisionCardSnapshot $decisionCard, string $returnTo): ?string
     {
+        $contract = $this->decisions->contract($taskId);
+        if ($contract !== null && $decisionCard?->isAboutAnotherRevision($contract->revision) === true) {
+            // The Contract was revised after the card was read: its brief must not stand above the form of the new revision.
+            $decisionCard = null;
+        }
         $available = $this->decisions->available($taskId);
         $pendingAttention = $this->decisions->pendingAttention($taskId);
         if ($decisionCard === null && $available->actions === [] && $pendingAttention === null) {
@@ -37,7 +42,7 @@ final readonly class DecisionPanel
             'human_decisions' => $available,
             'decision_card' => $decisionCard,
             'decision_explanation' => $this->decisions->explanation($taskId),
-            'contract' => $this->decisions->contract($taskId),
+            'contract' => $contract,
             'pending_attention' => $pendingAttention,
             'attention_decision' => $pendingAttention === null ? null : $this->decisions->attentionDecision($taskId),
             'attention_history' => [],

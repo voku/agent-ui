@@ -42,7 +42,7 @@ final class WorkflowCoordinationGatewayTest extends TestCase
         $this->removeDirectory($this->root);
     }
 
-    public function testItMapsTheOwnerProjectionWithItsGroupsAndCounts(): void
+    public function testItMapsTheOwnerProjectionWithItsGroups(): void
     {
         $now = new DateTimeImmutable('2026-12-07T12:00:00+00:00');
         $owner = (new WorkflowCoordinationProjector($this->root))->project($now);
@@ -52,10 +52,6 @@ final class WorkflowCoordinationGatewayTest extends TestCase
         $ownerGroups = $owner['groups'];
         self::assertIsArray($ownerGroups);
         self::assertSame(array_keys($ownerGroups), array_keys($view->groups), 'groups keep the owner order');
-        self::assertSame($owner['counts'], $view->counts);
-        self::assertSame($owner['observed_at'], $view->observedAt);
-        self::assertSame('unknown', $view->hostRuntime);
-        self::assertSame($owner['note'], $view->note);
         $tasks = [];
         foreach ($view->groups as $group => $entries) {
             foreach ($entries as $entry) {
@@ -72,8 +68,6 @@ final class WorkflowCoordinationGatewayTest extends TestCase
                 self::assertIsArray($entry);
                 self::assertSame($entry['task_id'], $mapped['task_id']);
                 self::assertSame($entry['next_action'], $mapped['next_action']);
-                self::assertSame($entry['next_action_kind'], $mapped['next_action_kind']);
-                self::assertSame($entry['state'], $mapped['state']);
             }
         }
     }
@@ -90,15 +84,10 @@ final class WorkflowCoordinationGatewayTest extends TestCase
     {
         $view = WorkflowCoordinationGateway::fromOwnerArray([
             'schema_version' => '1.0',
-            'host_runtime' => 'unknown',
-            'counts' => ['future_group' => 1],
             'groups' => [
                 'future_group' => [[
                     'task_id' => 'APP-9',
-                    'claim' => ['actor' => 7],
-                    'sessions' => ['not-a-session'],
                     'human_decision' => ['card' => ['title' => 'Approve the Contract?']],
-                    'contract_revision' => '3',
                     'disagreements' => [['code' => 'board.x', 'owner' => 'agent-kanban', 'message' => 'Kept.'], ['code' => 7], 'garbage'],
                 ]],
             ],
@@ -108,12 +97,8 @@ final class WorkflowCoordinationGatewayTest extends TestCase
         self::assertSame(['future_group'], array_keys($view->groups));
         $entry = $view->groups['future_group'][0];
         self::assertSame('APP-9', $entry['task_id']);
-        self::assertNull($entry['claim']);
-        self::assertSame([], $entry['sessions']);
-        self::assertNull($entry['contract_revision']);
         self::assertSame('Approve the Contract?', $entry['decision_title']);
         self::assertSame([['code' => 'board.x', 'owner' => 'agent-kanban', 'message' => 'Kept.']], $entry['disagreements']);
-        self::assertSame('unknown', $view->workspaceAttribution, 'a missing attribution is unknown, never guessed');
         self::assertSame([['source' => 'board:main', 'error' => 'broken card']], $view->unreadableSources);
     }
 
@@ -140,8 +125,10 @@ final class WorkflowCoordinationGatewayTest extends TestCase
         // Older owners hand an all-digit id over as an int (PHP array keys), newer ones as the string it is.
         self::assertContains('123', array_map(static fn(mixed $id): string => is_int($id) || is_string($id) ? (string) $id : '', $ownerIds), 'the owner reports the all-digit task');
         $mapped = [];
+        $counts = $owner['counts'];
+        self::assertIsArray($counts);
         foreach ($view->groups as $group => $entries) {
-            self::assertCount((int) ($view->counts[$group] ?? 0), $entries, 'every counted task is listed');
+            self::assertSame($counts[$group], count($entries), 'every counted task is listed');
             foreach ($entries as $entry) {
                 $mapped[] = $entry['task_id'];
             }

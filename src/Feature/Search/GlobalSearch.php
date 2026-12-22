@@ -8,9 +8,6 @@ use Closure;
 use Exception;
 use voku\AgentUi\Integration\AgentKanban\BoardProjectionGateway;
 use voku\AgentUi\Integration\AgentLearning\LearningCatalogGateway;
-use voku\AgentUi\Integration\AgentMap\CodeSearchGateway;
-use voku\AgentUi\Integration\AgentMap\MapProjectionGateway;
-use voku\AgentUi\Integration\AgentRecallCompiler\OperatingPromptCatalogGateway;
 use voku\AgentUi\View\TemplateRenderer;
 
 /**
@@ -18,9 +15,7 @@ use voku\AgentUi\View\TemplateRenderer;
  *
  * This is composition, not an index. There is no stored corpus, no relevance
  * score and no ordering of its own: records come back in the order their owner
- * published them, grouped under that owner. Where an owner offers a search of
- * its own (agent-map) the term goes to it; where an owner publishes typed lists
- * and no search (tasks, Findings, Proposals, recipes) the match is a literal,
+ * published them, grouped under that owner. The match is a literal,
  * case-insensitive filter over the fields named in each hit - identifiers and
  * the one descriptive line - so the page can say exactly why a record is shown.
  *
@@ -40,9 +35,6 @@ final readonly class GlobalSearch
     public function __construct(
         private BoardProjectionGateway $board,
         private LearningCatalogGateway $learning,
-        private MapProjectionGateway $map,
-        private CodeSearchGateway $code,
-        private OperatingPromptCatalogGateway $prompts,
     ) {
     }
 
@@ -57,14 +49,14 @@ final readonly class GlobalSearch
      */
     public function search(SearchQuery $query, ?Closure $plain = null, ?Closure $stateLabel = null): array
     {
-        if ($query->isEmpty() || $query->needsTerm() || $query->tooLong) {
+        if ($query->isEmpty() || $query->tooLong) {
             return [];
         }
         $plain ??= TemplateRenderer::englishPlainText();
         $english = TemplateRenderer::englishStateLabel();
         $stateLabel ??= $english;
         // An owner state reads as the page's label only where the catalog has one, and as the
-        // owner's token otherwise, as on the Map pages; an English page keeps the token.
+        // owner's token otherwise; an English page keeps the token.
         $state = static fn(string $token): string => $stateLabel($token) === $english($token) ? $token : $stateLabel($token);
 
         $limit = $query->scope === null ? self::COMBINED_LIMIT : self::SCOPED_LIMIT;
@@ -72,13 +64,7 @@ final readonly class GlobalSearch
 
         foreach ($this->sources() as $scopes => $source) {
             $handles = explode('|', $scopes);
-            // `code` is searched only when asked for: agent-map's symbol index
-            // already answers the combined view, and chunk search returns the
-            // same records again with previews.
-            $wanted = $query->scope === null
-                ? $handles[0] !== SearchQuery::SCOPE_CODE
-                : in_array($query->scope, $handles, true);
-            if ($wanted) {
+            if ($query->scope === null || in_array($query->scope, $handles, true)) {
                 // The scope a failure is reported under is the one asked for, so a
                 // broken Learning root under `guidance` is labelled Guidance.
                 $reported = $query->scope === SearchQuery::SCOPE_GUIDANCE && in_array(SearchQuery::SCOPE_GUIDANCE, $handles, true)
@@ -100,9 +86,6 @@ final readonly class GlobalSearch
             SearchQuery::SCOPE_TASK => $this->tasks(...),
             SearchQuery::SCOPE_FINDING => $this->findings(...),
             SearchQuery::SCOPE_PROPOSAL . '|' . SearchQuery::SCOPE_GUIDANCE => $this->proposals(...),
-            SearchQuery::SCOPE_SYMBOL => $this->symbols(...),
-            SearchQuery::SCOPE_CODE => $this->codeChunks(...),
-            SearchQuery::SCOPE_PROMPT => $this->recipes(...),
         ];
     }
 
@@ -141,10 +124,7 @@ final readonly class GlobalSearch
             SearchQuery::SCOPE_TASK => ['agent-kanban', $plain('Tasks')],
             SearchQuery::SCOPE_FINDING => ['agent-learning', $plain('Findings')],
             SearchQuery::SCOPE_PROPOSAL => ['agent-learning', $plain('Proposals')],
-            SearchQuery::SCOPE_GUIDANCE => ['agent-learning', $plain('Guidance')],
-            SearchQuery::SCOPE_SYMBOL => ['agent-map', $plain('Symbols')],
-            SearchQuery::SCOPE_CODE => ['agent-map', $plain('Code')],
-            default => ['agent-recall-compiler', $plain('Prompt recipes')],
+            default => ['agent-learning', $plain('Guidance')],
         };
     }
 
@@ -272,140 +252,6 @@ final readonly class GlobalSearch
         }
 
         return $this->result($scope, $owner, $label, $hits, $matched);
-    }
-
-    /**
-     * @param Closure(string, string|int...): string $plain
-     * @param Closure(string): string $state
-     */
-    private function symbols(SearchQuery $query, int $limit, Closure $plain, Closure $state): SourceResult
-    {
-        [$owner, $label] = self::identity(SearchQuery::SCOPE_SYMBOL, $plain);
-
-        $readiness = $this->map->readiness();
-        if (!$readiness->isUsable()) {
-            return SourceResult::unavailable(
-                SearchQuery::SCOPE_SYMBOL,
-                $owner,
-                $label,
-                $readiness->failure !== null
-                    ? $plain('agent-map reports its index as %s: %s.', $state($readiness->status), $readiness->failure)
-                    : $plain('agent-map reports its index as %s.', $state($readiness->status)),
-            );
-        }
-
-        // One past the limit is how this page learns there is more without being
-        // handed the whole index. agent-map caps what it returns, so the count it
-        // gives back is a lower bound once it reaches the cap.
-        $caveat = $readiness->isReady()
-            ? null
-            : $plain('agent-map reports its index as %s (%d file(s) changed since it was built), so this list may be incomplete or out of date.', $state($readiness->status), count($readiness->staleEntries));
-        $found = $this->map->search($query->term, $limit + 1);
-        if ($found === []) {
-            return SourceResult::noMatches(SearchQuery::SCOPE_SYMBOL, $owner, $label)->withCaveat((string) $caveat);
-        }
-
-        $hits = [];
-        foreach (array_slice($found, 0, $limit) as $symbol) {
-            // The fully qualified name is the readable identity; the raw index id
-            // (`class:Foo\Bar`) is the same string with a kind prefix, and shows
-            // up in the link target.
-            $hits[] = new SearchHit(
-                $symbol->fqn,
-                '',
-                '/map/symbol?id=' . rawurlencode($symbol->id),
-                $symbol->kind . ' · ' . $symbol->file . ':' . $symbol->lineStart,
-                [$plain('agent-map query')],
-            );
-        }
-
-        return SourceResult::found(SearchQuery::SCOPE_SYMBOL, $owner, $label, $hits, count($found), count($found) <= $limit)
-            ->withCaveat((string) $caveat);
-    }
-
-    /**
-     * @param Closure(string, string|int...): string $plain
-     * @param Closure(string): string $state
-     */
-    private function codeChunks(SearchQuery $query, int $limit, Closure $plain, Closure $state): SourceResult
-    {
-        [$owner, $label] = self::identity(SearchQuery::SCOPE_CODE, $plain);
-
-        $readiness = $this->code->readiness();
-        if (!$readiness->isUsable()) {
-            // agent-map files a machine identifier (`map_missing`) under `reason`
-            // and the sentence that explains it under `failure`. The sentence
-            // leads; the identifier stays beside it, because it is the owner's
-            // own name for the condition and what its recovery docs search for.
-            $sentence = $readiness->failure ?? $plain('agent-map reports its search index as %s.', $state($readiness->status));
-
-            return SourceResult::unavailable(
-                SearchQuery::SCOPE_CODE,
-                $owner,
-                $label,
-                $readiness->reason !== null && $readiness->reason !== '' ? $sentence . ' (' . $readiness->reason . ')' : $sentence,
-            );
-        }
-
-        $result = $this->code->search($query->term, $limit + 1, 0);
-        if ($result->failure !== null) {
-            return SourceResult::unavailable(SearchQuery::SCOPE_CODE, $owner, $label, $result->failure);
-        }
-        $caveats = [];
-        if (!$readiness->isReady()) {
-            $caveats[] = $plain('agent-map reports its search index as %s.', $state($readiness->status));
-        }
-        if ($result->degraded) {
-            $caveats[] = $result->degradedReason !== null
-                ? $plain('agent-map answered in a degraded mode: %s.', $result->degradedReason)
-                : $plain('agent-map answered in a degraded mode.');
-        }
-        $caveat = implode(' ', $caveats) . ($caveats !== [] ? ' ' . $plain('This list may be incomplete or out of date.') : '');
-        if ($result->hits === []) {
-            return SourceResult::noMatches(SearchQuery::SCOPE_CODE, $owner, $label)->withCaveat($caveat);
-        }
-
-        $hits = [];
-        foreach (array_slice($result->hits, 0, $limit) as $hit) {
-            $hits[] = new SearchHit(
-                $hit->symbolId,
-                $hit->symbolName,
-                '/map/source?path=' . rawurlencode($hit->file) . '&line=' . $hit->lineStart,
-                $hit->kind . ' · ' . $hit->file . ':' . $hit->lineStart . '-' . $hit->lineEnd,
-                [$plain('agent-map search')],
-                [['label' => $plain('Symbol'), 'href' => '/map/symbol?id=' . rawurlencode($hit->symbolId)]],
-            );
-        }
-
-        return SourceResult::found(SearchQuery::SCOPE_CODE, $owner, $label, $hits, count($result->hits), count($result->hits) <= $limit)
-            ->withCaveat($caveat);
-    }
-
-    /** @param Closure(string, string|int...): string $plain */
-    private function recipes(SearchQuery $query, int $limit, Closure $plain): SourceResult
-    {
-        [$owner, $label] = self::identity(SearchQuery::SCOPE_PROMPT, $plain);
-
-        $hits = [];
-        $matched = 0;
-        foreach ($this->prompts->recipes() as $recipe) {
-            $fields = $this->match($query, [
-                $plain('id') => $recipe->id,
-                $plain('title') => $recipe->title,
-                $plain('description') => $recipe->description,
-            ]);
-            if ($fields === null) {
-                continue;
-            }
-            $matched++;
-            if (count($hits) < $limit) {
-                // Recipes are chosen by POST on the workbench, so there is no
-                // per-recipe URL to link to; the hit says where to choose it.
-                $hits[] = new SearchHit($recipe->id, $recipe->title, '/prompts', $plain('select it on the Prompt Workbench · %s', $recipe->purpose), $fields);
-            }
-        }
-
-        return $this->result(SearchQuery::SCOPE_PROMPT, $owner, $label, $hits, $matched);
     }
 
     /** @param list<SearchHit> $hits */

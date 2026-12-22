@@ -247,7 +247,7 @@ $returnTo = $model['return_to'] ?? 'progress';
 <?php elseif ($decisions->actions !== [] || $decisionCard !== null): ?>
     <h2 class="eyebrow"><?= $t('Human decision available') ?></h2>
     <section class="panel panel--attention">
-        <p class="note"><?= $t('This page has no form for this decision.') ?><?php if ($decisionCard !== null): ?> <?= $t('The commands that record it stand below under “All choices, commands and recorded facts”.') ?><?php endif; ?></p>
+        <p class="note"><?= $t('This page has no form for this decision.') ?><?php if (array_filter(array_column($decisionCard->choices ?? [], 'command')) !== []): ?> <?= $t('The commands that record it stand below under “All choices, commands and recorded facts”.') ?><?php endif; ?></p>
     </section>
 <?php endif; ?>
 

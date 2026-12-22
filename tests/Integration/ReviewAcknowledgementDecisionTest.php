@@ -87,7 +87,7 @@ final class ReviewAcknowledgementDecisionTest extends TestCase
             'Fixture precondition: agent-loop projects the review acknowledgement as recordable.',
         );
 
-        foreach (['', '/progress', '/contract', '/context', '/work', '/evidence', '/history', '/prompts', '/learning', '/edit'] as $view) {
+        foreach (['', '/progress', '/contract', '/context', '/work', '/evidence', '/history', '/learning', '/edit'] as $view) {
             $response = $app->handle(new Request('GET', '/task/APP-1' . $view));
             self::assertSame(200, $response->status, '/task/APP-1' . $view);
             self::assertStringContainsString('href="/task/APP-1#decision"', $response->body, $view . ' does not lead to the decision');
@@ -102,6 +102,24 @@ final class ReviewAcknowledgementDecisionTest extends TestCase
 
         self::assertSame(1, substr_count($body, 'id="decision"'), 'The link needs exactly one target.');
         self::assertMatchesRegularExpression('~<section[^>]*\bid="decision"[^>]*>\s*<[^>]*>[^<]*(?:<[^>]*>[^<]*)*Acknowledge the exact review report~s', $body, 'The target must be the decision panel.');
+    }
+
+    public function testADecisionAgentLoopRefusesShowsItsReason(): void
+    {
+        $app = $this->governedRunAwaitingReviewAcknowledgement();
+        $csrf = (new CsrfTokenManager())->token();
+
+        $outdated = $app->handle(new Request('POST', '/task/APP-1/review-ack', body: [
+            '_csrf' => $csrf, 'report_sha256' => 'sha256:' . str_repeat('0', 64), 'actor' => 'maintainer',
+        ]));
+        self::assertSame(400, $outdated->status);
+        self::assertStringContainsString('Review acknowledgement refused by agent-loop: ', $outdated->body);
+
+        $early = $app->handle(new Request('POST', '/task/APP-1/learning', body: [
+            '_csrf' => $csrf, 'decision' => 'no_durable_learning', 'reason' => 'Nothing new.', 'actor' => 'maintainer',
+        ]));
+        self::assertSame(400, $early->status);
+        self::assertStringContainsString('Learning decision refused by agent-loop: ', $early->body);
     }
 
     public function testNoDecisionLinkIsShownWhenAgentLoopProjectsNone(): void

@@ -8,7 +8,6 @@ use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
 $t ??= TemplateRenderer::english();
-$tc ??= TemplateRenderer::englishInContext();
 $plain ??= TemplateRenderer::englishPlainText();
 $stateLabel ??= TemplateRenderer::englishStateLabel();
 /**

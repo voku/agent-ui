@@ -50,334 +50,6 @@ function enhanceCopyButtons(root) {
 }
 enhanceCopyButtons(document);
 
-/* Prompt Workbench.
- *
- * Without this the workbench is two full-page round trips: "Load selected
- * recipe" and "Generate". Here the recipe's owner-declared fields appear as
- * soon as a recipe is chosen, and the result region is refreshed in place by
- * POSTing the same form to the same endpoint for the server-rendered result
- * fragment. The browser composes nothing: every byte of the preview is what
- * Generate returns. */
-function enhancePromptWorkbench(form) {
-    if (!form || form.dataset.workbenchReady === '1' || !window.fetch || !window.FormData || !window.URLSearchParams) { return; }
-    form.dataset.workbenchReady = '1';
-    var result = form.querySelector('[data-prompt-result]');
-    var status = form.querySelector('[data-prompt-status]');
-    var empty = form.querySelector('[data-prompt-empty]');
-    var generateRow = form.querySelector('[data-prompt-generate-row]');
-    var selectRow = form.querySelector('[data-prompt-select-row]');
-    var fieldsets = Array.prototype.slice.call(form.querySelectorAll('[data-recipe-fields]'));
-    if (!result) { return; }
-
-    /* Choosing a recipe now applies immediately, so the round-trip button
-       would only reload what is already on screen. */
-    if (selectRow) { selectRow.hidden = true; }
-
-    var timer = null;
-    var controller = null;
-    var sequence = 0;
-
-    function say(message) { if (status) { status.textContent = message; } }
-
-    function selectedRecipe() {
-        var checked = form.querySelector('input[name="recipe"]:checked');
-        return checked ? checked.value : '';
-    }
-
-    /* Disabled fieldsets are not submitted, so only the chosen recipe's
-       arguments reach the owner even where two recipes share a name. */
-    function showRecipe(recipeId) {
-        fieldsets.forEach(function (fieldset) {
-            var active = fieldset.getAttribute('data-recipe-fields') === recipeId;
-            fieldset.hidden = !active;
-            fieldset.disabled = !active;
-        });
-        if (empty) { empty.hidden = recipeId !== ''; }
-        if (generateRow) { generateRow.hidden = recipeId === ''; }
-    }
-
-    /* A prompt for other inputs than the ones on screen must not stay
-       copyable, so an out-of-date result is removed rather than left behind. */
-    function clearResult(message) {
-        sequence += 1;
-        if (controller) { controller.abort(); controller = null; }
-        result.innerHTML = '';
-        result.removeAttribute('aria-busy');
-        say(message);
-    }
-
-    function preview() {
-        if (selectedRecipe() === '') { return; }
-        if (!form.checkValidity()) {
-            clearResult(translate('Fill in the required fields to preview the prompt.'));
-            return;
-        }
-        var data = new FormData(form);
-        data.set('action', 'generate');
-        data.set('_fragment', 'result');
-        if (controller) { controller.abort(); }
-        controller = typeof AbortController === 'function' ? new AbortController() : null;
-        var mine = ++sequence;
-        result.setAttribute('aria-busy', 'true');
-        say(translate('Updating preview…'));
-        fetch(form.getAttribute('action') || window.location.pathname, {
-            method: 'POST',
-            body: new URLSearchParams(data),
-            credentials: 'same-origin',
-            headers: { 'Accept': 'text/html' },
-            signal: controller ? controller.signal : undefined
-        }).then(function (response) {
-            return response.text().then(function (html) { return { ok: response.ok, html: html }; });
-        }).then(function (payload) {
-            if (mine !== sequence) { return; }
-            result.innerHTML = payload.html;
-            result.removeAttribute('aria-busy');
-            enhanceCopyButtons(result);
-            document.dispatchEvent(new CustomEvent('agent-ui:content-inserted', { detail: { root: result } }));
-            say(payload.ok ? translate('Preview is current.') : translate('The owner refused this prompt; see why below.'));
-        }).catch(function (error) {
-            if (error && error.name === 'AbortError') { return; }
-            if (mine !== sequence) { return; }
-            result.removeAttribute('aria-busy');
-            say(translate('Preview unavailable. Generate still works.'));
-        });
-    }
-
-    function schedule() {
-        if (timer) { clearTimeout(timer); }
-        timer = setTimeout(preview, 350);
-    }
-
-    form.addEventListener('change', function (event) {
-        var target = event.target;
-        if (target instanceof HTMLInputElement && target.name === 'recipe') {
-            showRecipe(target.value);
-            clearResult('');
-            preview();
-            return;
-        }
-        schedule();
-    });
-    form.addEventListener('input', function (event) {
-        if (event.target instanceof HTMLInputElement && event.target.name === 'recipe') { return; }
-        schedule();
-    });
-    form.addEventListener('submit', function (event) {
-        var submitter = event.submitter;
-        if (!submitter || submitter.value !== 'generate') { return; }
-        event.preventDefault();
-        if (timer) { clearTimeout(timer); }
-        preview();
-        result.focus({ preventScroll: true });
-    });
-
-    showRecipe(selectedRecipe());
-}
-enhancePromptWorkbench(document.querySelector('[data-prompt-workbench]'));
-
-/* Graph connection highlighting on node hover */
-document.querySelectorAll('.graph-node-link').forEach(function (node) {
-    var nodeId = node.dataset.nodeId;
-    if (!nodeId) { return; }
-    node.addEventListener('mouseenter', function () {
-        document.querySelectorAll('.graph-edge').forEach(function (edge) {
-            if (edge.dataset.source === nodeId || edge.dataset.target === nodeId) {
-                edge.setAttribute('stroke', 'var(--accent)');
-                edge.setAttribute('stroke-opacity', '0.9');
-            } else {
-                edge.setAttribute('stroke-opacity', '0.12');
-            }
-        });
-    });
-    node.addEventListener('mouseleave', function () {
-        document.querySelectorAll('.graph-edge').forEach(function (edge) {
-            edge.setAttribute('stroke', 'var(--ink-faint)');
-            edge.setAttribute('stroke-opacity', '0.38');
-        });
-    });
-});
-
-/* Interactive map explorer.
- *
- * Progressive enhancement over the same server-rendered SVG: this only changes
- * the viewBox and toggles classes. It never reads a map artifact, computes a
- * layout, resolves a navigation target or edits the evidence tables, and the
- * detail panel it reveals was rendered by the server from the same snapshot. */
-(function () {
-    var explorer = document.querySelector('[data-graph-explorer]');
-    if (!explorer) { return; }
-    var svg = explorer.querySelector('[data-graph-viewport]');
-    var toolbar = explorer.querySelector('[data-graph-toolbar]');
-    if (!svg || !toolbar) { return; }
-
-    var base = (svg.dataset.graphBaseView || '0 0 1000 700').split(/\s+/).map(Number);
-    if (base.length !== 4 || base.some(isNaN)) { return; }
-    var view = base.slice();
-    var nodes = Array.prototype.slice.call(explorer.querySelectorAll('.graph-node-link'));
-    var edges = Array.prototype.slice.call(explorer.querySelectorAll('.graph-edge'));
-    var details = Array.prototype.slice.call(explorer.querySelectorAll('[data-graph-detail]'));
-    var clearButton = toolbar.querySelector('[data-graph-clear]');
-    var selected = null;
-
-    toolbar.hidden = false;
-    svg.classList.add('graph-explorer__svg--interactive');
-
-    function applyView() {
-        svg.setAttribute('viewBox', view.join(' '));
-    }
-
-    /* Zoom about a point so the thing under the pointer stays under it. */
-    function zoom(factor, originX, originY) {
-        var width = Math.min(base[2] * 4, Math.max(base[2] / 8, view[2] * factor));
-        var scale = width / view[2];
-        var height = view[3] * scale;
-        view[0] = originX - (originX - view[0]) * scale;
-        view[1] = originY - (originY - view[1]) * scale;
-        view[2] = width;
-        view[3] = height;
-        applyView();
-    }
-
-    function viewPoint(event) {
-        var rect = svg.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) {
-            return { x: view[0] + view[2] / 2, y: view[1] + view[3] / 2 };
-        }
-        return {
-            x: view[0] + ((event.clientX - rect.left) / rect.width) * view[2],
-            y: view[1] + ((event.clientY - rect.top) / rect.height) * view[3]
-        };
-    }
-
-    /* Node identities are owner strings — a file node's id is its repository
-       path — so the server sends the neighbour set as JSON rather than as a
-       delimiter a path is allowed to contain. */
-    function neighboursOf(node) {
-        try {
-            var parsed = JSON.parse(node.dataset.neighbours || '[]');
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (error) {
-            return [];
-        }
-    }
-
-    function clearFocus() {
-        selected = null;
-        nodes.forEach(function (node) {
-            node.classList.remove('graph-node-link--dimmed', 'graph-node-link--selected');
-        });
-        edges.forEach(function (edge) {
-            edge.setAttribute('stroke', 'var(--ink-faint)');
-            edge.setAttribute('stroke-opacity', '0.38');
-        });
-        details.forEach(function (detail) { detail.hidden = true; });
-        if (clearButton) { clearButton.hidden = true; }
-    }
-
-    function focus(nodeId, moveFocus) {
-        var node = nodes.filter(function (candidate) { return candidate.dataset.nodeId === nodeId; })[0];
-        if (!node) { return; }
-        if (selected === nodeId) { clearFocus(); node.focus(); return; }
-        selected = nodeId;
-        var keep = neighboursOf(node).concat([nodeId]);
-        nodes.forEach(function (candidate) {
-            var id = candidate.dataset.nodeId;
-            var inFocus = keep.indexOf(id) !== -1;
-            candidate.classList.toggle('graph-node-link--dimmed', !inFocus);
-            candidate.classList.toggle('graph-node-link--selected', id === nodeId);
-        });
-        edges.forEach(function (edge) {
-            var touches = edge.dataset.source === nodeId || edge.dataset.target === nodeId;
-            edge.setAttribute('stroke', touches ? 'var(--accent)' : 'var(--ink-faint)');
-            edge.setAttribute('stroke-opacity', touches ? '0.9' : '0.08');
-        });
-        var panel = null;
-        details.forEach(function (detail) {
-            detail.hidden = detail.dataset.graphDetail !== nodeId;
-            if (!detail.hidden) { panel = detail; }
-        });
-        if (clearButton) { clearButton.hidden = false; }
-
-        /* Selecting with the keyboard cancels the link's navigation, so without
-           this the panel appears somewhere below and nothing announces it.
-           Moving focus there is the perceivable result of the activation. */
-        if (panel && moveFocus) { panel.focus(); }
-    }
-
-    toolbar.addEventListener('click', function (event) {
-        var target = event.target;
-        if (!(target instanceof Element)) { return; }
-        var action = target.getAttribute('data-graph-zoom');
-        if (action === 'fit') { view = base.slice(); applyView(); return; }
-        if (action === 'in' || action === 'out') {
-            zoom(action === 'in' ? 0.75 : 1 / 0.75, view[0] + view[2] / 2, view[1] + view[3] / 2);
-            return;
-        }
-        if (target.hasAttribute('data-graph-clear')) { clearFocus(); }
-    });
-
-    explorer.addEventListener('click', function (event) {
-        var target = event.target;
-        if (!(target instanceof Element)) { return; }
-        var jump = target.closest('[data-graph-select]');
-        if (jump) {
-            event.preventDefault();
-            focus(jump.getAttribute('data-graph-select'), true);
-            return;
-        }
-        var node = target.closest('.graph-node-link');
-        if (node && node.dataset.nodeId) {
-            /* The link stays in the markup so the no-JS page still navigates;
-               with the explorer running the detail panel offers the same
-               destination plus its evidence. */
-            event.preventDefault();
-            focus(node.dataset.nodeId, true);
-        }
-    });
-
-    svg.addEventListener('wheel', function (event) {
-        event.preventDefault();
-        var point = viewPoint(event);
-        zoom(event.deltaY < 0 ? 0.88 : 1 / 0.88, point.x, point.y);
-    }, { passive: false });
-
-    /* Pan tracking lives on the document while a drag is in flight: pointer
-       capture on an SVG root loses moves to its own descendants. */
-    var panning = null;
-
-    function stopPanning() {
-        if (!panning) { return; }
-        panning = null;
-        svg.classList.remove('graph-explorer__svg--panning');
-        document.removeEventListener('pointermove', onPanMove);
-        document.removeEventListener('pointerup', stopPanning);
-        document.removeEventListener('pointercancel', stopPanning);
-    }
-
-    function onPanMove(event) {
-        if (!panning) { return; }
-        var rect = svg.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) { return; }
-        view[0] = panning.view[0] - ((event.clientX - panning.x) / rect.width) * view[2];
-        view[1] = panning.view[1] - ((event.clientY - panning.y) / rect.height) * view[3];
-        applyView();
-    }
-
-    svg.addEventListener('pointerdown', function (event) {
-        if (event.target instanceof Element && event.target.closest('.graph-node-link')) { return; }
-        event.preventDefault();
-        panning = { x: event.clientX, y: event.clientY, view: view.slice() };
-        svg.classList.add('graph-explorer__svg--panning');
-        document.addEventListener('pointermove', onPanMove);
-        document.addEventListener('pointerup', stopPanning);
-        document.addEventListener('pointercancel', stopPanning);
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && selected !== null) { clearFocus(); }
-    });
-}());
-
 /* Interactive workflow graph powered by Cytoscape.js.
  *
  * Progressive enhancement over the server-rendered step list: this renders an
@@ -738,8 +410,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             typeof value.decision_html !== 'string' ||
             typeof value.decision_digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.decision_digest) ||
             typeof value.brief_html !== 'string' ||
-            typeof value.brief_digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.brief_digest) ||
-            (value.command_reference !== null && typeof value.command_reference !== 'string')) { return false; }
+            typeof value.brief_digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.brief_digest)) { return false; }
         var fields = ['state', 'state_label', 'state_tone', 'next_action', 'next_action_kind',
             'next_action_kind_label', 'next_action_kind_tone', 'next_action_hint'];
         if (!fields.every(function (field) { return typeof value[field] === 'string'; })) { return false; }
@@ -825,13 +496,6 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
             } else if (!snapshot.has_human_decision && decisionLink) {
                 decisionLink.remove();
             }
-        }
-        var reference = document.querySelector('[data-task-command-reference]');
-        var referenceLink = document.querySelector('[data-task-command-link]');
-        if (reference) { reference.hidden = snapshot.command_reference === null; }
-        if (referenceLink && snapshot.command_reference !== null) {
-            referenceLink.setAttribute('href', '/commands#' + encodeURIComponent(snapshot.command_reference));
-            text('[data-task-command-name]', snapshot.command_reference);
         }
 
         if (brief.getAttribute('data-brief-digest') !== snapshot.brief_digest) {
@@ -1084,7 +748,6 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         });
         panels.forEach(function (panel) { panel.hidden = panel.getAttribute('data-workspace-panel') !== name; });
         prefs.tab = name; save();
-        if (name === 'prompts') { loadPrompts(); }
         if (name === 'steps') { window.dispatchEvent(new Event('resize')); }
     }
     if (tablist && tabs.length) {
@@ -1106,7 +769,7 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
         });
         panels.forEach(function (panel) { panel.setAttribute('role', 'tabpanel'); });
         var hash = window.location.hash.replace('#ws-', '');
-        var wanted = ['overview', 'steps', 'prompts'].indexOf(hash) !== -1 ? hash : (prefs.tab || 'overview');
+        var wanted = ['overview', 'steps'].indexOf(hash) !== -1 ? hash : (prefs.tab || 'overview');
         /* An open human decision always wins over a remembered tab. */
         if (workspace.querySelector('[data-workspace-decision-badge]') || window.location.hash === '#workflow-approval') { wanted = 'overview'; }
         selectTab(wanted, false);
@@ -1143,27 +806,6 @@ document.querySelectorAll('.graph-node-link').forEach(function (node) {
                 overview.appendChild(badge);
             } else if (!waiting && badge) { badge.remove(); }
         });
-    }
-
-    /* ---- prompts panel: the same owner-driven workbench form, loaded on demand ---- */
-    var promptsLoaded = false;
-    function loadPrompts() {
-        var host = workspace.querySelector('[data-workspace-prompts]');
-        if (promptsLoaded || !host || typeof window.fetch !== 'function') { return; }
-        promptsLoaded = true;
-        var fallback = host.innerHTML;
-        host.setAttribute('aria-busy', 'true');
-        window.fetch(host.getAttribute('data-workspace-prompts-src'), { credentials: 'same-origin', headers: { Accept: 'text/html' } })
-            .then(function (response) { if (!response.ok) { throw new Error('unavailable'); } return response.text(); })
-            .then(function (html) {
-                host.innerHTML = html;
-                var form = host.querySelector('[data-prompt-workbench]');
-                enhancePromptWorkbench(form);
-                enhanceCopyButtons(host);
-                document.dispatchEvent(new CustomEvent('agent-ui:content-inserted', { detail: { root: host } }));
-            })
-            .catch(function () { host.innerHTML = fallback; promptsLoaded = false; })
-            .then(function () { host.removeAttribute('aria-busy'); });
     }
 
     /* ---- the owner limits reasons and responses in bytes, not characters ---- */

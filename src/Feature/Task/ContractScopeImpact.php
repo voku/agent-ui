@@ -77,13 +77,12 @@ final readonly class ContractScopeImpact
             }
 
             ++$indexed;
-            $partition = $scope->partition($snapshot->files());
+            $partition = $scope->partition($snapshot->files);
             foreach ($partition['outside'] as $outside) {
                 $outsideUnion[$outside] = true;
             }
-            $uncertain = $snapshot->uncertainCount() > 0;
             $anyTruncated = $anyTruncated || $snapshot->truncated;
-            $anyUncertain = $anyUncertain || $uncertain;
+            $anyUncertain = $anyUncertain || $snapshot->uncertain;
 
             $entries[] = new ContractScopeImpactEntry(
                 path: $path,
@@ -92,7 +91,7 @@ final readonly class ContractScopeImpact
                 reachedOutsideScope: array_slice($partition['outside'], 0, self::MAXIMUM_LISTED_PER_ENTRY),
                 reachedOutsideScopeCount: count($partition['outside']),
                 reachedInsideScopeCount: count($partition['inside']),
-                uncertain: $uncertain,
+                uncertain: $snapshot->uncertain,
                 truncated: $snapshot->truncated,
             );
         }

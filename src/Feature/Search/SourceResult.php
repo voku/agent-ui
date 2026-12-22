@@ -12,7 +12,7 @@ use InvalidArgumentException;
  * Three answers are possible and they are different facts: the owner returned
  * records, the owner looked and found none, or the owner could not look. A
  * search page that rendered the third as the second would tell a developer
- * there is nothing to find in a project whose index simply was not built - so
+ * there is nothing to find in a project that has no Learning root - so
  * "unavailable" carries the owner's own reason and is never an empty list.
  */
 final readonly class SourceResult
@@ -23,7 +23,7 @@ final readonly class SourceResult
 
     /**
      * @param list<SearchHit> $hits what is shown
-     * @param int $matched how many records matched; with `$exact` false, at least this many
+     * @param int $matched how many records matched
      */
     private function __construct(
         public string $scope,
@@ -32,25 +32,23 @@ final readonly class SourceResult
         public string $status,
         public array $hits,
         public int $matched,
-        public bool $exact,
         public ?string $reason,
-        public ?string $caveat = null,
     ) {
     }
 
     /** @param list<SearchHit> $hits */
-    public static function found(string $scope, string $owner, string $label, array $hits, int $matched, bool $exact = true): self
+    public static function found(string $scope, string $owner, string $label, array $hits, int $matched): self
     {
         if ($hits === []) {
             throw new InvalidArgumentException('A source that found records must show at least one: ' . $label . '.');
         }
 
-        return new self($scope, $owner, $label, self::FOUND, $hits, $matched, $exact, null);
+        return new self($scope, $owner, $label, self::FOUND, $hits, $matched, null);
     }
 
     public static function noMatches(string $scope, string $owner, string $label): self
     {
-        return new self($scope, $owner, $label, self::NO_MATCHES, [], 0, true, null);
+        return new self($scope, $owner, $label, self::NO_MATCHES, [], 0, null);
     }
 
     public static function unavailable(string $scope, string $owner, string $label, string $reason): self
@@ -61,30 +59,12 @@ final readonly class SourceResult
             throw new InvalidArgumentException('An unavailable source must say why: ' . $label . '.');
         }
 
-        return new self($scope, $owner, $label, self::UNAVAILABLE, [], 0, true, $reason);
-    }
-
-    /**
-     * The same answer, with the owner's warning that it may not be complete.
-     *
-     * A stale index is still searched - refusing would be unhelpful - but "no
-     * matches" from an index the owner calls stale is a weaker claim than "no
-     * matches" from a fresh one, and the page has to be able to say so. Only an
-     * answer the owner gave can carry a caveat; an unavailable source has no
-     * answer to qualify.
-     */
-    public function withCaveat(string $caveat): self
-    {
-        if ($this->status === self::UNAVAILABLE || trim($caveat) === '') {
-            return $this;
-        }
-
-        return new self($this->scope, $this->owner, $this->label, $this->status, $this->hits, $this->matched, $this->exact, $this->reason, $caveat);
+        return new self($scope, $owner, $label, self::UNAVAILABLE, [], 0, $reason);
     }
 
     /** True when more records matched than are shown. */
     public function isTruncated(): bool
     {
-        return $this->status === self::FOUND && ($this->matched > count($this->hits) || !$this->exact);
+        return $this->status === self::FOUND && $this->matched > count($this->hits);
     }
 }

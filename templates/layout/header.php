@@ -46,66 +46,19 @@ $favicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><l
             <span class="brand__text"><span class="brand__name">agent-ui</span><span class="brand__tag"><?= $t('agent-loop control plane') ?></span></span>
         </a>
         <?php
-        /**
-         * Daily workflow work leads; everything else is one disclosure away.
-         *
-         * Every area used to be a peer in the masthead, so the Map, the Prompt
-         * Workbench and the command reference competed with the board for the
-         * same attention. Working a governed task means three questions - what
-         * needs me, where do my tasks stand, what did we learn - so only those
-         * stay in the primary row. The supporting tools keep their routes and
-         * sit under "More", a native <details> that needs no script. It stays
-         * closed - open, it would overlay the page - and its summary carries
-         * the current-page cue instead, so location is never hidden.
-         * Presentation only: no route was removed.
-         */
         // Labels are agent-ui text; they are escaped where they are printed.
-        $primaryLinks = [
+        $links = [
             ['/', $t('Board'), 'board'],
             ['/knowledge', $t('Knowledge'), 'knowledge'],
+            ['/setup', $t('Setup'), 'setup'],
         ];
-        $secondarySections = [
-            $t('Code') => [
-                ['/map', $t('Map'), 'map'],
-            ],
-            $t('Tools') => [
-                ['/prompts', $t('Prompts'), 'prompts'],
-                ['/commands', $t('Commands'), 'commands'],
-                ['/setup', $t('Setup'), 'setup'],
-            ],
-        ];
-        $secondaryCurrent = false;
-        foreach ($secondarySections as $links) {
-            foreach ($links as [, , $key]) {
-                $secondaryCurrent = $secondaryCurrent || $nav === $key;
-            }
-        }
         ?>
         <nav class="workspace-nav" aria-label="<?= $t('Primary') ?>">
             <ul class="workspace-nav__links">
-                <?php foreach ($primaryLinks as [$href, $label, $key]): ?>
+                <?php foreach ($links as [$href, $label, $key]): ?>
                     <li><a href="<?= $href ?>"<?= $nav === $key ? ' aria-current="page"' : '' ?>><?= TemplateRenderer::escape($label) ?></a></li>
                 <?php endforeach; ?>
             </ul>
-            <details class="workspace-nav__more">
-                <summary class="workspace-nav__summary<?= $secondaryCurrent ? ' workspace-nav__summary--current' : '' ?>"><?= $t('More') ?></summary>
-                <div class="workspace-nav__panel">
-                    <?php foreach ($secondarySections as $section => $links): ?>
-                        <div class="workspace-nav__group">
-                            <span class="workspace-nav__label" aria-hidden="true"><?= TemplateRenderer::escape($section) ?></span>
-                            <ul class="workspace-nav__links">
-                                <?php foreach ($links as [$href, $label, $key]): ?>
-                                    <li><a href="<?= $href ?>"<?= $nav === $key ? ' aria-current="page"' : '' ?>><?php
-                                        /* The group name is decoration for sighted scanning; the
-                                           accessible name carries it so a screen reader hears the
-                                           same grouping the eye gets. */
-                                        ?><span class="visually-hidden"><?= TemplateRenderer::escape($section) ?>: </span><?= TemplateRenderer::escape($label) ?></a></li>
-                                <?php endforeach; ?>
-                            </ul>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </details>
         </nav>
         <?php
         /*
@@ -115,7 +68,7 @@ $favicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><l
          */
         ?>
         <form class="masthead-search" role="search" action="/search" method="get">
-            <label class="visually-hidden" for="global-search"><?= $t('Search tasks, knowledge, code and prompts') ?></label>
+            <label class="visually-hidden" for="global-search"><?= $t('Search tasks and knowledge') ?></label>
             <input id="global-search" class="masthead-search__input" type="search" name="q" value="<?= TemplateRenderer::escape($searchQuery) ?>" placeholder="<?= $t('Search…') ?>" autocomplete="off" spellcheck="false">
             <kbd class="masthead-search__hint" hidden aria-hidden="true">/</kbd>
             <button class="masthead-search__submit" type="submit"><span class="visually-hidden"><?= $t('Search') ?></span><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" width="16" height="16"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>

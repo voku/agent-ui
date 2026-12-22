@@ -70,10 +70,6 @@ $taskNavId = $taskContext->taskId;
                 <pre id="task-context-next" data-task-next-action><?= TemplateRenderer::escape($taskContext->nextAction) ?></pre>
                 <button type="button" class="copy" hidden data-copy-target="task-context-next"><?= $t('Copy') ?></button>
             </div>
-            <?php $cmdRef = Presentation::commandReference($taskContext->nextAction); ?>
-            <p class="small note" data-task-command-reference<?= $cmdRef === null ? ' hidden' : '' ?> style="margin-top:6px">
-                <a data-task-command-link href="/commands#<?= TemplateRenderer::escape($cmdRef ?? '') ?>"><?= $t('View command reference:') ?> <code data-task-command-name><?= TemplateRenderer::escape($cmdRef ?? '') ?></code> →</a>
-            </p>
         </details>
     </div>
 </section>

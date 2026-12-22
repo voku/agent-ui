@@ -246,7 +246,7 @@ final class WorkflowProgressTest extends TestCase
     {
         $contract = $this->candidateContract();
         $actions = [WorkflowHumanDecisionProjection::APPROVE_CONTRACT, WorkflowHumanDecisionProjection::REJECT_CONTRACT];
-        $ownerCard = DecisionCardSnapshot::fromOwnerArray([
+        $card = [
             'schema_version' => '1.0',
             'type' => 'contract_approval',
             'language' => 'en',
@@ -266,7 +266,8 @@ final class WorkflowProgressTest extends TestCase
             'authorizes' => 'What approval authorizes: work only within the Contract scope.',
             'choices' => [['id' => 'approve', 'label' => 'Approve', 'effect' => 'Work may begin.', 'command' => null]],
             'unknown' => [],
-        ]);
+        ];
+        $ownerCard = DecisionCardSnapshot::fromOwnerArray($card);
         self::assertNotNull($ownerCard);
 
         $withCard = $this->renderProgressDecision($actions, $contract, $ownerCard);
@@ -282,7 +283,11 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringContainsString('Approve Contract</button>', $withoutCard);
 
         // No recordable action, or one without its data: the page says it has no form and names only what it shows.
-        $cardOnly = $this->renderProgressDecision([], $contract, $ownerCard);
+        $noCommands = $this->renderProgressDecision([], $contract, $ownerCard);
+        self::assertStringContainsString('This page has no form for this decision.', $noCommands);
+        self::assertStringNotContainsString('stand below', $noCommands, 'no choice of this card has a command');
+        $card['choices'][0]['command'] = 'agent-loop workflow approve UI-36';
+        $cardOnly = $this->renderProgressDecision([], $contract, DecisionCardSnapshot::fromOwnerArray($card));
         self::assertStringContainsString('This page has no form for this decision. The commands that record it stand below', $cardOnly);
         self::assertStringContainsString('All choices, commands and recorded facts', $cardOnly);
         $neither = $this->renderProgressDecision([WorkflowHumanDecisionProjection::ACKNOWLEDGE_REVIEW], $contract);

@@ -101,6 +101,14 @@ final readonly class DecisionCardSnapshot
     ) {
     }
 
+    /** False as well when the owner names no Contract revision for this decision. */
+    public function isAboutAnotherRevision(int $revision): bool
+    {
+        $named = array_column($this->subject, 'value', 'label')['contract_revision'] ?? 'none';
+
+        return $named !== 'none' && $named !== (string) $revision;
+    }
+
     /**
      * The card for the gate this manifest waits on, through Loop's own entry point.
      *

@@ -59,10 +59,8 @@ agent-ui          = lets a developer understand and control it
 
 - **Work:** the board, with the decisions that wait on you and their forms on
   top, and per-task views of the Contract, live workflow graph, scope drift, evidence, review, history and Learning.
-- **Knowledge and Code:** durable Learning through `agent-learning`; code search,
-  hash-verified source windows and reverse-dependency impact through `agent-map`.
-- **Tools:** the Prompt Workbench over Recall's recipes, commands, and Setup with
-  only the operations the owner reports as legal.
+- **Knowledge:** durable Learning through `agent-learning`.
+- **Setup:** only the operations the owner reports as legal.
 - **Language:** the decision path (masthead, task navigation, decision card and
   the Workflow decision block) follows agent-loop's presentation language, for
   example `prompting.language: de`. agent-ui's labels come from
@@ -75,7 +73,6 @@ agent-ui          = lets a developer understand and control it
 | --- | --- |
 | Run it, change port/root/host, or see every page | [Running agent-ui and its pages](docs/usage.md) |
 | Know which owner a view reads and what it refuses to infer | [Owner-backed views](docs/owner-backed-views.md) |
-| Use code search, source windows and impact rings | [Code search and code visualization](docs/owner-backed-views.md#code-search-and-code-visualization) |
 | Understand the design rules and boundaries | [Interface, architecture and boundaries](docs/architecture.md) |
 | Contribute or find where a change belongs | [Development](docs/development.md), [CONTRIBUTING](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) |
 | Report a security issue | [Security policy](SECURITY.md) |
@@ -91,7 +88,7 @@ Each package owns one concern and can be used on its own. [`voku/agent-loop`](ht
 | [agent-loop](https://github.com/voku/agent-loop) | Task Contracts, lifecycle, next actions, validation and review gates |
 | [agent-kanban](https://github.com/voku/agent-kanban) | Git-native Markdown board and card semantics |
 | [agent-session](https://github.com/voku/agent-session) | Per-task working memory, decisions and checkpoints |
-| [agent-map](https://github.com/voku/agent-map) | Read-only repository symbol maps and typed edit plans |
+| [agent-map](https://github.com/voku/agent-map) | Read-only repository symbol maps; the Contract page asks it who depends on the scope |
 | [agent-edit](https://github.com/voku/agent-edit) | Transactional, verified application of edit plans |
 | [agent-graph](https://github.com/voku/agent-graph) | Deterministic SQLite graph index and runtime |
 | [agent-recall-compiler](https://github.com/voku/agent-recall-compiler) | Bounded task context (Recall) and prompt recipes |

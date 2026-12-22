@@ -14,7 +14,7 @@ final readonly class SearchHit
 {
     /**
      * @param list<string> $matchedIn
-     * @param list<array{label: string, href: string}> $alsoAt
+     * @param list<array{label: string, href: string}> $alsoAt other existing pages for the same record
      */
     public function __construct(
         public string $id,

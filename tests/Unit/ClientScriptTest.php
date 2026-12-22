@@ -51,7 +51,7 @@ final class ClientScriptTest extends TestCase
         $german = require dirname(__DIR__, 2) . '/resources/i18n/de.php';
         $texts = ClientScript::texts();
 
-        self::assertGreaterThan(20, count($texts));
+        self::assertGreaterThan(10, count($texts));
         self::assertContains('Copied', $texts);
         self::assertContains('owner: %s', $texts);
         $missing = [];
@@ -125,13 +125,6 @@ final class ClientScriptTest extends TestCase
             self::assertStringContainsString($guard, $code);
         }
         self::assertStringContainsString("event.key === 'Escape'", $code);
-    }
-
-    public function testTheExplorerControlsAreRevealedByTheScriptThatOperatesThem(): void
-    {
-        // The graph toolbar can only do anything while this script runs, so it
-        // ships hidden and the script is what puts it on screen.
-        self::assertStringContainsString('toolbar.hidden = false', ClientScript::code());
     }
 
     public function testTheWorkflowGraphControlsAreRevealedByTheScriptThatOperatesThem(): void

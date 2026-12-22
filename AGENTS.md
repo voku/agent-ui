@@ -28,17 +28,6 @@ Do not parse owner CLI output, private JSON files, card Markdown, or internal fi
 - JavaScript is optional enhancement only; core pages/actions must remain useful without it.
 - The UI must not create a second database, workflow state store, recipe catalog, board parser, or Learning policy engine.
 
-## Prompt Workbench boundary
-
-For deterministic prompt tooling:
-
-- Recall owns recipe catalog, recipe metadata, typed arguments, rendering/template identity, and recipe applicability metadata.
-- Loop owns workflow/lifecycle authority and workflow prompt envelopes.
-- UI may explicitly select a Recall recipe, collect only owner-declared arguments, compose owner projections deterministically, show provenance/digests, and provide Copy.
-- UI must not hard-code per-recipe lifecycle rules, duplicate the recipe catalog, infer approval from board state, or make a blocked workflow prompt copyable.
-- Free-form developer instruction fields are allowed only when the Recall owner contract explicitly permits them.
-- Equivalent owner inputs must produce equivalent prompt bytes/digests; do not put timestamps or volatile presentation data into deterministic prompt identity.
-
 ## Dependency/release discipline
 
 Production integrations should consume stable released owner APIs. For a cross-package feature, prefer this order:

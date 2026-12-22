@@ -9,15 +9,18 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 ### Removed
 
 - **Breaking:** the experimental browser terminal and everything that belonged to it: `agent-ui session serve|start|attach|status|stop`, **Open terminal** on the task page, the terminal panel and its layout controls on the Workflow page, `tools/terminal/`, and the environment variables `AGENT_UI_TERMINAL_LAUNCH`, `AGENT_UI_TERMINAL_TASK` and `AGENT_UI_INTERNAL_PROXY_SECRET`. agent-ui no longer needs Node.js, tmux or ttyd and no longer offers a shell of your OS user in the browser. Run the coding agent in your own terminal; the browser shows the board and records decisions. What was still open survives the update, so end it yourself. Both steps affect every project of your OS user. Stop a terminal gateway with `pkill -f 'tools/terminal/[l]ocal-cockpit.cjs'`; until then anyone with its access URL can still reach a shell, even though the page no longer shows one. Terminal sessions run on their own tmux server: `env -u TMUX_TMPDIR tmux -L agent-ui ls` lists them and `env -u TMUX_TMPDIR tmux -L agent-ui kill-server` ends all of them. Then delete what is left in the system temp directory: `agent-ui-attachments-*` holds images attached to a terminal, `agent-ui-cockpit-*` holds gateway logs.
-- The **Overview** page and the read-only `/coordination` pages. The board now shows what needs you, what is blocked, what runs, and which source agent-loop could not read. The Overview's status lines for Learning, Setup, the map and the Runner are gone; those pages stay under **Knowledge** and **More**.
+- The **Overview** page and the read-only `/coordination` pages. The board now shows what needs you, what is blocked, what runs, and which source agent-loop could not read. The Overview's status lines for Learning, Setup, the map and the Runner are gone; Learning and Setup have their own pages.
+- The pages **Commands**, **Map** (code search, graph, source, symbol, impact) and **Prompts**, with the Prompts tab of the Workflow page and the `/task/{id}/prompts` and `/task/{id}/handoff` links. In the terminal, `agent-loop commands` lists the commands, `agent-loop map` answers questions about code, and `agent-loop recall compile` writes a prompt recipe to a file; [docs/usage.md](docs/usage.md#commands-code-and-prompts) shows how. The global search covers tasks, Findings, Proposals and Guidance and no longer symbols, code or prompt recipes. The Contract page still lists which files outside the scope depend on it. **More** is gone: **Setup** stands next to **Board** and **Knowledge**.
 
 ### Changed
 
 - The start page is the board. **Needs you** on top lists every task agent-loop reports as waiting on a human and opens one of them with agent-loop's decision brief and the form that records the answer, so a Contract can be approved without leaving the board. The lanes below hold compact cards with one state each, a text filter and quick filters. A click on the state of any other card opens that task on top: agent-loop leaves review acknowledgements and Learning decisions to the agent, and there you can record them yourself. Tasks without a card and projects without a board are shown too, and their decisions work with any task id agent-loop accepts, such as `GH-12-DOCS`. `/board` is the same page.
+- Requires `voku/agent-loop` `^0.21.74` (was `^0.21.73`): it no longer reads the whole search index for every page (voku/agent-loop#2010). A board with 85 cards renders in about 0.2 instead of 1.3 seconds.
 
 ### Fixed
 
 - agent-ui could stop with a segmentation fault when PHP's JIT compiler was turned on in `php.ini`. `vendor/bin/agent-ui` now starts its server without JIT (#345). PHP has JIT turned off by default.
+- When agent-loop refuses a review acknowledgement or a Learning decision, for example because the review report is outdated, the page shows agent-loop's reason instead of "Operation failed".
 
 ## [0.30.5] - 2026-12-22
 

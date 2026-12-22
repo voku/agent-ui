@@ -31,7 +31,7 @@ final class HeadRequestTest extends TestCase
 
     public function testHeadRequestReturnsHeadersWithEmptyBody(): void
     {
-        foreach (['/', '/board', '/setup', '/knowledge', '/map', '/search'] as $path) {
+        foreach (['/', '/board', '/setup', '/knowledge', '/search'] as $path) {
             $response = $this->app->handle(new Request('HEAD', $path));
 
             self::assertSame(200, $response->status, $path . ' must return 200 on HEAD');

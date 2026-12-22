@@ -48,12 +48,6 @@ final readonly class WorkflowCoordinationGateway
             ));
         }
 
-        $counts = [];
-        foreach (self::map($view['counts'] ?? null) as $group => $count) {
-            if (is_string($group) && is_int($count)) {
-                $counts[$group] = $count;
-            }
-        }
         $groups = [];
         foreach (self::map($view['groups'] ?? null) as $group => $entries) {
             if (!is_string($group)) {
@@ -77,15 +71,7 @@ final readonly class WorkflowCoordinationGateway
             }
         }
 
-        return new CoordinationSnapshot(
-            observedAt: self::string($view['observed_at'] ?? null) ?? '',
-            hostRuntime: self::string($view['host_runtime'] ?? null) ?? 'unknown',
-            note: self::string($view['note'] ?? null) ?? '',
-            counts: $counts,
-            groups: $groups,
-            unreadableSources: $unreadable,
-            workspaceAttribution: self::string($view['workspace_attribution'] ?? null) ?? 'unknown',
-        );
+        return new CoordinationSnapshot($groups, $unreadable);
     }
 
     /**
@@ -95,37 +81,16 @@ final readonly class WorkflowCoordinationGateway
     private static function entry(string $taskId, array $entry): array
     {
         $board = $entry['board'] ?? null;
-        $claim = $entry['claim'] ?? null;
-        $sessions = [];
-        foreach (self::list($entry['sessions'] ?? null) as $session) {
-            if (is_array($session) && is_string($session['session_id'] ?? null) && is_string($session['status'] ?? null)) {
-                $sessions[] = [
-                    'session_id' => $session['session_id'],
-                    'status' => $session['status'],
-                    'claimed_by' => self::string($session['claimed_by'] ?? null),
-                ];
-            }
-        }
-        $blockers = self::findings($entry['blockers'] ?? null);
         $decision = $entry['human_decision'] ?? null;
         $card = is_array($decision) ? ($decision['card'] ?? null) : null;
 
         return [
             'task_id' => $taskId,
-            'run_id' => self::string($entry['run_id'] ?? null),
-            'contract_revision' => is_int($entry['contract_revision'] ?? null) ? $entry['contract_revision'] : null,
             'board' => is_array($board) && is_string($board['card_id'] ?? null) && is_string($board['lane'] ?? null)
                 ? ['card_id' => $board['card_id'], 'lane' => $board['lane']]
                 : null,
-            'claim' => is_array($claim) && is_string($claim['actor'] ?? null) && is_bool($claim['expired'] ?? null)
-                ? ['actor' => $claim['actor'], 'expires_at' => self::string($claim['expires_at'] ?? null), 'expired' => $claim['expired']]
-                : null,
-            'sessions' => $sessions,
-            'state' => self::string($entry['state'] ?? null),
-            'next_action_kind' => self::string($entry['next_action_kind'] ?? null),
             'next_action' => self::string($entry['next_action'] ?? null),
-            'next_action_invocation' => self::invocation($entry['next_action_invocation'] ?? null),
-            'blockers' => $blockers,
+            'blockers' => self::findings($entry['blockers'] ?? null),
             'disagreements' => self::findings($entry['disagreements'] ?? null),
             'decision_title' => is_array($card) ? self::string($card['title'] ?? null) : null,
             // The whole card, parsed as the task page parses it: a shape this UI does not understand yields none.
@@ -149,31 +114,6 @@ final readonly class WorkflowCoordinationGateway
         }
 
         return $findings;
-    }
-
-    /**
-     * The owner's structured next action: the executable and its arguments as separate tokens, and whether
-     * agent-loop marks it as a template. Any other shape is no invocation; the next_action text still shows.
-     *
-     * @return array{executable: string, arguments: list<string>, template: bool}|null
-     */
-    private static function invocation(mixed $value): ?array
-    {
-        if (!is_array($value) || !is_string($value['executable'] ?? null) || !is_bool($value['template'] ?? null)) {
-            return null;
-        }
-        $arguments = $value['arguments'] ?? null;
-        if (!is_array($arguments) || !array_is_list($arguments)) {
-            return null;
-        }
-        foreach ($arguments as $argument) {
-            if (!is_string($argument)) {
-                return null;
-            }
-        }
-
-        /** @var list<string> $arguments */
-        return ['executable' => $value['executable'], 'arguments' => $arguments, 'template' => $value['template']];
     }
 
     private static function string(mixed $value): ?string

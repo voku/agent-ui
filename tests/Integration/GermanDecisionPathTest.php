@@ -66,19 +66,8 @@ final class GermanDecisionPathTest extends TestCase
         'knowledge/guidance.php',
         'knowledge/dream.php',
         'knowledge/task.php',
-        'map/index.php',
-        'map/context.php',
-        'map/graph.php',
-        'map/impact.php',
-        'map/source.php',
-        'map/symbol.php',
-        'map/_source-lines.php',
         'search/index.php',
         'setup/index.php',
-        'prompts/index.php',
-        'prompts/_form.php',
-        'prompts/_result.php',
-        'commands/index.php',
     ];
 
     /** Sources outside the templates that write agent-ui's own text through a $plain('...') closure. */
@@ -131,7 +120,7 @@ final class GermanDecisionPathTest extends TestCase
         $html = $this->page('/');
 
         self::assertStringContainsString('<html lang="de">', $html);
-        foreach (['Skip to content', 'More', 'Knowledge'] as $english) {
+        foreach (['Skip to content', 'Knowledge'] as $english) {
             self::assertNotSame($english, $german->text($english), $english . ' needs a German translation');
             self::assertStringContainsString('>' . $german->text($english) . '<', $html);
         }
@@ -148,7 +137,7 @@ final class GermanDecisionPathTest extends TestCase
 
             self::assertStringContainsString('<html lang="en">', $html, (string) $language);
             self::assertStringContainsString('>Skip to content<', $html, (string) $language);
-            self::assertStringContainsString('>More<', $html, (string) $language);
+            self::assertStringContainsString('>Knowledge<', $html, (string) $language);
         }
     }
 
@@ -389,10 +378,10 @@ final class GermanDecisionPathTest extends TestCase
             'unrecorded', 'carried', 'associated', 'rejection',
             'acknowledged', 'applied', 'archived', 'consolidated', 'invalidated', 'validated',
             'review_needed', 'source_missing', 'no_hashable_repository_evidence',
-            // agent-map's readiness of its index, its search index and a source window
-            'missing', 'stale', 'invalid', 'failed', 'absent', 'unsupported', 'not_indexed',
-            // agent-loop's setup runtime, selection and integration states, and the Prompt Workbench's start state
-            'available', 'unprobed', 'explicit', 'auto', 'conflict', 'manual', 'not_declared', 'start',
+            // agent-loop's code map and setup states
+            'missing', 'stale', 'invalid', 'failed',
+            // agent-loop's setup runtime, selection and integration states
+            'available', 'unprobed', 'explicit', 'auto', 'conflict', 'manual', 'not_declared', 'unsupported',
         ];
         foreach ($states as $state) {
             self::assertNotSame($english->stateLabel($state), $german->stateLabel($state), ($state ?? 'null') . ' needs a German label');
@@ -585,16 +574,15 @@ final class GermanDecisionPathTest extends TestCase
     }
 
     /**
-     * agent-ui's own refusals keep their English source text and arguments: the error page and
-     * the Prompt Workbench show them in the page's language, an owner's message stays an argument
-     * as given, and an English page keeps the English text it always had.
+     * agent-ui's own refusals keep their English source text and arguments: the error page
+     * shows them in the page's language, an owner's message stays an argument as given, and an English page keeps the English text it always had.
      */
     public function testAgentUiRefusalsReadGermanAndKeepTheOwnersMessage(): void
     {
         /** @var array<string, string> $german */
         $german = require dirname(__DIR__, 2) . '/resources/i18n/de.php';
         $sources = self::rejectionSources();
-        self::assertGreaterThan(50, count($sources));
+        self::assertGreaterThan(30, count($sources));
         foreach ($sources as $english => $file) {
             if ($english === '%s') {
                 // An owner's message as the whole refusal: it stays as the owner gave it.
@@ -645,28 +633,6 @@ final class GermanDecisionPathTest extends TestCase
         self::assertSame('agent-kanban hat keine Karte für die Aufgabe APP-404.', $shown['missing card']);
         self::assertSame('Ungültiges CSRF-Token.', $shown['expired form']);
         self::assertSame('agent-loop hat die Freigabe des Contracts abgelehnt: ' . $ownerReason, $shown['stale revision'], 'agent-loop\'s reason stays as agent-loop gave it');
-
-        // The Prompt Workbench lists its own refusals in German, and Recall's or Loop's text as given.
-        $workbench = static function (array $fields) use ($handle): string {
-            /** @var array<string, string> $body */
-            $body = ['_csrf' => (new CsrfTokenManager())->token(), ...$fields];
-            $response = $handle(new Request('POST', '/prompts', body: $body));
-            self::assertSame(400, $response->status);
-            if (preg_match('#<ul class="workbench__errors">(.*?)</ul>#s', $response->body, $list) !== 1) {
-                self::fail('The Workbench lists no refusal.');
-            }
-            preg_match_all('#<li>([^<]*)</li>#', $list[1], $items);
-
-            return implode("\n", array_map(static fn(string $item): string => html_entity_decode($item, ENT_QUOTES), $items[1]));
-        };
-        self::assertSame("Die Aufgaben-ID ist erforderlich.\nFür den Prompt einer neuen Aufgabe ist ein Ziel erforderlich.\nWähle ausdrücklich ein Rezept für den Arbeits-Prompt.", $workbench(['action' => 'generate']));
-        self::assertSame('Unbekannte Aktion der Prompt Workbench.', $workbench(['action' => 'zzz']));
-        $authority = $workbench(['action' => 'generate', 'recipe' => 'test-driven-development', 'task_id' => 'APP-1', 'goal' => 'Make the greeting friendlier.']);
-        self::assertSame("Das Rezept test-driven-development braucht eine bestehende Aufgabe mit aktuellem Owner-Zustand.\nDas Rezept test-driven-development braucht die aktuelle Änderungsbefugnis des Workflows.", $authority);
-
-        $this->configureLanguage('en');
-        self::assertSame("Recipe test-driven-development requires an existing task with current owner state.\nRecipe test-driven-development requires current workflow mutation authority.", $workbench(['action' => 'generate', 'recipe' => 'test-driven-development', 'task_id' => 'APP-1', 'goal' => 'Make the greeting friendlier.']));
-        self::assertSame('Unknown prompt workbench action.', $workbench(['action' => 'zzz']));
     }
 
     /**
@@ -791,7 +757,7 @@ final class GermanDecisionPathTest extends TestCase
         $pages = [
             '/' => ['Your name', 'Needs you', 'Approve Contract', 'All choices, commands and recorded facts', 'Filter cards', 'Filter cards…', 'Move'],
             '/board/new' => ['Create Kanban Card', 'Card ID', 'Initial lane on the board.', 'Short, descriptive summary of the work', 'Create Card'],
-            '/task/APP-1/progress' => ['Workspace panels', 'Workflow steps', 'Retry updates', 'Workflow Graph', 'Zoom in', 'Owner-provided prompts', 'Open the Prompt Workbench', 'Developer briefing · owner-backed', 'Current workflow stage', 'Task workbench navigation'],
+            '/task/APP-1/progress' => ['Workspace panels', 'Workflow steps', 'Retry updates', 'Workflow Graph', 'Zoom in', 'Developer briefing · owner-backed', 'Current workflow stage', 'Task workbench navigation'],
             '/task/APP-1/contract' => ['Current Contract', 'What this scope reaches', 'Declared path', 'Revise Contract', 'Scope paths * (one per line)', 'who designed this revision'],
         ];
         $footer = "agent-ui presents and invokes owner capabilities. It owns no workflow, setup, context,\n        board, execution, approval, verification, review or Learning truth — every fact on these\n        pages is rendered from the package that owns it.";
@@ -849,7 +815,7 @@ final class GermanDecisionPathTest extends TestCase
     {
         $this->createTaskWithPendingContract();
         $pages = [
-            '/task/APP-1/work' => ['Approved Contract boundary', 'Repository observation', 'Exact review report', 'Follow owner-declared paths into the code map'],
+            '/task/APP-1/work' => ['Approved Contract boundary', 'Repository observation', 'Exact review report'],
             '/task/APP-1/evidence' => ['Session, verification and recall', 'Declared validation', 'Review and Learning', 'not executed'],
             '/task/APP-1/context' => ['Recall selection', 'Persisted context is not currently explainable', 'No persisted compiled context exists for this task. Viewing this page never recompiles Recall.', 'Context policy', 'Considered but not selected'],
             '/task/APP-1/history' => ['Task history', 'Contract decisions', 'An associated explanation does not establish that anyone read or endorsed it.'],
@@ -1020,97 +986,40 @@ final class GermanDecisionPathTest extends TestCase
         self::assertSame('some_new_blocker', FindingPromotionSnapshot::blockerLabel('some_new_blocker', $plain), 'an unknown blocker stays the owner\'s identifier');
     }
 
-    /**
-     * The Map and Search pages read German around agent-map's answer: symbol names, paths and
-     * the owners' identifiers stay as reported, and an English project keeps its English pages.
-     */
-    public function testTheMapAndSearchPagesReadGerman(): void
+    /** The Search page reads German around what the owners report, and an English project keeps its English page. */
+    public function testTheSearchPageReadsGerman(): void
     {
-        $fixture = new MapFixture('agent_ui_german_map_');
-        try {
-            $greeter = "<?php\n\nnamespace App;\n\nfinal class Greeter\n{\n    public function greet(string \$name): string\n    {\n        return 'hello ' . \$name;\n    }\n}\n";
-            $fixture->writeMap([[
-                'path' => 'src/Greeter.php',
-                'sha256' => $fixture->writeFile('src/Greeter.php', $greeter),
-                'namespace' => 'App',
-                'symbols' => [MapFixture::classSymbol('Greeter', 'App\\Greeter', 5, 11, [MapFixture::method('greet', 7, 10)])],
-            ]], sourceDigest: 'sha256:map-current');
-            $fixture->writeFile('.agent-loop/todo/board.md', "# Board Metadata\n\n- **Project prefix:** APP\n");
-            $pages = [
-                '/map' => ['Code Search &amp; Architecture', 'Search Index Readiness', 'Show source preview for each hit'],
-                '/map?q=Greeter' => ['Result Provenance', 'Channel ranks', 'none — no derived index answered'],
-                '/map/graph' => ['Evidence boundaries', 'Edges &amp; evidence'],
-                '/map/symbol?id=class:App\\Greeter' => ['Symbol Facts', 'Open Source', 'No incoming callers recorded in the map index.'],
-                '/map/source?path=src/Greeter.php' => ['Symbols in this file', 'Indexed symbols'],
-                '/map/impact?target=method:App\\Greeter::greet' => ['What can notice a change here', 'Blast Radius', 'Nothing in the indexed map depends on this node.'],
-                '/search?q=symbol Greeter' => ['What are you looking for?', 'Symbols'],
-                '/search?q=finding Greeter' => ['Unavailable — not searched.', 'This project has no Learning root, so agent-learning has nothing to search.'],
-            ];
-            $page = static function (string $path) use ($fixture): string {
-                // Each page here carries at most one query parameter.
-                [$route, $query] = array_pad(explode('?', $path, 2), 2, '');
-                [$name, $value] = array_pad(explode('=', $query, 2), 2, '');
-                $parameters = $name === '' ? [] : [$name => $value];
-                $response = (new Application($fixture->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('GET', $route, query: $parameters));
-                self::assertSame(200, $response->status, $path);
+        $texts = ['What are you looking for?', 'Unavailable — not searched.', 'This project has no Learning root, so agent-learning has nothing to search.'];
+        $page = fn(): string => (new Application($this->root, dirname(__DIR__, 2) . '/templates'))
+            ->handle(new Request('GET', '/search', query: ['q' => 'finding Greeter']))->body;
+        // Beyond self::shows(): a source's reason follows its heading on the next line.
+        $shows = static fn(string $html, string $text): bool => self::shows($html, $text) || str_contains($html, "\n                    " . $text . ' ');
 
-                return $response->body;
-            };
-            // Beyond self::shows(): a source's reason follows its heading on the next line.
-            $shows = static fn(string $html, string $text): bool => self::shows($html, $text) || str_contains($html, "\n                    " . $text . ' ');
+        $english = $page();
+        foreach ($texts as $text) {
+            self::assertTrue($shows($english, $text), $text);
+        }
 
-            foreach ($pages as $path => $texts) {
-                $html = $page($path);
-                foreach ($texts as $text) {
-                    self::assertTrue($shows($html, $text), $path . ' shows ' . $text);
-                }
-            }
-            self::assertStringContainsString('matched in agent-map query', $page('/search?q=symbol Greeter'));
-
-            $fixture->writeFile('.agent-loop/init.json', json_encode(['prompting' => ['language' => 'de']], JSON_THROW_ON_ERROR));
-            $german = self::catalog('de');
-            foreach ($pages as $path => $texts) {
-                $html = $page($path);
-                self::assertStringContainsString('<html lang="de">', $html, $path);
-                foreach ($texts as $text) {
-                    self::assertNotSame($text, $german->text($text), $text . ' needs a German translation');
-                    self::assertTrue($shows($html, $german->text($text)), $path . ' shows the German for ' . $text);
-                    self::assertFalse($shows($html, $text), $path . ' still shows ' . $text);
-                }
-            }
-            $map = $page('/map');
-            self::assertStringContainsString('<title>Code-Suche · agent-ui</title>', $map);
-            self::assertMatchesRegularExpression('/<span class="pill pill--ok">\s*bereit\s*<\/span>/', $map, 'agent-map\'s readiness state reads German');
-            $symbols = $page('/search?q=symbol Greeter');
-            self::assertStringContainsString('gefunden in Abfrage von agent-map', $symbols);
-            self::assertStringContainsString('App\\Greeter', $symbols, 'the symbol name stays agent-map\'s');
-            self::assertStringContainsString('<code>src/Greeter.php:5-11</code>', $page('/map/symbol?id=class:App\\Greeter'), 'the path stays as indexed');
-
-            // A changed file leaves the map stale: /search says so with the state label /map shows.
-            $fixture->writeFile('src/Greeter.php', $greeter . "// changed\n");
-            self::assertMatchesRegularExpression('/<span class="pill pill--attention">\s*veraltet\s*<\/span>/', $page('/map'));
-            self::assertStringContainsString('agent-map meldet für seinen Index den Zustand „veraltet“ (1 Datei(en) seit dem Aufbau geändert)', $page('/search?q=symbol Greeter'));
-            $fixture->writeFile('.agent-loop/init.json', json_encode(['prompting' => ['language' => 'en']], JSON_THROW_ON_ERROR));
-            self::assertStringContainsString('agent-map reports its index as stale (1 file(s) changed since it was built)', $page('/search?q=symbol Greeter'), 'an English page keeps the token');
-        } finally {
-            $fixture->remove();
+        $this->configureLanguage('de');
+        $german = self::catalog('de');
+        $html = $page();
+        self::assertStringContainsString('<html lang="de">', $html);
+        foreach ($texts as $text) {
+            self::assertNotSame($text, $german->text($text), $text . ' needs a German translation');
+            self::assertTrue($shows($html, $german->text($text)), 'the German for ' . $text);
+            self::assertFalse($shows($html, $text), 'still shows ' . $text);
         }
     }
 
     /**
-     * The Setup, Prompt Workbench and Commands pages read German around the
-     * owners' text; a generated prompt keeps the owner's bytes, so it differs from the English
-     * page's only where agent-loop's envelope names the project's language. The notices after a
-     * Setup or Dream action and a delivered precedent's origin note read German too.
+     * The Setup page reads German around the owners' text. The notices after a Setup or Dream
+     * action and a delivered precedent's origin note read German too.
      */
-    public function testTheSetupPromptAndCommandPagesReadGerman(): void
+    public function testTheSetupPageReadsGerman(): void
     {
         $this->createTaskWithPendingContract();
         $pages = [
             '/setup' => ['Repository setup', 'Install / update managed assets', 'Committed (plans read this)'],
-            '/prompts' => ['Generate deterministic prompt', 'What do you need now?', 'Load selected recipe', 'Choose a recipe to see the inputs it declares.'],
-            '/commands' => ['Commands Reference', 'Filter commands', 'All groups'],
-            '/commands?q=zzzqqq' => ['No commands match your filter criteria.'],
         ];
         $page = function (string $path): string {
             [$route, $query] = array_pad(explode('?', $path, 2), 2, '');
@@ -1120,26 +1029,6 @@ final class GermanDecisionPathTest extends TestCase
 
             return $response->body;
         };
-        $generate = function (): array {
-            $response = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('POST', '/prompts', body: [
-                '_csrf' => (new CsrfTokenManager())->token(),
-                'action' => 'generate',
-                'recipe' => 'continue-until-done',
-                'task_id' => 'APP-9',
-                'goal' => 'Make the greeting friendlier.',
-                'arg_done_condition' => 'All approved acceptance criteria pass.',
-            ]));
-            self::assertSame(200, $response->status, strip_tags($response->body));
-            if (preg_match('#<pre id="workbench-prompt" class="workbench__prompt">([^<]*)</pre>#', $response->body, $prompt) !== 1) {
-                self::fail('The page shows no generated prompt.');
-            }
-            // The first digest of the result is the prompt bytes' one (the form above shows each recipe's template digest).
-            if (preg_match('#sha256:([0-9a-f]{64})</dd></div>#', (string) strstr($response->body, 'id="generated-prompt"'), $digest) !== 1) {
-                self::fail('The page shows no prompt digest.');
-            }
-
-            return [html_entity_decode($prompt[1], ENT_QUOTES), $digest[1], $response->body];
-        };
 
         foreach ($pages as $path => $texts) {
             $html = $page($path);
@@ -1147,9 +1036,6 @@ final class GermanDecisionPathTest extends TestCase
                 self::assertTrue(self::shows($html, $text), $path . ' shows ' . $text);
             }
         }
-        preg_match_all('#<p class="workbench__group">([^<]*)</p>#', $page('/prompts') . $page('/task/APP-1/prompts'), $groups);
-        self::assertContains('Need help moving forward?', $groups[1]);
-        [$englishPrompt, $englishDigest] = $generate();
 
         $this->configureLanguage('de');
         $german = self::catalog('de');
@@ -1162,18 +1048,6 @@ final class GermanDecisionPathTest extends TestCase
                 self::assertFalse(self::shows($html, $text), $path . ' still shows ' . $text);
             }
         }
-        $prompts = $page('/prompts') . $page('/task/APP-1/prompts');
-        foreach (array_unique($groups[1]) as $group) {
-            self::assertStringContainsString('<p class="workbench__group">' . TemplateRenderer::escape($german->text($group)) . '</p>', $prompts, 'the recipe group ' . $group . ' reads German');
-        }
-        self::assertStringContainsString('Brauchst du Hilfe beim Weiterkommen?', $prompts);
-
-        [$germanPrompt, $germanDigest, $germanPage] = $generate();
-        self::assertStringContainsString('>Erzeugter Prompt<', $germanPage);
-        self::assertSame(hash('sha256', $germanPrompt), $germanDigest, 'the shown digest is the digest of the prompt bytes');
-        self::assertSame(hash('sha256', $englishPrompt), $englishDigest);
-        self::assertStringContainsString('Write explanatory prose in de;', $germanPrompt, 'agent-loop\'s envelope names the project language');
-        self::assertSame($englishPrompt, str_replace('Write explanatory prose in de;', 'Write explanatory prose in en;', $germanPrompt), 'agent-ui adds no German to the prompt');
 
         // The notices after a Setup or Dream action.
         $renderer = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', $german);

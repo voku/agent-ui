@@ -104,7 +104,6 @@ $contractApproved = $contract !== null && $contract->status === TaskContract::AP
         <a class="btn btn--small" href="#workflow-graph"><?= $t('Workflow graph') ?></a>
         <a class="btn btn--small" href="/task/<?= rawurlencode($card->id) ?>/evidence"><?= $t('Evidence') ?></a>
         <a class="btn btn--small" href="/task/<?= rawurlencode($card->id) ?>/work"><?= $t('Work &amp; review') ?></a>
-        <a class="btn btn--small" href="/task/<?= rawurlencode($card->id) ?>/prompts?recipe=continue-until-done"><?= $t('Prompts') ?></a>
     </nav>
     <p class="small faint"><?= $t('Source: agent-loop workflow projection + exact Contract.') ?></p>
 </section>

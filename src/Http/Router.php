@@ -11,7 +11,6 @@ final readonly class Router
     private const TASK_ID = '[A-Za-z][A-Za-z0-9]*-[0-9]+';
 
     private const TASK_READS = [
-        '/prompts' => 'task_prompts',
         '/edit' => 'task_edit',
         '/contract' => 'task_contract',
         '/progress' => 'task_progress',
@@ -24,11 +23,9 @@ final readonly class Router
         '/work' => 'work',
         '/evidence' => 'evidence',
         '/history' => 'history',
-        '/handoff' => 'handoff',
     ];
 
     private const TASK_WRITES = [
-        '/prompts' => 'task_prompts',
         '/edit' => 'task_update',
         '/move' => 'task_move',
         '/archive' => 'task_archive',
@@ -49,7 +46,7 @@ final readonly class Router
     /** These need no card, so they take the task id exactly as agent-loop reports it (GH-12-DOCS, app-7). */
     private const OWNER_TASK_ROUTES = ['approve', 'reject', 'review_ack', 'learning', 'attention', 'task_review_html', 'task_explanation_html'];
 
-    /** @return array{route: 'health'|'board'|'board_new'|'board_create'|'setup'|'prompts'|'commands'|'knowledge'|'knowledge_dream'|'knowledge_dream_write'|'knowledge_finding'|'knowledge_proposal'|'knowledge_guidance'|'map'|'map_graph'|'map_symbol'|'map_context'|'map_source'|'map_impact'|'search'|'task'|'task_progress'|'task_progress_json'|'task_edit'|'task_update'|'task_move'|'task_archive'|'task_restore'|'task_claim'|'task_release'|'task_contract'|'task_contract_propose'|'task_prompts'|'task_learning'|'context'|'work'|'evidence'|'history'|'handoff'|'task_review_html'|'task_explanation_html'|'approve'|'reject'|'review_ack'|'learning'|'attention'|'runner_run'|'runner_resume'|'runner_cancel'|'setup_install'|'setup_remove'|'setup_sync_policy'|'setup_sync_git', task_id?: string, knowledge_id?: string, agent?: string} */
+    /** @return array{route: 'health'|'board'|'board_new'|'board_create'|'setup'|'knowledge'|'knowledge_dream'|'knowledge_dream_write'|'knowledge_finding'|'knowledge_proposal'|'knowledge_guidance'|'search'|'task'|'task_progress'|'task_progress_json'|'task_edit'|'task_update'|'task_move'|'task_archive'|'task_restore'|'task_claim'|'task_release'|'task_contract'|'task_contract_propose'|'task_learning'|'context'|'work'|'evidence'|'history'|'task_review_html'|'task_explanation_html'|'approve'|'reject'|'review_ack'|'learning'|'attention'|'runner_run'|'runner_resume'|'runner_cancel'|'setup_install'|'setup_remove'|'setup_sync_policy'|'setup_sync_git', task_id?: string, knowledge_id?: string, agent?: string} */
     public function match(Request $request): array
     {
         if ($request->method === 'GET' || $request->method === 'HEAD') {
@@ -62,35 +59,11 @@ final readonly class Router
             if ($request->path === '/setup') {
                 return ['route' => 'setup'];
             }
-            if ($request->path === '/prompts') {
-                return ['route' => 'prompts'];
-            }
-            if ($request->path === '/commands') {
-                return ['route' => 'commands'];
-            }
             if ($request->path === '/board/new' || $request->path === '/task/new') {
                 return ['route' => 'board_new'];
             }
             if ($request->path === '/search') {
                 return ['route' => 'search'];
-            }
-            if ($request->path === '/map') {
-                return ['route' => 'map'];
-            }
-            if ($request->path === '/map/graph') {
-                return ['route' => 'map_graph'];
-            }
-            if ($request->path === '/map/symbol') {
-                return ['route' => 'map_symbol'];
-            }
-            if ($request->path === '/map/context') {
-                return ['route' => 'map_context'];
-            }
-            if ($request->path === '/map/source') {
-                return ['route' => 'map_source'];
-            }
-            if ($request->path === '/map/impact') {
-                return ['route' => 'map_impact'];
             }
             if ($request->path === '/knowledge') {
                 return ['route' => 'knowledge'];
@@ -111,9 +84,6 @@ final readonly class Router
         }
 
         if ($request->method === 'POST') {
-            if ($request->path === '/prompts') {
-                return ['route' => 'prompts'];
-            }
             if ($request->path === '/board/new' || $request->path === '/task/new') {
                 return ['route' => 'board_create'];
             }

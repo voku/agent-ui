@@ -24,9 +24,6 @@ final readonly class SearchQuery
     public const string SCOPE_FINDING = 'finding';
     public const string SCOPE_PROPOSAL = 'proposal';
     public const string SCOPE_GUIDANCE = 'guidance';
-    public const string SCOPE_SYMBOL = 'symbol';
-    public const string SCOPE_CODE = 'code';
-    public const string SCOPE_PROMPT = 'prompt';
 
     /** @var list<string> */
     public const array SCOPES = [
@@ -34,9 +31,6 @@ final readonly class SearchQuery
         self::SCOPE_FINDING,
         self::SCOPE_PROPOSAL,
         self::SCOPE_GUIDANCE,
-        self::SCOPE_SYMBOL,
-        self::SCOPE_CODE,
-        self::SCOPE_PROMPT,
     ];
 
     /**
@@ -100,16 +94,5 @@ final readonly class SearchQuery
     public function isEmpty(): bool
     {
         return $this->scope === null && $this->term === '';
-    }
-
-    /**
-     * Code is searched by an owner query that needs something to look for.
-     *
-     * Listing every symbol or chunk is not a search, so these two scopes ask for
-     * a term instead of dumping the index.
-     */
-    public function needsTerm(): bool
-    {
-        return in_array($this->scope, [self::SCOPE_SYMBOL, self::SCOPE_CODE], true) && $this->term === '';
     }
 }

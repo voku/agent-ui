@@ -31,7 +31,6 @@ require __DIR__ . '/../layout/header.php';
 <nav class="workspace-tabs" aria-label="<?= $t('Workspace panels') ?>" data-workspace-tabs>
     <a class="workspace-tabs__tab" href="#ws-overview" data-workspace-tab="overview"><?= $t('Overview') ?><?php if ($humanWaiting): ?> <span class="pill pill--attention workspace-tabs__badge" data-workspace-decision-badge><?= $t('decision') ?></span><?php endif; ?></a>
     <a class="workspace-tabs__tab" href="#ws-steps" data-workspace-tab="steps"><?= $t('Workflow steps') ?> <span class="small faint" data-workspace-step-count><?= count($progress->steps) ?></span></a>
-    <a class="workspace-tabs__tab" href="#ws-prompts" data-workspace-tab="prompts"><?= $t('Prompts') ?></a>
 </nav>
 <p class="visually-hidden" data-workspace-announce role="status" aria-live="polite"></p>
 <section class="workspace__panel" id="ws-overview" data-workspace-panel="overview" aria-label="<?= $t('Overview') ?>">
@@ -65,7 +64,6 @@ require __DIR__ . '/../layout/header.php';
                 <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
                 <button class="btn" type="submit"><?= $runner->allowResume ? $t('Resume execution') : $t('Run stage') ?></button>
             </form>
-            <a class="btn" href="/task/<?= rawurlencode($card->id) ?>/prompts?recipe=continue-until-done"><?= $t('Continue via Prompt Workbench →') ?></a>
         </div>
     </section>
     </div>
@@ -171,16 +169,6 @@ require __DIR__ . '/../layout/header.php';
         <?php endforeach; ?>
     </ol>
     <p class="note"><?= $t('Done, current, pending, blocked and not-applicable remain distinct owner-projected states. agent-ui does not calculate a percentage complete.') ?></p>
-    </div>
-</section>
-
-<section class="workspace__panel" id="ws-prompts" data-workspace-panel="prompts" aria-label="<?= $t('Prompts') ?>">
-    <p class="eyebrow"><?= $t('Owner-provided prompts') ?></p>
-    <div data-workspace-prompts data-workspace-prompts-src="/task/<?= rawurlencode($card->id) ?>/prompts?_fragment=form">
-        <section class="panel">
-            <p style="margin:0"><?= $t('Pick an agent-recall-compiler recipe, fill only the arguments it declares, and generate a deterministic prompt for this task. Copy it into your coding agent.') ?></p>
-            <p class="btn-row" style="margin:12px 0 0"><a class="btn btn--primary btn--small" href="/task/<?= rawurlencode($card->id) ?>/prompts"><?= $t('Open the Prompt Workbench') ?></a> <a class="btn btn--small" href="/task/<?= rawurlencode($card->id) ?>/prompts?recipe=continue-until-done"><?= $t('Continue until done') ?></a></p>
-        </section>
     </div>
 </section>
 </div>

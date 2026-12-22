@@ -21,15 +21,15 @@ use PHPUnit\Framework\TestCase;
 final class WorkspaceShellTest extends TestCase
 {
     /** Every route the flat primary nav reached, before the grouping. */
-    private const PRIMARY_ROUTES = ['/', '/setup', '/prompts', '/map', '/knowledge'];
+    private const PRIMARY_ROUTES = ['/', '/setup', '/knowledge'];
 
     /** Every task view the flat button row reached, before the grouping. */
     private const TASK_VIEWS = [
         '', '/progress', '/contract', '/edit', '/context',
-        '/work', '/evidence', '/history', '/prompts', '/learning',
+        '/work', '/evidence', '/history', '/learning',
     ];
 
-    /** Grouping is a rewrite of the link table, so the six destinations are listed and checked one by one. */
+    /** Grouping is a rewrite of the link table, so the destinations are listed and checked one by one. */
     public function testThePrimaryNavigationStillReachesEveryRouteItReachedBefore(): void
     {
         $header = $this->read('templates/layout/header.php');
@@ -43,7 +43,7 @@ final class WorkspaceShellTest extends TestCase
         }
     }
 
-    /** The same guarantee for the ten task views, whose suffixes are the deep links people have bookmarked. */
+    /** The same guarantee for the task views, whose suffixes are the deep links people have bookmarked. */
     public function testEveryTaskViewSurvivesTheGrouping(): void
     {
         $nav = $this->read('templates/layout/task-nav.php');
@@ -57,28 +57,15 @@ final class WorkspaceShellTest extends TestCase
         }
     }
 
-    /**
-     * Workflow work leads; the supporting tools sit behind one native disclosure.
-     *
-     * Every area used to be a peer in the masthead. Only the routes a governed
-     * task is worked through stay primary; the rest must still be reachable
-     * without script, which a <details> disclosure guarantees.
-     */
-    public function testPrimaryNavigationLeadsWithWorkflowWorkAndDisclosesTheTools(): void
+    /** Three places, all in sight: no menu to open, with or without script. */
+    public function testTheNavigationListsEveryPlaceDirectly(): void
     {
         $header = $this->read('templates/layout/header.php');
 
-        $primary = substr($header, (int) strpos($header, '$primaryLinks = ['), 400);
-        $primary = substr($primary, 0, (int) strpos($primary, '];'));
-        foreach (["['/',", "['/knowledge',"] as $route) {
-            self::assertStringContainsString($route, $primary);
+        foreach (["['/',", "['/knowledge',", "['/setup',"] as $route) {
+            self::assertStringContainsString($route, $header);
         }
-        foreach (["['/map',", "['/prompts',", "['/commands',", "['/setup',"] as $route) {
-            self::assertStringNotContainsString($route, $primary, $route . ' is a supporting tool, not primary navigation');
-        }
-        self::assertStringContainsString('<details class="workspace-nav__more"', $header);
-        // Closed by default (open it would overlay the page); the summary carries the current-page cue.
-        self::assertStringContainsString("\$secondaryCurrent ? ' workspace-nav__summary--current' : ''", $header);
+        self::assertStringNotContainsString('<details', $header);
     }
 
     /** The task story is the primary row; context detail and tools sit under "More". */
@@ -117,13 +104,8 @@ final class WorkspaceShellTest extends TestCase
         self::assertMatchesRegularExpression('/\.btn--current\s*\{[^}]*box-shadow/s', $css);
     }
 
-    /**
-     * The group name is announced, so it must not also print into the visible label.
-     *
-     * Without this rule the prefix renders as literal text on every link, which is
-     * how a screen-reader affordance becomes a visual defect.
-     */
-    public function testTheAnnouncedGroupPrefixIsHiddenFromSightedReaders(): void
+    /** What only a screen reader needs must not print into the visible page. */
+    public function testTextForScreenReadersIsHiddenFromSightedReaders(): void
     {
         $css = $this->read('templates/layout/app.css');
         $header = $this->read('templates/layout/header.php');
