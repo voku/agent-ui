@@ -38,13 +38,8 @@ jobs:
         run: node tools/terminal/terminal-dependencies-check.cjs
       - name: Prove the private PHP backend cannot bypass the browser gateway
         run: node tools/terminal/backend-isolation-check.cjs
-      - name: Keep a core dump when a process crashes
-        run: |
-          mkdir -p "$RUNNER_TEMP/cores"
-          sudo sysctl -w kernel.core_pattern="$RUNNER_TEMP/cores/core.%e.%p"
       - name: Exercise authenticated terminal and session recovery
         run: |
-          ulimit -c unlimited
           node tools/terminal/terminal-browser-check.cjs
           COCKPIT_TEST_BROWSER_START=1 node tools/terminal/terminal-browser-check.cjs
           mkdir -p var
@@ -53,10 +48,6 @@ jobs:
           COCKPIT_TEST_WAIT=1 node tools/terminal/terminal-shell-browser-check.cjs
           node tools/terminal/codex-app-server-browser-check.cjs
           node tools/terminal/claude-stream-browser-check.cjs
-      - name: Show where PHP crashed
-        # The cockpit names only the signal; PHP sometimes stops with SIGSEGV here (#345).
-        if: failure()
-        run: bash tools/terminal/show-php-crash.sh "$RUNNER_TEMP/cores"
       - name: Upload synthetic HTML workbench preview
         if: always()
         uses: actions/upload-artifact@v7
