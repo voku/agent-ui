@@ -15,15 +15,15 @@ use PHPUnit\Framework\TestCase;
  * sat beside "Workflow" as though a developer weighs them alike.
  *
  * Regrouping navigation is the easiest possible way to silently drop a
- * destination, so the guarantee worth pinning is not that the new labels exist -
- * it is that the set of reachable routes did not shrink.
+ * destination, so the guarantee worth pinning is not that the labels exist - it is
+ * that every destination agent-ui has is still reachable.
  */
 final class WorkspaceShellTest extends TestCase
 {
-    /** Every route the flat primary nav reached, before the grouping. */
+    /** Every route the primary navigation has to list. */
     private const PRIMARY_ROUTES = ['/', '/setup', '/knowledge'];
 
-    /** Every task view the flat button row reached, before the grouping. */
+    /** Every task view the task navigation has to list. */
     private const TASK_VIEWS = [
         '', '/progress', '/contract', '/edit', '/context',
         '/work', '/evidence', '/history', '/learning',

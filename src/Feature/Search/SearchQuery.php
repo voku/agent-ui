@@ -8,12 +8,11 @@ namespace voku\AgentUi\Feature\Search;
  * What a developer typed into the one search box, split into where and what.
  *
  * The box accepts the command style the workbench epic sketches - `task UI-58`,
- * `/proposal provenance`, `symbol WorkflowProgressProjector` - because the
- * person typing should not have to know which package owns a concept. The first
- * word narrows the search only when it names a scope this UI actually has;
- * every other first word is simply part of what is being looked for, so
- * `memory rules` searches for both words rather than for a scope called
- * `memory`.
+ * `/proposal provenance`, `finding cache` - because the person typing should not
+ * have to know which package owns a concept. The first word narrows the search
+ * only when it names a scope this UI actually has; every other first word is
+ * simply part of what is being looked for, so `memory rules` searches for both
+ * words rather than for a scope called `memory`.
  *
  * `find` means "everywhere" and exists so that `/find memory` is a spelled-out
  * global search rather than a search for the word `find`.

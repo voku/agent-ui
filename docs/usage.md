@@ -88,30 +88,6 @@ is marked there, and all links work without JavaScript.
 | `/task/{id}` | Task page with an owner-reference ribbon of every artifact agent-loop projects. |
 | `/task/{id}/progress`, `/contract`, `/context`, `/work`, `/evidence`, `/history`, `/learning`, `/edit` | Task views; every one carries the same grouped navigation. |
 
-### Commands, code and prompts
-
-agent-ui has no pages for these. The terminal answers instead:
-
-```bash
-vendor/bin/agent-loop commands                     # all commands with their usage
-vendor/bin/agent-loop map build                    # index the code once; "map refresh" updates it
-vendor/bin/agent-loop map query UserService        # where a symbol is and what it offers
-vendor/bin/agent-loop map callers 'UserService::save'
-vendor/bin/agent-loop enter <task-id>              # the next action of a task
-```
-
-The Contract page reads the same map to show which files a change affects.
-
-A prompt recipe is written to a file. This one ends up in `/tmp/prompt/system.md`:
-
-```bash
-vendor/bin/agent-loop recall compile --task PROMPT --output-dir /tmp/prompt \
-  --operating-prompt-source bundled --operating-prompt '{"id":"deletion-first"}'
-```
-
-No command lists the recipes. Their ids are in
-`vendor/voku/agent-recall-compiler/resources/skills/agent-recall-consumer/operating-prompts.json`.
-
 `/search` keeps each owner's results apart, in the owner's order, with no score,
 and reports an owner it could not ask as unavailable rather than as "no matches".
 Human, Runner, and Setup state changes are POST-only and CSRF-protected.
@@ -123,6 +99,38 @@ completion, and keeps the graph's position and selection. If refresh fails, the
 last rendered state stays visible with an unavailable notice and retry control.
 With JavaScript disabled, the server-rendered workflow and decision controls
 remain available on reload.
+
+### Commands, code and prompts
+
+agent-ui has no pages for these. The terminal answers instead:
+
+```bash
+vendor/bin/agent-loop commands                      # all commands with their usage
+vendor/bin/agent-loop workflow status <task-id>     # state and next action of a task; starts nothing
+vendor/bin/agent-loop map build --paths=src,tests   # index these folders; "map refresh" updates the index
+vendor/bin/agent-loop map query UserService         # where a symbol is and what it offers
+vendor/bin/agent-loop map callers UserService::save # who calls it
+```
+
+Name your code folders in `--paths`. Without it, a second build also indexes
+agent-map's own cache files. The Contract page reads the same index to show which
+files a change affects.
+
+To search the code for text, build the search index once with
+`agent-loop map search-index build`, then run `agent-loop map search "save user"`.
+
+A prompt recipe is written to a file. This one ends up in `/tmp/prompt/system.md`:
+
+```bash
+vendor/bin/agent-loop recall compile --task PROMPT --output-dir /tmp/prompt \
+  --operating-prompt-source bundled \
+  --operating-prompt '{"id":"continue-until-done","arguments":{"done_condition":"composer ci passes"}}'
+```
+
+No command lists the recipes. Their ids are in
+`vendor/voku/agent-recall-compiler/resources/skills/agent-recall-consumer/operating-prompts.json`.
+A `{{name}}` in a recipe's text is an argument you have to pass; a recipe
+without one needs only its `id`.
 
 ## Moving and archiving cards
 
