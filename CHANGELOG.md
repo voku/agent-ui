@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-22
+
 ### Changed
 
 - **Breaking:** requires `voku/agent-loop` `^0.23.0` (was `^0.22.0`). It renames commands, for example `init` to `setup`, and does not continue unfinished tasks last used before 0.20.108, so finish those before you update. agent-loop's `UPGRADING.md` lists what to change. The setup page and the docs use the new names. With the optional `voku/agent-loop-runner`, use version 0.1.23 or newer.
