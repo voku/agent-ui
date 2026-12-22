@@ -42,12 +42,11 @@ final class GermanDecisionPathTest extends TestCase
         'layout/task-nav.php',
         'layout/task-context.php',
         'task/_decision-card.php',
+        'task/_decision-card-details.php',
         'task/_decision-brief.php',
         'task/_progress-decision.php',
-        'coordination/decision.php',
         'task/index.php',
         'error/index.php',
-        'home/index.php',
         'board/index.php',
         'board/new.php',
         'task/progress.php',
@@ -76,7 +75,6 @@ final class GermanDecisionPathTest extends TestCase
         'map/_source-lines.php',
         'search/index.php',
         'setup/index.php',
-        'coordination/index.php',
         'prompts/index.php',
         'prompts/_form.php',
         'prompts/_result.php',
@@ -133,7 +131,7 @@ final class GermanDecisionPathTest extends TestCase
         $html = $this->page('/');
 
         self::assertStringContainsString('<html lang="de">', $html);
-        foreach (['Skip to content', 'More', 'Overview'] as $english) {
+        foreach (['Skip to content', 'More', 'Knowledge'] as $english) {
             self::assertNotSame($english, $german->text($english), $english . ' needs a German translation');
             self::assertStringContainsString('>' . $german->text($english) . '<', $html);
         }
@@ -382,7 +380,7 @@ final class GermanDecisionPathTest extends TestCase
             RunProgressStep::STATUS_BLOCKED, RunProgressStep::STATUS_NOT_APPLICABLE,
             'superseded', 'abandoned', 'board_completed', 'open', 'answered', 'waived',
             'candidate', 'approved', 'rejected', 'change_request', 'governed', 'planned', 'ephemeral', 'legacy_inferred',
-            'ready', 'running', 'idle', 'not installed',
+            'ready',
             RunnerSnapshot::OBSERVATION_STALE, RunnerSnapshot::OBSERVATION_UNVERIFIED,
             ...array_map(static fn(AttemptStatus $status): string => $status->value, AttemptStatus::cases()),
             'active', 'ambiguous', 'closed', 'unavailable', 'valid', 'present', 'passed', 'unacknowledged', 'ok', 'warn', 'fail',
@@ -578,7 +576,7 @@ final class GermanDecisionPathTest extends TestCase
         $response = (new Application($this->root, dirname(__DIR__, 2) . '/templates'))->handle(new Request('GET', '/task/APP-404'));
         self::assertSame(404, $response->status);
         self::assertStringContainsString('<h1>Seite nicht gefunden</h1>', $response->body);
-        self::assertStringContainsString('>Übersicht</a>', $response->body);
+        self::assertStringContainsString('<a class="btn btn--primary" href="/">Board</a>', $response->body);
         self::assertStringContainsString('<p class="note">' . $german['This is the UI reporting its own request handling. No owner state was read or changed.'] . '</p>', $response->body);
         if (preg_match('/<p data-error-message>([^<]*)<\/p>/', $response->body, $message) !== 1) {
             self::fail('The error page shows no message.');
@@ -783,16 +781,15 @@ final class GermanDecisionPathTest extends TestCase
     }
 
     /**
-     * The Overview, the board, the new-card form, the Workflow tab and the Contract page
+     * The board, the new-card form, the Workflow tab and the Contract page
      * read German with a German project, around the owner's own text; an English project
      * keeps the English page. Each text is a visible text (>text<) or an attribute ("text").
      */
-    public function testTheOverviewBoardWorkflowAndContractPagesReadGerman(): void
+    public function testTheBoardWorkflowAndContractPagesReadGerman(): void
     {
         $this->createTaskWithPendingContract();
         $pages = [
-            '/' => ['Needs you', 'Current work', 'Supporting tools', 'Open the full board →'],
-            '/board' => ['How to read the board', 'Filter cards', 'All priorities', 'Search by ID, title, summary, assignee…', 'Needs Human Decision', 'Moving as'],
+            '/' => ['Your name', 'Needs you', 'Approve Contract', 'All choices, commands and recorded facts', 'Filter cards', 'Filter cards…', 'Move'],
             '/board/new' => ['Create Kanban Card', 'Card ID', 'Initial lane on the board.', 'Short, descriptive summary of the work', 'Create Card'],
             '/task/APP-1/progress' => ['Workspace panels', 'Workflow steps', 'Retry updates', 'Workflow Graph', 'Zoom in', 'Owner-provided prompts', 'Open the Prompt Workbench', 'Developer briefing · owner-backed', 'Current workflow stage', 'Task workbench navigation'],
             '/task/APP-1/contract' => ['Current Contract', 'What this scope reaches', 'Declared path', 'Revise Contract', 'Scope paths * (one per line)', 'who designed this revision'],
@@ -833,12 +830,8 @@ final class GermanDecisionPathTest extends TestCase
         $contract = $this->page('/task/APP-1/contract');
         self::assertMatchesRegularExpression('/<span class="pill pill--[a-z]+">\s*Kandidat\s*<\/span>/', $contract, 'the Contract status reads German');
 
-        $board = $this->page('/board');
-        self::assertStringContainsString('<span class="faint">geplant</span>', $board, 'the Run mode reads German');
-        self::assertStringContainsString('>todo<', $board, 'the board\'s own status stays the board\'s');
-
-        $home = $this->page('/');
-        self::assertMatchesRegularExpression('/<span class="pill pill--[a-z]+">(?:untätig|nicht installiert)<\/span>/', $home, 'the runner pill reads German');
+        $board = $this->page('/');
+        self::assertStringContainsString('data-board-lane="BACKLOG"', $board, 'the board\'s own lane name stays the board\'s');
 
         $progress = $this->page('/task/APP-1/progress');
         self::assertStringContainsString('data-workspace-tab="overview">Übersicht <span', $progress);
@@ -1105,17 +1098,16 @@ final class GermanDecisionPathTest extends TestCase
     }
 
     /**
-     * The Setup, Coordination, Prompt Workbench and Commands pages read German around the
+     * The Setup, Prompt Workbench and Commands pages read German around the
      * owners' text; a generated prompt keeps the owner's bytes, so it differs from the English
      * page's only where agent-loop's envelope names the project's language. The notices after a
      * Setup or Dream action and a delivered precedent's origin note read German too.
      */
-    public function testTheSetupCoordinationPromptAndCommandPagesReadGerman(): void
+    public function testTheSetupPromptAndCommandPagesReadGerman(): void
     {
         $this->createTaskWithPendingContract();
         $pages = [
             '/setup' => ['Repository setup', 'Install / update managed assets', 'Committed (plans read this)'],
-            '/coordination' => ['Every task agent-loop knows of, grouped by its canonical next action. This view is read-only and grants no authority.', 'full card on the task page'],
             '/prompts' => ['Generate deterministic prompt', 'What do you need now?', 'Load selected recipe', 'Choose a recipe to see the inputs it declares.'],
             '/commands' => ['Commands Reference', 'Filter commands', 'All groups'],
             '/commands?q=zzzqqq' => ['No commands match your filter criteria.'],
@@ -1170,9 +1162,6 @@ final class GermanDecisionPathTest extends TestCase
                 self::assertFalse(self::shows($html, $text), $path . ' still shows ' . $text);
             }
         }
-        $coordination = $page('/coordination');
-        self::assertStringContainsString('<title>Koordination · agent-ui</title>', $coordination);
-        self::assertStringContainsString('<h2>Menschliche Entscheidung erforderlich <span class="board-switcher__count">', $coordination, 'Coordination\'s own group name reads German');
         $prompts = $page('/prompts') . $page('/task/APP-1/prompts');
         foreach (array_unique($groups[1]) as $group) {
             self::assertStringContainsString('<p class="workbench__group">' . TemplateRenderer::escape($german->text($group)) . '</p>', $prompts, 'the recipe group ' . $group . ' reads German');

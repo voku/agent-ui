@@ -74,9 +74,8 @@ try {
 
     $application = new Application($root, dirname(__DIR__) . '/templates');
     foreach ([
-        '/' => '· Overview</h1>',
+        '/' => 'data-board-card="' . $taskId . '"',
         '/setup' => null,
-        '/board' => null,
         '/knowledge' => null,
         '/task/' . $taskId => 'Managed runner',
         '/task/' . $taskId . '/context' => null,

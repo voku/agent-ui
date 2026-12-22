@@ -76,13 +76,13 @@ requests; agent-ui does not infer the scheme from `X-Forwarded-Proto`.
 
 ## Pages
 
-The primary navigation groups existing destinations by developer intent: **Work**
-(Overview and Tasks), **Knowledge**, **Code** (Map), and **Tools** (Prompts,
-Commands, and Setup). The current page is marked in the navigation, and all links
-work without JavaScript.
+The primary navigation holds the **Board** and **Knowledge**; **More** holds the
+map, prompts, commands and setup. The current page is marked in the navigation,
+and all links work without JavaScript.
 
 | Route | What it shows |
 | --- | --- |
+| `/` | The board. **Needs you** on top lists every task agent-loop reports as waiting on a human, with one decision open: the owner's decision brief and the form that records the answer (`?decide={id}` opens another one). The state on a card links there too: review acknowledgements and Learning decisions, which agent-loop leaves to the agent, open that way. Below it are the cards in their lanes, a text filter and quick filters for what needs you, runs, is blocked or disagrees with the workflow. Tasks without a card are listed below the lanes; a project without a board shows its decisions and tasks all the same. `/board` is the same page. |
 | `/search` | Read-only global search over what the owners publish (tasks, Findings, Proposals and Guidance, symbols and code, prompt recipes). Reachable from every page's header; `/` focuses it when scripts are on. |
 | `/setup` | Host runtime/integration state and only the setup operations the owner reports as legal. |
 | `/knowledge` | Durable Learning/Knowledge browsing through `agent-learning`. |
@@ -183,5 +183,5 @@ The v0.1 → v0.10 control-plane roadmap is implemented:
 - persisted Recall context explainability with selected/excluded Guidance, hard constraints, omissions and integrity state;
 - approved-work/scope-drift/review transparency from the typed workflow projection;
 - bounded durable Learning/Knowledge browsing through `agent-learning`;
-- an attention-first cockpit that composes Setup, Needs you, Current work, Knowledge and the board without inventing a universal priority algorithm;
+- one start page: the decisions that wait on a human, with their forms, above the board;
 - a code search and code visualization surface driven by `agent-map`: hybrid chunk search with visible channel provenance, hash-verified source windows, and a bounded reverse-dependency impact projection.

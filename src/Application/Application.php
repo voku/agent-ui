@@ -15,11 +15,10 @@ use voku\AgentLoop\Workflow\WorkflowPresentationLanguage;
 use voku\AgentUi\Feature\Board\BoardAction;
 use voku\AgentUi\Feature\Commands\CommandsAction;
 use voku\AgentUi\Feature\Context\ContextAction;
-use voku\AgentUi\Feature\Coordination\CoordinationAction;
 use voku\AgentUi\Feature\Evidence\EvidenceAction;
 use voku\AgentUi\Feature\History\HistoryAction;
 use voku\AgentUi\Feature\History\TaskActivityComposer;
-use voku\AgentUi\Feature\Home\HomeAction;
+use voku\AgentUi\Feature\HumanDecision\DecisionPanel;
 use voku\AgentUi\Feature\HumanDecision\HumanDecisionAction;
 use voku\AgentUi\Feature\Knowledge\DeliveredPrecedentComposer;
 use voku\AgentUi\Feature\Knowledge\DreamAction;
@@ -68,10 +67,8 @@ use voku\AgentUi\View\TemplateRenderer;
 final readonly class Application
 {
     private Router $router;
-    private HomeAction $home;
     private SetupAction $setup;
     private CommandsAction $commands;
-    private CoordinationAction $coordination;
     private BoardAction $board;
     private KnowledgeAction $knowledge;
     private DreamAction $dream;
@@ -122,11 +119,9 @@ final readonly class Application
         $this->identity = ControlPlaneIdentity::fromProjectRoot($projectRoot);
 
         $this->router = new Router();
-        $this->home = new HomeAction($board, $workflow, $setup, $learning, $map, $runner, $templates);
         $this->setup = new SetupAction($setup, $csrf, $templates, reviewPolicy: new ReviewPolicyGateway($projectRoot));
         $this->commands = new CommandsAction($commandCatalog, $templates);
-        $this->coordination = new CoordinationAction(new WorkflowCoordinationGateway($projectRoot), $board, $templates);
-        $this->board = new BoardAction($board, $mutation, $workflow, $decisions, $csrf, $templates, $runner);
+        $this->board = new BoardAction($board, $mutation, new WorkflowCoordinationGateway($projectRoot), new DecisionPanel($decisions, $csrf, $templates), $csrf, $templates, $runner);
         $this->knowledge = new KnowledgeAction($learning, $taskContext, new DeliveredPrecedentComposer($context, $learning), $templates, $board);
         $this->dream = new DreamAction(new DreamGateway($projectRoot), $csrf, $templates, board: $board);
         $this->map = new MapAction($map, $templates, $codeSearch, $source);
@@ -200,12 +195,9 @@ final readonly class Application
 
             return match ($route['route']) {
                 'health' => Response::json([...$this->identity->payload(), 'language' => $this->language]),
-                'home' => ($this->home)(),
                 'setup' => $this->setup->overview($request),
                 'prompts' => $this->prompts->newTask($request),
                 'commands' => ($this->commands)($request),
-                'coordination' => ($this->coordination)(),
-                'coordination_decision' => $this->coordination->decision($request),
                 'board' => ($this->board)($request),
                 'board_new' => $this->board->newCard($request),
                 'board_create' => $this->board->createCard($request),
@@ -337,7 +329,7 @@ final readonly class Application
                 '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>agent-ui</title></head>'
                 . '<body><h1>' . TemplateRenderer::escape($heading) . '</h1><p>'
                 . TemplateRenderer::escape($message)
-                . '</p><p><a href="/">Overview</a></p></body></html>',
+                . '</p><p><a href="/">Board</a></p></body></html>',
                 $status,
             );
         }

@@ -79,30 +79,16 @@ final class AttentionResolutionDecisionTest extends TestCase
         self::assertSame(AttentionKind::CLARIFICATION_REQUIRED, $attention->kind);
         self::assertSame('Ambiguity in business requirement for worker output.', $attention->message);
 
-        // The existing Board card reflects owner Attention in its authoritative
-        // Kanban lane, without duplicating the card in a second decision queue.
-        $board = $app->handle(new Request('GET', '/board'));
+        // The board shows the question once, with its form, and marks the card in its lane.
+        $board = $app->handle(new Request('GET', '/'));
         self::assertSame(200, $board->status);
+        self::assertStringContainsString('Needs you <span class="inbox__count">1</span>', $board->body);
+        self::assertStringContainsString('action="/task/APP-1/attention"', $board->body);
         self::assertStringContainsString('card--attention', $board->body);
-        self::assertStringNotContainsString('id="board-decision-queue"', $board->body);
-        self::assertStringContainsString('waiting on a human decision', $board->body);
-        $boardProjection = (new BoardProjectionGateway($this->root))->board();
-        self::assertCount(1, $boardProjection->cards);
-        self::assertStringContainsString(
-            '<span class="lane__name">' . $boardProjection->cards[0]->lane . '</span>',
-            $board->body,
-        );
-        self::assertStringContainsString('href="/task/APP-1#decision"', $board->body);
-        self::assertStringContainsString('Execution Attention:', $board->body);
-        self::assertStringContainsString('Ambiguity in business requirement for worker output.', $board->body);
         self::assertSame(1, substr_count($board->body, 'Ambiguity in business requirement for worker output.'), 'The decision message should appear only once on the Board.');
         $observed = $gateway->pendingAttentionObservation('APP-1');
         self::assertTrue($observed->available);
         self::assertNotNull($observed->attention);
-
-        $filteredBoard = $app->handle(new Request('GET', '/board', query: ['workflow' => 'decision_required']));
-        self::assertStringContainsString('card--attention', $filteredBoard->body);
-        self::assertStringContainsString('href="/task/APP-1#decision"', $filteredBoard->body);
 
         // 1. Task overview page renders Attention in #decision
         $overview = $app->handle(new Request('GET', '/task/APP-1'));
@@ -253,7 +239,7 @@ final class AttentionResolutionDecisionTest extends TestCase
         self::assertStringNotContainsString('Runner: process started', $retired);
     }
 
-    public function testBoardAndHomeClassifyRealRunnerJournalStatuses(): void
+    public function testTheBoardClassifiesRealRunnerJournalStatuses(): void
     {
         $app = $this->createTaskWithPendingAttention(
             taskId: 'APP-1',
@@ -277,22 +263,17 @@ final class AttentionResolutionDecisionTest extends TestCase
             'submission-runner-1',
             $status,
         );
-        $executing = static fn(Application $app): string => $app->handle(new Request('GET', '/board', query: ['workflow' => 'executing']))->body;
+        $running = static fn(): bool => str_contains($app->handle(new Request('GET', '/', query: ['show' => 'running']))->body, 'data-board-card="APP-1"');
 
         $journal->save($attempt($run->runId, AttemptStatus::ProcessStarted));
-        $board = $executing($app);
-        self::assertStringContainsString('<strong>1</strong> actively executing', $board);
-        self::assertStringContainsString('href="/task/APP-1', $board);
-        self::assertStringContainsString('APP-1 active', $app->handle(new Request('GET', '/'))->body);
+        self::assertTrue($running());
 
         // A stale journal entry with the same status is not current execution.
         $journal->save($attempt('run:APP-1:replaced', AttemptStatus::ProcessStarted));
-        $board = $executing($app);
-        self::assertStringContainsString('<strong>0</strong> actively executing', $board);
-        self::assertStringNotContainsString('APP-1 active', $app->handle(new Request('GET', '/'))->body);
+        self::assertFalse($running());
 
         $journal->save($attempt($run->runId, AttemptStatus::ProcessExited));
-        self::assertStringContainsString('<strong>0</strong> actively executing', $executing($app));
+        self::assertFalse($running());
     }
 
     public function testRevisedContractMakesRunnerAttemptUnverifiedAlthoughRunIdIsUnchanged(): void

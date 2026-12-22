@@ -318,6 +318,8 @@ final class ApplicationWorkflowTest extends TestCase
         self::assertStringContainsString('Approve the current Contract', $taskCandidateResponse->body);
         self::assertStringContainsString('Implement secure authentication module', $taskCandidateResponse->body);
         self::assertStringContainsString('src/Auth/', $taskCandidateResponse->body);
+        self::assertStringContainsString('class="decision-card__choices"', $taskCandidateResponse->body, 'the owner\'s choices and their commands');
+        self::assertStringContainsString('class="decision-card__grid"', $taskCandidateResponse->body, 'the owner\'s recorded facts');
 
         // 9. Candidate scope stays visible as a candidate, but must not become
         // navigable "approved scope" before Loop records human approval.
@@ -352,74 +354,6 @@ final class ApplicationWorkflowTest extends TestCase
         self::assertStringContainsString('Git · changed paths', $workResponse->body);
         self::assertStringContainsString('/map?q=src%2FAuth%2F', $workResponse->body);
         self::assertStringContainsString('/map/graph', $workResponse->body);
-    }
-
-    /**
-     * Current work groups by what tasks share, which is the kind and not the sentence.
-     *
-     * The first attempt grouped by the next-action string. It looked correct and
-     * made the page longer: every template carries its own task id, so no two
-     * tasks ever shared a string and each got a heading of its own. Counting
-     * groups against tasks is the assertion that would have caught it.
-     */
-    public function testCurrentWorkGroupsTasksThatShareANextActionKind(): void
-    {
-        $app = new Application($this->root, $this->templates);
-        $csrf = (new CsrfTokenManager())->token();
-
-        foreach (['APP-1', 'APP-2', 'APP-3'] as $id) {
-            $app->handle(new Request('POST', '/board/new', body: [
-                '_csrf' => $csrf,
-                'card_id' => $id,
-                'title' => 'Card ' . $id,
-                'lane' => 'BACKLOG',
-                'status' => 'todo',
-                'summary' => 'Fixture',
-                'task_brief' => 'Fixture brief.',
-                'validation' => 'composer test',
-            ]));
-        }
-
-        $cockpit = $app->handle(new Request('GET', '/'));
-        self::assertSame(200, $cockpit->status);
-        $body = $cockpit->body;
-
-        foreach (['APP-1', 'APP-2', 'APP-3'] as $id) {
-            self::assertStringContainsString('href="/task/' . $id . '"', $body, $id . ' left Current work');
-        }
-
-        self::assertSame(
-            1,
-            substr_count($body, 'class="workgroup"'),
-            'Three tasks waiting on the same kind of action must not produce three groups',
-        );
-    }
-
-    /** The Overview leads with work; supporting tools follow and do not guess board semantics. */
-    public function testOverviewLeadsWithWorkAndKeepsToolsSecondary(): void
-    {
-        $app = new Application($this->root, $this->templates);
-
-        $response = $app->handle(new Request('GET', '/'));
-        self::assertSame(200, $response->status);
-        self::assertStringContainsString('<title>Overview · ', $response->body);
-        self::assertStringContainsString('id="needs-you"', $response->body);
-        self::assertStringContainsString('Supporting tools', $response->body);
-        // Health explains what a page may not be able to answer; it is not the first
-        // question a returning developer asks, so it reads after the work it supports.
-        self::assertLessThan(
-            (int) strpos($response->body, 'Supporting tools'),
-            (int) strpos($response->body, 'Needs you'),
-            'Tool health must not precede the work that needs a person',
-        );
-        self::assertStringContainsString('Code Map', $response->body);
-        self::assertStringContainsString('Loop Runner', $response->body);
-        self::assertStringContainsString('+ New task', $response->body);
-        // Lane-name heuristics and a duplicate attention count are gone: the board's
-        // lanes belong to agent-kanban and "Needs you" is the one waiting list.
-        self::assertStringNotContainsString('Kanban Flow', $response->body);
-        self::assertStringNotContainsString('Attention Radar', $response->body);
-        self::assertStringNotContainsString('Architecture Pulse', $response->body);
     }
 
     public function testCommandsReferenceRouteDispatchesAndRendersCatalog(): void

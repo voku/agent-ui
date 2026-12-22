@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 
 const [base, flag] = process.argv.slice(2);
 const strict = flag === '--strict';
-const PAGES = ['/', '/board', '/task/APP-1', '/task/APP-1/learning', '/task/APP-1/context', '/task/APP-1/work', '/task/APP-1/history',
+const PAGES = ['/', '/task/APP-1', '/task/APP-1/learning', '/task/APP-1/context', '/task/APP-1/work', '/task/APP-1/history',
   '/knowledge', '/knowledge?tab=findings', '/knowledge?tab=analytics', '/knowledge/dream', '/map', '/prompts', '/commands', '/setup'];
 
 const audit = () => {

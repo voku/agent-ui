@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 final class WorkspaceShellTest extends TestCase
 {
     /** Every route the flat primary nav reached, before the grouping. */
-    private const PRIMARY_ROUTES = ['/', '/setup', '/prompts', '/board', '/map', '/knowledge'];
+    private const PRIMARY_ROUTES = ['/', '/setup', '/prompts', '/map', '/knowledge'];
 
     /** Every task view the flat button row reached, before the grouping. */
     private const TASK_VIEWS = [
@@ -70,7 +70,7 @@ final class WorkspaceShellTest extends TestCase
 
         $primary = substr($header, (int) strpos($header, '$primaryLinks = ['), 400);
         $primary = substr($primary, 0, (int) strpos($primary, '];'));
-        foreach (["['/',", "['/board',", "['/knowledge',"] as $route) {
+        foreach (["['/',", "['/knowledge',"] as $route) {
             self::assertStringContainsString($route, $primary);
         }
         foreach (["['/map',", "['/prompts',", "['/commands',", "['/setup',"] as $route) {

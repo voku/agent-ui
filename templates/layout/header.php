@@ -38,7 +38,7 @@ $favicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><l
 <a class="skip-link" href="#main"><?= $t('Skip to content') ?></a>
 <header class="masthead">
     <div class="masthead__inner">
-        <a class="brand" href="/" aria-label="<?= $t('agent-ui, agent-loop control plane — Overview') ?>">
+        <a class="brand" href="/" aria-label="<?= $t('agent-ui, agent-loop control plane — Board') ?>">
             <svg class="brand__mark" viewBox="0 0 300 150" fill="none" aria-hidden="true" focusable="false">
                 <defs><linearGradient id="brand-loop-gradient" x1="0%" y1="60%" x2="100%" y2="40%"><?= $loopStops ?></linearGradient></defs>
                 <path d="<?= $loopPath ?>" stroke="url(#brand-loop-gradient)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
@@ -61,8 +61,7 @@ $favicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><l
          */
         // Labels are agent-ui text; they are escaped where they are printed.
         $primaryLinks = [
-            ['/', $t('Overview'), 'home'],
-            ['/board', $t('Tasks'), 'board'],
+            ['/', $t('Board'), 'board'],
             ['/knowledge', $t('Knowledge'), 'knowledge'],
         ];
         $secondarySections = [
@@ -72,7 +71,6 @@ $favicon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><l
             $t('Tools') => [
                 ['/prompts', $t('Prompts'), 'prompts'],
                 ['/commands', $t('Commands'), 'commands'],
-                ['/coordination', $t('Coordination'), 'coordination'],
                 ['/setup', $t('Setup'), 'setup'],
             ],
         ];

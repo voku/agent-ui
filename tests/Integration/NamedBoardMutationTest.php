@@ -100,7 +100,6 @@ final class NamedBoardMutationTest extends TestCase
         $page = $this->app()->handle(new Request('GET', '/board'));
 
         self::assertSame(200, $page->status);
-        self::assertStringContainsString('data-board-mover', $page->body);
         self::assertStringContainsString('data-board-lane="READY"', $page->body);
         self::assertStringContainsString('draggable="true" data-board-card="NAM-1"', $page->body);
         self::assertSame(1, substr_count($page->body, 'action="/task/NAM-1/move"'));

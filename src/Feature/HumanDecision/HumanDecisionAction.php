@@ -171,6 +171,10 @@ final readonly class HumanDecisionAction
         if ($returnTo === '') {
             return '/task/' . rawurlencode($taskId);
         }
+        // The board, with the board, text and filter it showed.
+        if (preg_match('#^/(\?[\w=&%.+-]*)?$#D', $returnTo) === 1) {
+            return $returnTo;
+        }
         if ($returnTo === 'progress') {
             return '/task/' . rawurlencode($taskId) . '/progress';
         }

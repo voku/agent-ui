@@ -21,8 +21,7 @@ require __DIR__ . '/../layout/header.php';
     <p class="note"><?= $note !== null ? TemplateRenderer::escape($note) : $t('This is the UI reporting its own request handling. No owner state was read or changed.') ?></p>
 </section>
 <div class="btn-row">
-    <a class="btn btn--primary" href="/"><?= $t('Overview') ?></a>
-    <a class="btn" href="/board"><?= $t('Board') ?></a>
+    <a class="btn btn--primary" href="/"><?= $t('Board') ?></a>
     <a class="btn" href="/setup"><?= $t('Setup') ?></a>
     <a class="btn" href="/knowledge"><?= $t('Knowledge') ?></a>
 </div>
