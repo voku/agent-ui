@@ -10,10 +10,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 - **Breaking:** the experimental browser terminal and everything that belonged to it: `agent-ui session serve|start|attach|status|stop`, **Open terminal** on the task page, the terminal panel and its layout controls on the Workflow page, `tools/terminal/`, and the environment variables `AGENT_UI_TERMINAL_LAUNCH`, `AGENT_UI_TERMINAL_TASK` and `AGENT_UI_INTERNAL_PROXY_SECRET`. agent-ui no longer needs Node.js, tmux or ttyd and no longer offers a shell of your OS user in the browser. Run the coding agent in your own terminal; the browser shows the board and records decisions. What was still open survives the update, so end it yourself. Stop a terminal gateway with `pkill -f tools/terminal/local-cockpit.cjs`; until then anyone with its access URL can still reach a shell, even though the page no longer shows one. Terminal sessions run on their own tmux server: `env -u TMUX_TMPDIR tmux -L agent-ui ls` lists them and `env -u TMUX_TMPDIR tmux -L agent-ui kill-server` ends all of them. Then delete what is left in the system temp directory: `agent-ui-attachments-*` holds images attached to a terminal, `agent-ui-cockpit-*` holds gateway logs.
 
+## [0.30.5] - 2026-12-22
+
 ### Changed
 
-- Requires `voku/agent-loop` `^0.21.72` (was `^0.21.62`) and is tested with `voku/agent-loop-runner` 0.1.20. An older installed runner from 0.1.13 on still works.
-- Requires `voku/agent-learning` `^0.27.1` (was `^0.26.5`) and allows `voku/agent-recall-compiler` `^0.30.0` and `^0.31.0` next to `^0.29.36` (voku/agent-learning#260). The installed skills are those of agent-learning 0.27.1: an agent records a finding as a candidate, and a human validates it.
+- Requires `voku/agent-loop` `^0.21.73` (was `^0.21.62`), `voku/agent-learning` `^0.27.1` (was `^0.26.5`) and `voku/agent-recall-compiler` `^0.31.2` (was `^0.29.36`). It is tested with `voku/agent-loop-runner` 0.1.20; an older installed runner from 0.1.13 on still works.
+- The checked-in Claude and Codex skills and subagents are synced with agent-loop 0.21.73 and agent-learning 0.27.1 (voku/agent-loop#1868). One review now gets one set of rules and one result format, and the Learning skills leave the validation of a Finding to a human.
 
 ## [0.30.4] - 2026-12-18
 
