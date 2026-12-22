@@ -101,7 +101,7 @@ $_SESSION = [];
 $application = new Application($root, $package . '/templates');
 $page = $application->handle(new Request('GET', '/task/UI-36/progress'));
 requireCondition($page->status === 200, 'Workflow cockpit could not display the candidate task.');
-requireCondition(str_contains($page->body, 'Approve revision 1'), 'Cockpit does not show exact Contract revision.');
+requireCondition(preg_match('~Approve Contract</button>\s*<span[^>]*>revision 1 at ~', $page->body) === 1, 'Cockpit does not show exact Contract revision.');
 
 $csrf = $_SESSION['_agent_ui_csrf'] ?? null;
 requireCondition(is_string($csrf), 'Missing UI CSRF token.');
