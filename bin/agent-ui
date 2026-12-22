@@ -198,8 +198,9 @@ putenv('AGENT_UI_COMPOSER_AUTOLOAD=' . $autoload);
 $_ENV['AGENT_UI_COMPOSER_AUTOLOAD'] = $autoload;
 
 $phpBinary = PHP_BINARY;
+// PHP's JIT can crash its built-in server with SIGSEGV (#345), so it stays off whatever php.ini says.
 $serveCommand = sprintf(
-    '%s -S %s:%d -t %s %s',
+    '%s -d opcache.jit=disable -S %s:%d -t %s %s',
     escapeshellarg($phpBinary),
     escapeshellarg($host),
     $port,
