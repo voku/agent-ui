@@ -106,7 +106,7 @@ final class ControlPlaneHostGuardTest extends TestCase
         $environment = getenv();
         $environment['AGENT_UI_PROJECT_ROOT'] = $this->projectRoot;
         $environment['AGENT_UI_ALLOWED_HOSTS'] = '';
-        $command = [PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', dirname(__DIR__, 2) . '/public'];
+        $command = [PHP_BINARY, '-d', 'opcache.jit=disable', '-S', '127.0.0.1:' . $port, '-t', dirname(__DIR__, 2) . '/public'];
         if ($https) {
             $router = $this->projectRoot . '/https-router.php';
             file_put_contents(

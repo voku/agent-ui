@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CliApplicationTest extends TestCase
@@ -16,11 +17,11 @@ final class CliApplicationTest extends TestCase
         self::assertStringContainsString('Usage:', $output);
         self::assertStringContainsString('agent-ui [serve]', $output);
         self::assertStringContainsString('agent-ui status', $output);
-        self::assertStringContainsString('agent-ui session start TASK', $output);
+        self::assertStringContainsString('agent-ui session wait TASK', $output);
         self::assertStringContainsString('--port=PORT', $output);
     }
 
-    public function testBinPassesComposerAutoloaderToRouter(): void
+    public function testBinPassesComposerAutoloaderToRouterAndServesWithoutJit(): void
     {
         $root = dirname(__DIR__, 2);
         $temporaryRoot = sys_get_temp_dir() . '/agent-ui-router-autoload-' . bin2hex(random_bytes(5));
@@ -29,11 +30,16 @@ final class CliApplicationTest extends TestCase
         $marker = $temporaryRoot . '/autoload.marker';
         $autoload = $temporaryRoot . '/consumer-autoload.php';
         $launcher = $temporaryRoot . '/consumer-agent-ui.php';
+        $serverState = $temporaryRoot . '/server.txt';
+        $ini = $temporaryRoot . '/jit.ini';
         $port = $this->availablePort();
 
         file_put_contents($autoload, sprintf(
-            "<?php\nfile_put_contents(%s, \"loaded\\n\", FILE_APPEND);\nrequire %s;\n",
+            "<?php\nfile_put_contents(%s, \"loaded\\n\", FILE_APPEND);\n"
+                . "if (PHP_SAPI === 'cli-server') { file_put_contents(%s, (function_exists('opcache_get_status') && ((opcache_get_status(false) ?: [])['jit']['on'] ?? false) ? 'jit on ' : 'jit off ') . getmypid()); }\n"
+                . "require %s;\n",
             var_export($marker, true),
+            var_export($serverState, true),
             var_export($root . '/vendor/autoload.php', true),
         ));
         file_put_contents($launcher, sprintf(
@@ -42,11 +48,15 @@ final class CliApplicationTest extends TestCase
             var_export($root . '/bin/agent-ui', true),
         ));
 
+        // A developer who turned JIT on in php.ini: the server must not use it, because it can crash there (#345).
+        file_put_contents($ini, "opcache.jit=tracing\nopcache.jit_buffer_size=16M\n");
+
         $process = proc_open(
             [PHP_BINARY, $launcher, '--host=127.0.0.1', '--port=' . $port],
             [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             $root,
+            [...getenv(), 'PHP_INI_SCAN_DIR' => (getenv('PHP_INI_SCAN_DIR') ?: '') . PATH_SEPARATOR . $temporaryRoot],
         );
 
         self::assertIsResource($process);
@@ -64,8 +74,14 @@ final class CliApplicationTest extends TestCase
             self::assertIsString($response, 'The launched control plane should answer the Dream route.');
             self::assertStringContainsString('Dream', $response);
             self::assertSame("loaded\nloaded\n", file_get_contents($marker), 'The selected Composer autoloader must run in both launcher and router processes.');
+            self::assertStringStartsWith('jit off ', (string) file_get_contents($serverState), 'The control plane must run without JIT.');
         } finally {
             proc_terminate($process);
+            // Ending the launcher leaves its server running.
+            $serverPid = is_file($serverState) ? (int) preg_replace('/\D/', '', (string) file_get_contents($serverState)) : 0;
+            if ($serverPid > 0 && function_exists('posix_kill')) {
+                posix_kill($serverPid, 15);
+            }
             foreach ($pipes as $pipe) {
                 if (is_resource($pipe)) {
                     fclose($pipe);
@@ -73,7 +89,7 @@ final class CliApplicationTest extends TestCase
             }
             proc_close($process);
 
-            foreach ([$marker, $autoload, $launcher] as $file) {
+            foreach ([$marker, $autoload, $launcher, $serverState, $ini] as $file) {
                 if (is_file($file)) {
                     unlink($file);
                 }
@@ -143,111 +159,30 @@ final class CliApplicationTest extends TestCase
         self::assertIsString($payload['project_id'] ?? null);
     }
 
-    public function testSessionUsesTheSharedNodeImplementationWithoutAShell(): void
+    /** The terminal actions are gone; only the approval wait remains, and it never starts a shell. */
+    #[DataProvider('removedSessionActions')]
+    public function testSessionRefusesTheRemovedTerminalActions(string $action): void
     {
-        $temporaryRoot = sys_get_temp_dir() . '/agent-ui-session-cli-' . bin2hex(random_bytes(5));
-        self::assertTrue(mkdir($temporaryRoot, 0o700));
-        $project = $temporaryRoot . '/project$(touch PWNED)';
-        self::assertTrue(mkdir($project, 0o700));
-        $node = $temporaryRoot . '/node';
-        $capture = $temporaryRoot . '/arguments';
-        file_put_contents($node, "#!/bin/sh\nprintf '%s\\n' \"\$@\" > \"\$AGENT_UI_TEST_CAPTURE\"\nexit 23\n");
-        chmod($node, 0o700);
-        $environment = getenv();
-        $environment['PATH'] = $temporaryRoot . PATH_SEPARATOR . ($environment['PATH'] ?? '');
-        $environment['AGENT_UI_TEST_CAPTURE'] = $capture;
-        $bin = dirname(__DIR__, 2) . '/bin/agent-ui';
-
-        try {
-            $process = proc_open(
-                [PHP_BINARY, $bin, 'session', 'start', 'UI-145', '--root=' . $project, '--host=codex', '--port=18090'],
-                [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-                $pipes,
-                $temporaryRoot,
-                $environment,
-            );
-            self::assertIsResource($process);
-            foreach ($pipes as $pipe) {
-                fclose($pipe);
-            }
-            self::assertSame(23, proc_close($process));
-            $arguments = file($capture, FILE_IGNORE_NEW_LINES);
-            self::assertSame([
-                dirname(__DIR__, 2) . '/tools/terminal/local-cockpit.cjs',
-                '--root=' . $project,
-                '--task=UI-145',
-                '--start=codex',
-                '--port=18090',
-            ], $arguments);
-            self::assertFileDoesNotExist($temporaryRoot . '/PWNED');
-
-            // Antigravity (agy) is also supported as an explicit direct host.
-            $agyProcess = proc_open(
-                [PHP_BINARY, $bin, 'session', 'start', 'UI-145', '--root=' . $project, '--host=agy', '--port=18090'],
-                [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-                $agyPipes,
-                $temporaryRoot,
-                $environment,
-            );
-            self::assertIsResource($agyProcess);
-            foreach ($agyPipes as $pipe) {
-                fclose($pipe);
-            }
-            self::assertSame(23, proc_close($agyProcess));
-            self::assertSame([
-                dirname(__DIR__, 2) . '/tools/terminal/local-cockpit.cjs',
-                '--root=' . $project,
-                '--task=UI-145',
-                '--start=agy',
-                '--port=18090',
-            ], file($capture, FILE_IGNORE_NEW_LINES));
-
-            // The default is now a real interactive shell, not a vendor-specific host.
-            $shellProcess = proc_open(
-                [PHP_BINARY, $bin, 'session', 'start', 'UI-145', '--root=' . $project, '--port=18090'],
-                [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-                $shellPipes,
-                $temporaryRoot,
-                $environment,
-            );
-            self::assertIsResource($shellProcess);
-            foreach ($shellPipes as $pipe) {
-                fclose($pipe);
-            }
-            self::assertSame(23, proc_close($shellProcess));
-            self::assertSame([
-                dirname(__DIR__, 2) . '/tools/terminal/local-cockpit.cjs',
-                '--root=' . $project,
-                '--task=UI-145',
-                '--start=shell',
-                '--port=18090',
-            ], file($capture, FILE_IGNORE_NEW_LINES));
-            self::assertFileDoesNotExist($temporaryRoot . '/PWNED');
-        } finally {
-            @unlink($capture);
-            @unlink($node);
-            @rmdir($project);
-            @rmdir($temporaryRoot);
-        }
-    }
-
-    public function testSessionRejectsUnsupportedHostsBeforeLaunchingNode(): void
-    {
-        $bin = dirname(__DIR__, 2) . '/bin/agent-ui';
         $process = proc_open(
-            [PHP_BINARY, $bin, 'session', 'start', 'UI-145', '--host=sh'],
+            [PHP_BINARY, dirname(__DIR__, 2) . '/bin/agent-ui', 'session', $action, 'UI-145'],
             [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             dirname(__DIR__, 2),
         );
         self::assertIsResource($process);
-        $stdout = stream_get_contents($pipes[1]);
+        stream_get_contents($pipes[1]);
         $stderr = stream_get_contents($pipes[2]);
         fclose($pipes[1]);
         fclose($pipes[2]);
         self::assertSame(1, proc_close($process));
-        self::assertSame('', $stdout);
-        self::assertIsString($stderr);
-        self::assertStringContainsString('invalid session root, host, port or format', $stderr);
+        self::assertSame("Error: session requires the wait action and a valid task ID.\n", $stderr);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function removedSessionActions(): iterable
+    {
+        foreach (['serve', 'start', 'attach', 'status', 'stop'] as $action) {
+            yield $action => [$action];
+        }
     }
 }

@@ -69,12 +69,6 @@ agent-ui          = lets a developer understand and control it
   `resources/i18n/<lang>.php`, keyed by their English text; a language without
   a catalog renders English. German is the first catalog.
 
-The **browser workbench and terminal cockpit** (`vendor/bin/agent-ui session …`,
-or **Open terminal** on a task page when the control plane runs with
-`AGENT_UI_TERMINAL_LAUNCH=1`) are **local-only and experimental**: they expose a full OS-user shell and need
-independent security review before production use. Read the
-[security model](docs/terminal-cockpit.md) first.
-
 ## Documentation
 
 | I want to… | Read |
@@ -82,7 +76,6 @@ independent security review before production use. Read the
 | Run it, change port/root/host, or see every page | [Running agent-ui and its pages](docs/usage.md) |
 | Know which owner a view reads and what it refuses to infer | [Owner-backed views](docs/owner-backed-views.md) |
 | Use code search, source windows and impact rings | [Code search and code visualization](docs/owner-backed-views.md#code-search-and-code-visualization) |
-| Watch a task live with a terminal beside it (experimental) | [Browser workbench and terminal cockpit](docs/terminal-cockpit.md) |
 | Understand the design rules and boundaries | [Interface, architecture and boundaries](docs/architecture.md) |
 | Contribute or find where a change belongs | [Development](docs/development.md), [CONTRIBUTING](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) |
 | Report a security issue | [Security policy](SECURITY.md) |
