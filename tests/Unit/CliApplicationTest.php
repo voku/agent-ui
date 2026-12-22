@@ -33,7 +33,7 @@ final class CliApplicationTest extends TestCase
         $port = $this->availablePort();
 
         file_put_contents($autoload, sprintf(
-            "<?php\nfile_put_contents(%s, \"loaded\\n\", FILE_APPEND);\nrequire %s;\n",
+            "<?php\nfile_put_contents(%s, getmypid() . ' ' . get_cfg_var('opcache.jit') . \"\\n\", FILE_APPEND);\nrequire %s;\n",
             var_export($marker, true),
             var_export($root . '/vendor/autoload.php', true),
         ));
@@ -51,6 +51,7 @@ final class CliApplicationTest extends TestCase
         );
 
         self::assertIsResource($process);
+        $server = null;
 
         try {
             $response = false;
@@ -64,9 +65,16 @@ final class CliApplicationTest extends TestCase
 
             self::assertIsString($response, 'The launched control plane should answer the Dream route.');
             self::assertStringContainsString('Dream', $response);
-            self::assertSame("loaded\nloaded\n", file_get_contents($marker), 'The selected Composer autoloader must run in both launcher and router processes.');
+            if (preg_match('/^\d+ .*\n(\d+) (.*)\n$/', (string) file_get_contents($marker), $router) !== 1) {
+                self::fail('The selected Composer autoloader must run in both launcher and router processes.');
+            }
+            $server = $router[1];
+            self::assertSame('disable', $router[2], 'The PHP server runs without JIT, which can crash it (#345).');
         } finally {
             proc_terminate($process);
+            if ($server !== null) {
+                exec('kill ' . $server); // stopping the launcher does not stop the PHP server it started
+            }
             foreach ($pipes as $pipe) {
                 if (is_resource($pipe)) {
                     fclose($pipe);

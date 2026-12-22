@@ -7,8 +7,6 @@ use voku\AgentMap\MapArtifactPaths;
 use voku\AgentSession\SessionStore;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\Request;
-use voku\AgentUi\Integration\AgentLoop\WorkflowProjectionGateway;
-use voku\AgentUi\Integration\AgentLoop\WorkflowSnapshot;
 use voku\AgentUi\Security\CsrfTokenManager;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -25,106 +23,49 @@ if ($mode === 'setup') {
     exit(0);
 }
 
-if (!in_array($mode, ['single', 'batch', 'task-page'], true)) {
-    fwrite(STDERR, "Usage: php tools/perf/workflow-projection-benchmark.php setup|single|batch|task-page [fixture-root]\n");
+if (!in_array($mode, ['board', 'task-page'], true)) {
+    fwrite(STDERR, "Usage: php tools/perf/workflow-projection-benchmark.php setup|board|task-page [fixture-root]\n");
     exit(2);
 }
 
-$result = $mode === 'task-page'
-    ? measureTaskPage($root)
-    : measureWorkflowProjection($root, $mode);
+$result = measurePage($root, $mode, $mode === 'board' ? '/' : '/task/PERF-1');
 echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
-
-/**
- * @return array{mode: string, cards: int, sessions: int, search_bytes: int, elapsed_ms: float, sha256: string, peak_memory_bytes: int}
- */
-function measureWorkflowProjection(string $root, string $mode): array
-{
-    $ids = [];
-    for ($i = 1; $i <= CARD_COUNT; ++$i) {
-        $ids[] = 'PERF-' . $i;
-    }
-
-    $gateway = new WorkflowProjectionGateway($root);
-    $started = hrtime(true);
-
-    /** @var array<string, WorkflowSnapshot|null> $snapshots */
-    $snapshots = [];
-    if ($mode === 'single') {
-        foreach ($ids as $id) {
-            $snapshots[$id] = $gateway->task($id);
-        }
-    } else {
-        $snapshots = $gateway->tasks($ids);
-    }
-
-    $elapsedMs = (hrtime(true) - $started) / 1_000_000;
-
-    $payload = [];
-    foreach ($ids as $id) {
-        $snapshot = $snapshots[$id] ?? null;
-        $payload[$id] = $snapshot === null ? null : snapshotPayload($snapshot);
-    }
-
-    $encoded = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-
-    return [
-        'mode' => $mode,
-        'cards' => CARD_COUNT,
-        'sessions' => SESSION_COUNT,
-        'search_bytes' => searchDatabaseSize($root),
-        'elapsed_ms' => round($elapsedMs, 3),
-        'sha256' => hash('sha256', $encoded),
-        'peak_memory_bytes' => memory_get_peak_usage(true),
-    ];
-}
 
 /**
  * @return array{mode: string, status: int, sessions: int, search_bytes: int, elapsed_ms: float, body_sha256: string, peak_memory_bytes: int}
  */
-function measureTaskPage(string $root): array
+function measurePage(string $root, string $mode, string $path): array
 {
     $application = new Application($root, dirname(__DIR__, 2) . '/templates');
 
     $started = hrtime(true);
-    $response = $application->handle(new Request('GET', '/task/PERF-1'));
+    $response = $application->handle(new Request('GET', $path));
     $elapsedMs = (hrtime(true) - $started) / 1_000_000;
 
     if ($response->status !== 200) {
         throw new RuntimeException(
             sprintf(
-                'Task page performance fixture returned HTTP %d instead of 200. Body: %s',
+                '%s returned HTTP %d instead of 200. Body: %s',
+                $path,
                 $response->status,
                 substr($response->body, 0, 500),
             ),
         );
     }
 
+    $cards = substr_count($response->body, 'data-board-card=');
+    if ($mode === 'board' && $cards !== CARD_COUNT) {
+        throw new RuntimeException(sprintf('The board shows %d of %d cards.', $cards, CARD_COUNT));
+    }
+
     return [
-        'mode' => 'task-page',
+        'mode' => $mode,
         'status' => $response->status,
         'sessions' => SESSION_COUNT,
         'search_bytes' => searchDatabaseSize($root),
         'elapsed_ms' => round($elapsedMs, 3),
         'body_sha256' => hash('sha256', $response->body),
         'peak_memory_bytes' => memory_get_peak_usage(true),
-    ];
-}
-
-/**
- * @return array<string, mixed>
- */
-function snapshotPayload(WorkflowSnapshot $snapshot): array
-{
-    return [
-        'task_id' => $snapshot->taskId,
-        'run_id' => $snapshot->runId,
-        'mode' => $snapshot->mode,
-        'state' => $snapshot->state,
-        'references' => $snapshot->references,
-        'disagreements' => $snapshot->disagreements,
-        'next_action' => $snapshot->nextAction,
-        'next_action_kind' => $snapshot->nextActionKind,
     ];
 }
 

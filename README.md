@@ -57,8 +57,8 @@ agent-loop-runner = optionally makes an agent do it
 agent-ui          = lets a developer understand and control it
 ```
 
-- **Work:** an attention-first overview and per-task views of the Contract, live
-  workflow graph, scope drift, evidence, review, history and Learning.
+- **Work:** the board, with the decisions that wait on you and their forms on
+  top, and per-task views of the Contract, live workflow graph, scope drift, evidence, review, history and Learning.
 - **Knowledge and Code:** durable Learning through `agent-learning`; code search,
   hash-verified source windows and reverse-dependency impact through `agent-map`.
 - **Tools:** the Prompt Workbench over Recall's recipes, commands, and Setup with

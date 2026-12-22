@@ -61,14 +61,12 @@ final class WorkflowProgressTest extends TestCase
         $before = $app->handle(new Request('GET', '/task/UI-36/progress'));
 
         self::assertSame(200, $before->status);
-        self::assertStringContainsString('Human decision required', $before->body);
-        self::assertStringContainsString('Approve revision 1', $before->body);
+        self::assertStringContainsString('action="/task/UI-36/approve"', $before->body);
         self::assertStringContainsString('data-decision-brief', $before->body);
         self::assertStringContainsString('data-brief-choice', $before->body);
         self::assertStringContainsString('data-workflow-brief', $before->body);
         self::assertStringContainsString('Developer briefing', $before->body);
         self::assertStringContainsString('Not approved', $before->body);
-        self::assertStringContainsString('What this decision means', $before->body);
         self::assertStringContainsString('href="#workflow-approval"', $before->body);
         self::assertStringContainsString('name="revision" value="1"', $before->body);
         self::assertStringContainsString('Show governed workflow progress without moving authority into agent-ui.', $before->body);
@@ -176,10 +174,9 @@ final class WorkflowProgressTest extends TestCase
     public function testExactOwnerReviewAndLearningDecisionsRenderAsHtmlForms(): void
     {
         $templates = new TemplateRenderer(dirname(__DIR__, 2) . '/templates');
-        $card = (new BoardProjectionGateway($this->root))->card('UI-36');
         $digest = str_repeat('a', 64);
         $review = $templates->render('task/_progress-decision', [
-            'card' => $card,
+            'task_id' => 'UI-36',
             'human_decisions' => new WorkflowHumanDecisionProjection(
                 'UI-36',
                 [WorkflowHumanDecisionProjection::ACKNOWLEDGE_REVIEW],
@@ -196,7 +193,7 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringContainsString('data-workflow-decision-form', $review);
 
         $learning = $templates->render('task/_progress-decision', [
-            'card' => $card,
+            'task_id' => 'UI-36',
             'human_decisions' => new WorkflowHumanDecisionProjection(
                 'UI-36',
                 [WorkflowHumanDecisionProjection::RECORD_LEARNING],
@@ -219,8 +216,7 @@ final class WorkflowProgressTest extends TestCase
         $contract = $this->candidateContract();
         $html = $this->renderProgressDecision([WorkflowHumanDecisionProjection::REJECT_CONTRACT], $contract);
 
-        self::assertStringContainsString('Human decision required', $html);
-        self::assertStringContainsString('Reject revision 1', $html);
+        self::assertStringContainsString('Reject this revision', $html);
         self::assertStringContainsString('action="/task/UI-36/reject"', $html);
         self::assertStringContainsString('name="_csrf" value="test-csrf"', $html);
         self::assertStringContainsString('<details class="decision-reject" open>', $html);
@@ -238,8 +234,6 @@ final class WorkflowProgressTest extends TestCase
             $contract,
         );
 
-        self::assertStringContainsString('<span class="pill pill--attention">Contract approval</span>', $html);
-        self::assertStringContainsString('Approve revision 1', $html);
         self::assertStringContainsString('Approve Contract</button>', $html);
         self::assertStringContainsString('<details class="decision-reject">', $html);
         self::assertStringContainsString('<summary>Request changes or reject this revision instead</summary>', $html);
@@ -286,6 +280,14 @@ final class WorkflowProgressTest extends TestCase
         // Without an owner card the terms are the only statement of the decision, so they stay open.
         self::assertStringContainsString('<details data-progress-contract-terms open', $withoutCard);
         self::assertStringContainsString('Approve Contract</button>', $withoutCard);
+
+        // No recordable action, or one without its data: the page says it has no form and names only what it shows.
+        $cardOnly = $this->renderProgressDecision([], $contract, $ownerCard);
+        self::assertStringContainsString('This page has no form for this decision. The commands that record it stand below', $cardOnly);
+        self::assertStringContainsString('All choices, commands and recorded facts', $cardOnly);
+        $neither = $this->renderProgressDecision([WorkflowHumanDecisionProjection::ACKNOWLEDGE_REVIEW], $contract);
+        self::assertStringContainsString('This page has no form for this decision.', $neither);
+        self::assertStringNotContainsString('stand below', $neither);
     }
 
     public function testARejectOnlyContractDecisionRendersThePlainRejectFormOnTheTaskPage(): void
@@ -654,7 +656,7 @@ final class WorkflowProgressTest extends TestCase
     private function renderProgressDecision(array $actions, TaskContract $contract, ?DecisionCardSnapshot $decisionCard = null): string
     {
         return (new TemplateRenderer(dirname(__DIR__, 2) . '/templates'))->render('task/_progress-decision', [
-            'card' => (new BoardProjectionGateway($this->root))->card('UI-36'),
+            'task_id' => 'UI-36',
             'human_decisions' => new WorkflowHumanDecisionProjection('UI-36', $actions, null),
             'decision_card' => $decisionCard,
             'contract' => $contract,

@@ -29,11 +29,13 @@ const captureGraph = () => {
     try {
         const staticContext = await browser.newContext({ javaScriptEnabled: false });
         const staticPage = await staticContext.newPage();
-        await staticPage.goto(base + '/board');
-        const boardAction = staticPage.locator('.board-action').first();
-        assert.equal(await boardAction.locator('code').isVisible(), false);
-        await boardAction.locator('summary').click();
-        assert.ok(await boardAction.locator('code').isVisible());
+        // Without a script the start page still offers the decision on top and the lane moves.
+        await staticPage.goto(base + '/');
+        assert.ok(await staticPage.locator('.inbox form[action$="/approve"] button[type=submit]').isVisible());
+        const move = staticPage.locator('.card__move').first();
+        assert.equal(await move.locator('button').first().isVisible(), false);
+        await move.locator('summary').click();
+        assert.ok(await move.locator('button').first().isVisible());
 
         await staticPage.goto(base + '/task/UI-36/progress');
         const decision = staticPage.locator('[data-workflow-decision]');
@@ -41,6 +43,7 @@ const captureGraph = () => {
         assert.ok(await brief.isVisible());
         assert.match((await brief.innerText()).replace(/\s+/g, ' '), /What approval authorizes: /);
         assert.equal(await decision.locator('[data-decision-first], .decision-card__authorizes').count(), 0);
+        await decision.locator('.decision-more > summary').click();
         assert.ok(await decision.locator('.decision-card__choices li').first().locator('span').first().isVisible());
         assert.equal(await staticPage.locator('[data-task-next-action]').isVisible(), false);
         const choice = decision.locator('.choice-command').first();
@@ -90,6 +93,7 @@ const captureGraph = () => {
         await mobilePage.goto(base + '/task/UI-36/progress');
         await mobilePage.waitForFunction(() => window.__workflowTestGraph && window.__workflowTestGraph.nodes().length > 0);
         assert.ok(await mobilePage.evaluate(() => window.__workflowTestGraph.zoom()) >= 0.75);
+        await mobilePage.locator('.decision-more > summary').click();
         await mobilePage.locator('.choice-command summary').first().click();
         assert.ok(await mobilePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await mobileContext.close();

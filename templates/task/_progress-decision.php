@@ -4,15 +4,14 @@ use voku\AgentLoop\Execution\AttentionResolution;
 use voku\AgentLoop\Workflow\WorkflowAttentionProjection;
 use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentLoop\Workflow\WorkflowHumanDecisionProjection;
-use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
-/** @var array{card: CardSnapshot, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, decision_explanation?: ?\voku\AgentUi\Integration\AgentLoop\DecisionExplanationSnapshot, contract: ?TaskContract, csrf_token: string, pending_attention?: ?AttentionRequest, attention_decision?: ?WorkflowAttentionProjection, attention_history?: list<AttentionResolution>, head_commit?: ?string} $model */
+/** @var array{task_id: string, return_to?: string, human_decisions: WorkflowHumanDecisionProjection, decision_card?: ?\voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot, decision_explanation?: ?\voku\AgentUi\Integration\AgentLoop\DecisionExplanationSnapshot, contract: ?TaskContract, csrf_token: string, pending_attention?: ?AttentionRequest, attention_decision?: ?WorkflowAttentionProjection, attention_history?: list<AttentionResolution>, head_commit?: ?string} $model */
 /** @var \Closure(string, string|int...): string $t */
 $t ??= TemplateRenderer::english();
 $stateLabel ??= TemplateRenderer::englishStateLabel();
-$card = $model['card'];
+$taskId = $model['task_id'];
 $decisions = $model['human_decisions'];
 $decisionCard = $model['decision_card'] ?? null;
 $explanation = $model['decision_explanation'] ?? null;
@@ -22,39 +21,30 @@ $pendingAttention = $model['pending_attention'] ?? null;
 $attentionDecision = $model['attention_decision'] ?? null;
 $attentionHistory = $model['attention_history'] ?? [];
 $headCommit = $model['head_commit'] ?? null;
-$reviewUrl = '/task/' . rawurlencode($card->id) . '/review.html';
-$explanationUrl = '/task/' . rawurlencode($card->id) . '/explanation.html';
+$reviewUrl = '/task/' . rawurlencode($taskId) . '/review.html';
+$explanationUrl = '/task/' . rawurlencode($taskId) . '/explanation.html';
 if ($explanation?->digest !== null) {
     $explanationUrl .= '?digest=' . rawurlencode($explanation->digest);
 }
+$returnTo = $model['return_to'] ?? 'progress';
 ?>
+<div class="decision-split">
 <?php if ($decisionCard !== null): ?>
-    <h2 class="eyebrow"><?= $t('Decision agent-loop is waiting for') ?></h2>
-    <section class="panel panel--attention">
-        <?php $decisionCardDomId = 'progress-decision-card'; require __DIR__ . '/_decision-card.php'; ?>
-    </section>
+    <?php $decisionCardDomId = 'progress-decision-card'; $detailsBelowTheForm = true; require __DIR__ . '/_decision-card.php'; ?>
 <?php endif; ?>
-<?php if ($explanation !== null): ?>
-    <h2 class="eyebrow"><?= $t('Agent\'s explanation of this decision') ?></h2>
-    <section class="panel" data-decision-explanation="<?= TemplateRenderer::escape($explanation->status) ?>">
-        <?php if ($explanation->error !== null): ?>
-            <p class="small note"><span class="pill pill--attention"><?= $t('unreadable') ?></span> <?= $t('agent-loop could not read the saved explanation: %s', $explanation->error) ?></p>
-        <?php else: ?>
-            <div class="action__head">
-                <strong><?= TemplateRenderer::escape($explanation->title ?? '') ?></strong>
-                <span class="pill pill--<?= TemplateRenderer::escape($explanation->status === 'current' ? 'ok' : 'attention') ?>"><?= TemplateRenderer::escape($explanation->status) ?></span>
-            </div>
-            <?php if ($explanation->status !== 'current' && $explanation->reason !== null): ?>
-                <p class="small note"><?= TemplateRenderer::escape($explanation->reason) ?></p>
-            <?php endif; ?>
-            <details class="review-frame"<?= $explanation->status === 'current' ? ' open' : '' ?>>
-                <summary><?= $t('agent-loop explanation page') ?></summary>
-                <p class="small" style="margin:6px 0 0"><a href="<?= TemplateRenderer::escape($explanationUrl) ?>" target="_blank" rel="noopener"><?= $t('Open the explanation in a new tab ↗') ?></a></p>
-                <iframe title="<?= $t('agent-loop decision explanation') ?>" src="<?= TemplateRenderer::escape($explanationUrl) ?>" sandbox="allow-scripts" loading="lazy"></iframe>
-                <p class="small faint"><?= $t('Written by an agent and rendered by agent-loop in an isolated sandbox, diagrams included. It is a reading aid, not authority; only the decision forms record a decision.') ?></p>
-            </details>
+<div class="decision-split__form">
+<?php if ($explanation?->error !== null): ?>
+    <p class="small note" data-decision-explanation="<?= TemplateRenderer::escape($explanation->status) ?>"><span class="pill pill--attention"><?= $t('unreadable') ?></span> <?= $t('agent-loop could not read the saved explanation: %s', $explanation->error) ?></p>
+<?php elseif ($explanation !== null): ?>
+    <details class="review-frame decision-explanation" data-decision-explanation="<?= TemplateRenderer::escape($explanation->status) ?>">
+        <summary><?= $t('Agent\'s explanation: %s', $explanation->title ?? '') ?> <span class="pill pill--<?= TemplateRenderer::escape($explanation->status === 'current' ? 'ok' : 'attention') ?>"><?= TemplateRenderer::escape($explanation->status) ?></span></summary>
+        <?php if ($explanation->status !== 'current' && $explanation->reason !== null): ?>
+            <p class="small note"><?= TemplateRenderer::escape($explanation->reason) ?></p>
         <?php endif; ?>
-    </section>
+        <p class="small" style="margin:6px 0 0"><a href="<?= TemplateRenderer::escape($explanationUrl) ?>" target="_blank" rel="noopener"><?= $t('Open the explanation in a new tab ↗') ?></a></p>
+        <iframe title="<?= $t('agent-loop decision explanation') ?>" src="<?= TemplateRenderer::escape($explanationUrl) ?>" sandbox="allow-scripts" loading="lazy"></iframe>
+        <p class="small faint"><?= $t('Written by an agent and rendered by agent-loop in an isolated sandbox, diagrams included. It is a reading aid, not authority; only the decision forms record a decision.') ?></p>
+    </details>
 <?php endif; ?>
 <?php if ($pendingAttention !== null): ?>
     <h2 class="eyebrow"><?= $t('Human attention required') ?></h2>
@@ -88,9 +78,9 @@ if ($explanation?->digest !== null) {
         <p class="small note"><?= $t('Resolving records a human decision in agent-loop, bound to exactly this run, Contract revision, plan, attempt and HEAD. The stage then resumes in a new attempt and receives your response. Agents cannot resolve their own Attention.') ?></p>
 
         <?php if ($attentionDecision !== null && in_array(WorkflowAttentionProjection::RESOLVE, $attentionDecision->actions, true)): ?>
-        <form class="form" method="post" data-workflow-approval-form data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/attention" style="margin-top:12px">
+        <form class="form" method="post" data-workflow-approval-form data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($taskId) ?>/attention" style="margin-top:12px">
             <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-            <input type="hidden" name="return_to" value="progress">
+            <input type="hidden" name="return_to" value="<?= TemplateRenderer::escape($returnTo) ?>">
             <input type="hidden" name="attention_id" value="<?= TemplateRenderer::escape($pendingAttention->id) ?>">
             <input type="hidden" name="revision" value="<?= (int) $attentionDecision->contractRevision ?>">
             <input type="hidden" name="execution_plan_digest" value="<?= TemplateRenderer::escape($attentionDecision->executionPlanDigest) ?>">
@@ -112,26 +102,55 @@ if ($explanation?->digest !== null) {
     </section>
 <?php elseif (($decisions->allows(WorkflowHumanDecisionProjection::APPROVE_CONTRACT) || $decisions->allows(WorkflowHumanDecisionProjection::REJECT_CONTRACT)) && $contract !== null): ?>
     <?php $approveAllowed = $decisions->allows(WorkflowHumanDecisionProjection::APPROVE_CONTRACT); ?>
-    <h2 class="eyebrow"><?= $t('Human decision required') ?></h2>
-    <section class="panel panel--attention">
-        <div class="action__head">
-            <div>
-                <span class="pill pill--attention"><?= $approveAllowed ? $t('Contract approval') : $t('Contract decision') ?></span>
-                <strong style="margin-left:8px"><?= $approveAllowed ? $t('Approve revision %d', (int) $contract->revision) : $t('Reject revision %d', (int) $contract->revision) ?></strong>
-            </div>
-            <span class="small faint"><?= $t('planned by %s', $contract->plannedBy) ?></span>
-        </div>
-
-        <div class="workflow-brief__next" style="margin-top:12px">
-            <strong><?= $t('What this decision means') ?></strong>
-            <?php if (!$approveAllowed): ?>
-            <p class="small" style="margin:5px 0 0"><?= $t('agent-loop offers neither approval nor a change request for this revision now, because the task itself is blocked; only rejecting it is legal, which gives the task up. The rejection records who decided and why, and the revision never authorizes work.') ?></p>
-            <?php else: ?>
-            <p class="small" style="margin:5px 0 0"><?= $t('Approving gives the coding agent authority to work only within this exact Contract revision and its listed scope. Validation, evidence, review and closeout remain separate gates. Nothing here claims that the work or tests are done.') ?></p>
-            <p class="small" style="margin:5px 0 0"><?= $t('To change the goal, allowed paths or acceptance criteria, revise the Contract instead of approving it. The agent must then follow the next owner-projected action.') ?></p>
+    <section class="decision-form">
+        <?php if ($approveAllowed): ?>
+        <form class="form" method="post" data-workflow-approval-form data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($taskId) ?>/approve" style="margin-top:16px">
+            <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+            <input type="hidden" name="return_to" value="<?= TemplateRenderer::escape($returnTo) ?>">
+            <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
+            <input type="hidden" name="contract_sha256" value="<?= TemplateRenderer::escape($contract->contentSha256()) ?>">
+            <?php if ($explanation?->status === 'current' && $explanation->digest !== null): ?>
+                <input type="hidden" name="explanation_digest" value="<?= TemplateRenderer::escape($explanation->digest) ?>">
             <?php endif; ?>
-        </div>
-
+            <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
+            <div class="form__row">
+                <label class="field"><span><?= $t('Approver') ?></span><input required maxlength="200" name="actor" autocomplete="name" placeholder="<?= $t('who is approving') ?>" data-remember-actor></label>
+                <button class="btn btn--primary" type="submit"><?= $t('Approve Contract') ?></button>
+                <?php if ($headCommit !== null): ?><span class="small faint"><?= $t('revision %d at %s', (int) $contract->revision, substr($headCommit, 0, 12)) ?></span><?php endif; ?>
+            </div>
+            <p class="small note" data-workflow-approval-status aria-live="polite" hidden></p>
+        </form>
+        <?php endif; ?>
+        <?php if ($decisions->allows(WorkflowHumanDecisionProjection::REJECT_CONTRACT)): ?>
+        <details class="decision-reject"<?= $approveAllowed ? '' : ' open' ?>>
+            <summary><?= $approveAllowed ? $t('Request changes or reject this revision instead') : $t('Reject this revision') ?></summary>
+            <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($taskId) ?>/reject" style="margin-top:10px">
+                <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
+                <input type="hidden" name="return_to" value="<?= TemplateRenderer::escape($returnTo) ?>">
+                <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
+            <?php if ($explanation?->status === 'current' && $explanation->digest !== null): ?>
+                <input type="hidden" name="explanation_digest" value="<?= TemplateRenderer::escape($explanation->digest) ?>">
+            <?php endif; ?>
+                <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
+                <?php if ($approveAllowed): ?>
+                <p class="note" style="margin:0 0 10px"><?= $t('Either way, agent-loop records who decided on revision %d and why, and the revision never authorizes work. After a change request the agent is routed to propose a new revision that addresses your reason; after a rejection the task stays blocked until a human decides to re-plan it.', (int) $contract->revision) ?></p>
+                <fieldset class="decision-kind">
+                    <legend class="small"><?= $t('Decision') ?></legend>
+                    <label><input type="radio" name="kind" value="change_request" checked> <?= $t('Request changes') ?> <span class="small faint"><?= $t('· the task is right, this revision is not yet') ?></span></label>
+                    <label><input type="radio" name="kind" value="rejection"> <?= $t('Reject') ?> <span class="small faint"><?= $t('· a refusal of this revision') ?></span></label>
+                </fieldset>
+                <?php else: ?>
+                <input type="hidden" name="kind" value="rejection">
+                <?php endif; ?>
+                <label class="field field--wide"><span><?= $approveAllowed ? $t('Reason · tells the agent what to change') : $t('Reason') ?></span><textarea required maxlength="4000" rows="3" name="reason"></textarea></label>
+                <div class="form__row">
+                    <label class="field"><span><?= $t('Decided by') ?></span><input required maxlength="200" name="actor" autocomplete="name" data-remember-actor></label>
+                    <button class="btn btn--danger" type="submit"><?= $t('Record decision on revision %d', (int) $contract->revision) ?></button>
+                </div>
+                <p class="small note" data-workflow-approval-status aria-live="polite" hidden></p>
+            </form>
+        </details>
+        <?php endif; ?>
         <?php /* With Loop's card above, the restated terms are reference, as on the Task page. */ ?>
         <details data-progress-contract-terms<?= $decisionCard === null ? ' open' : '' ?> style="margin-top:14px">
         <summary><strong><?= $t('Contract revision %d · full terms', (int) $contract->revision) ?></strong></summary>
@@ -166,55 +185,6 @@ if ($explanation?->digest !== null) {
         <?php endif; ?>
         </details>
 
-        <?php if ($approveAllowed): ?>
-        <form class="form" method="post" data-workflow-approval-form data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/approve" style="margin-top:16px">
-            <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-            <input type="hidden" name="return_to" value="progress">
-            <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
-            <input type="hidden" name="contract_sha256" value="<?= TemplateRenderer::escape($contract->contentSha256()) ?>">
-            <?php if ($explanation?->status === 'current' && $explanation->digest !== null): ?>
-                <input type="hidden" name="explanation_digest" value="<?= TemplateRenderer::escape($explanation->digest) ?>">
-            <?php endif; ?>
-            <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
-            <p class="note" style="margin:0 0 10px"><?= $headCommit !== null ? $t('This records human authority over this exact Contract revision at HEAD <code>%s</code>. It does not approve implementation, validation, review, or Learning.', substr($headCommit, 0, 12)) : $t('This records human authority over this exact Contract revision. It does not approve implementation, validation, review, or Learning.') ?></p>
-            <div class="form__row">
-                <label class="field"><span><?= $t('Approver') ?></span><input required maxlength="200" name="actor" autocomplete="name" placeholder="<?= $t('who is approving') ?>" data-remember-actor></label>
-                <button class="btn btn--primary" type="submit"><?= $t('Approve Contract') ?></button>
-                <a class="btn" href="/task/<?= TemplateRenderer::escape($card->id) ?>/contract"><?= $t('Revise before approving') ?></a>
-            </div>
-            <p class="small note" data-workflow-approval-status aria-live="polite" hidden></p>
-        </form>
-        <?php endif; ?>
-        <?php if ($decisions->allows(WorkflowHumanDecisionProjection::REJECT_CONTRACT)): ?>
-        <details class="decision-reject"<?= $approveAllowed ? '' : ' open' ?>>
-            <summary><?= $approveAllowed ? $t('Request changes or reject this revision instead') : $t('Reject this revision') ?></summary>
-            <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/reject" style="margin-top:10px">
-                <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-                <input type="hidden" name="return_to" value="progress">
-                <input type="hidden" name="revision" value="<?= (int) $contract->revision ?>">
-            <?php if ($explanation?->status === 'current' && $explanation->digest !== null): ?>
-                <input type="hidden" name="explanation_digest" value="<?= TemplateRenderer::escape($explanation->digest) ?>">
-            <?php endif; ?>
-                <?php if ($headCommit !== null): ?><input type="hidden" name="head_commit" value="<?= TemplateRenderer::escape($headCommit) ?>"><?php endif; ?>
-                <?php if ($approveAllowed): ?>
-                <p class="note" style="margin:0 0 10px"><?= $t('Either way, agent-loop records who decided on revision %d and why, and the revision never authorizes work. After a change request the agent is routed to propose a new revision that addresses your reason; after a rejection the task stays blocked until a human decides to re-plan it.', (int) $contract->revision) ?></p>
-                <fieldset class="decision-kind">
-                    <legend class="small"><?= $t('Decision') ?></legend>
-                    <label><input type="radio" name="kind" value="change_request" checked> <?= $t('Request changes') ?> <span class="small faint"><?= $t('· the task is right, this revision is not yet') ?></span></label>
-                    <label><input type="radio" name="kind" value="rejection"> <?= $t('Reject') ?> <span class="small faint"><?= $t('· a refusal of this revision') ?></span></label>
-                </fieldset>
-                <?php else: ?>
-                <input type="hidden" name="kind" value="rejection">
-                <?php endif; ?>
-                <label class="field field--wide"><span><?= $approveAllowed ? $t('Reason · tells the agent what to change') : $t('Reason') ?></span><textarea required maxlength="4000" rows="3" name="reason"></textarea></label>
-                <div class="form__row">
-                    <label class="field"><span><?= $t('Decided by') ?></span><input required maxlength="200" name="actor" autocomplete="name" data-remember-actor></label>
-                    <button class="btn btn--danger" type="submit"><?= $t('Record decision on revision %d', (int) $contract->revision) ?></button>
-                </div>
-                <p class="small note" data-workflow-approval-status aria-live="polite" hidden></p>
-            </form>
-        </details>
-        <?php endif; ?>
     </section>
 <?php elseif ($decisions->allows(WorkflowHumanDecisionProjection::ACKNOWLEDGE_REVIEW) && $decisions->reviewReportSha256 !== null): ?>
     <h2 class="eyebrow"><?= $t('Human review acknowledgement') ?></h2>
@@ -231,14 +201,13 @@ if ($explanation?->digest !== null) {
             <iframe title="<?= $t('agent-loop human review page') ?>" src="<?= TemplateRenderer::escape($reviewUrl) ?>" sandbox="allow-scripts" loading="lazy"></iframe>
             <p class="small faint"><?= $t('Rendered by agent-loop in an isolated sandbox. It is a reading aid, not authority; only the form below records a decision.') ?></p>
         </details>
-        <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/review-ack">
+        <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($taskId) ?>/review-ack">
             <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-            <input type="hidden" name="return_to" value="progress">
+            <input type="hidden" name="return_to" value="<?= TemplateRenderer::escape($returnTo) ?>">
             <input type="hidden" name="report_sha256" value="<?= TemplateRenderer::escape($decisions->reviewReportSha256) ?>">
             <div class="form__row">
                 <label class="field"><span><?= $t('Reviewed by') ?></span><input required maxlength="200" name="actor" autocomplete="name" data-remember-actor></label>
                 <button class="btn btn--primary" type="submit"><?= $t('Acknowledge exact report') ?></button>
-                <a class="btn" href="/task/<?= TemplateRenderer::escape($card->id) ?>/work"><?= $t('Inspect work &amp; review') ?></a>
             </div>
             <p class="small note" data-workflow-approval-status aria-live="polite" hidden></p>
         </form>
@@ -248,9 +217,9 @@ if ($explanation?->digest !== null) {
     <section class="panel panel--attention">
         <strong><?= $t('Record the outcome of this run') ?></strong>
         <p class="note"><?= $t('Choose from the currently supported owner actions. No durable learning means there was no reusable finding; a follow-up requires a concrete reference. This is not a substitute for validation or review.') ?></p>
-        <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/learning">
+        <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($taskId) ?>/learning">
             <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-            <input type="hidden" name="return_to" value="progress">
+            <input type="hidden" name="return_to" value="<?= TemplateRenderer::escape($returnTo) ?>">
             <input type="hidden" name="decision" value="no_durable_learning">
             <h3><?= $t('No durable learning') ?></h3>
             <div class="form__row">
@@ -260,9 +229,9 @@ if ($explanation?->digest !== null) {
             </div>
             <p class="small note" data-workflow-approval-status aria-live="polite" hidden></p>
         </form>
-        <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($card->id) ?>/learning" style="margin-top:18px">
+        <form class="form" method="post" data-workflow-decision-form action="/task/<?= TemplateRenderer::escape($taskId) ?>/learning" style="margin-top:18px">
             <input type="hidden" name="_csrf" value="<?= TemplateRenderer::escape($csrf) ?>">
-            <input type="hidden" name="return_to" value="progress">
+            <input type="hidden" name="return_to" value="<?= TemplateRenderer::escape($returnTo) ?>">
             <input type="hidden" name="decision" value="follow_up_required">
             <h3><?= $t('Follow-up required') ?></h3>
             <div class="form__row">
@@ -275,11 +244,10 @@ if ($explanation?->digest !== null) {
         </form>
         <p class="small note"><?= $t('Validated Finding content still belongs to the Learning owner. Use the full task decision page for any other projected action.') ?></p>
     </section>
-<?php elseif ($decisions->actions !== []): ?>
+<?php elseif ($decisions->actions !== [] || $decisionCard !== null): ?>
     <h2 class="eyebrow"><?= $t('Human decision available') ?></h2>
     <section class="panel panel--attention">
-        <p class="note"><?= $t('The owner projects another recordable decision. Its details are available on the full task page; this page will not invent a generic approval.') ?></p>
-        <a class="btn btn--primary" href="/task/<?= TemplateRenderer::escape($card->id) ?>#decision"><?= $t('Open exact owner decision') ?></a>
+        <p class="note"><?= $t('This page has no form for this decision.') ?><?php if ($decisionCard !== null): ?> <?= $t('The commands that record it stand below under “All choices, commands and recorded facts”.') ?><?php endif; ?></p>
     </section>
 <?php endif; ?>
 
@@ -297,5 +265,13 @@ if ($explanation?->digest !== null) {
                 </li>
             <?php endforeach; ?>
         </ol>
+    </details>
+<?php endif; ?>
+</div>
+</div>
+<?php if ($decisionCard !== null): ?>
+    <details class="decision-more">
+        <summary><?= $t('All choices, commands and recorded facts') ?></summary>
+        <div class="decision-card"><?php require __DIR__ . '/_decision-card-details.php'; ?></div>
     </details>
 <?php endif; ?>

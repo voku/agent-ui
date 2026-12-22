@@ -78,8 +78,7 @@ final readonly class WorkflowProgressAction
      */
     public function reviewHtml(string $taskId): Response
     {
-        $card = $this->board->card($taskId);
-        $html = $this->decisions->reviewHtml($card->id);
+        $html = $this->decisions->reviewHtml($taskId);
         if ($html === null) {
             throw new RequestRejected('agent-loop has no human review page for this task in its current state.');
         }
@@ -99,8 +98,7 @@ final readonly class WorkflowProgressAction
      */
     public function explanationHtml(string $taskId, ?string $digest = null): Response
     {
-        $card = $this->board->card($taskId);
-        $html = $this->decisions->explanationHtml($card->id, $digest);
+        $html = $this->decisions->explanationHtml($taskId, $digest);
         if ($html === null) {
             throw new RequestRejected('agent-loop has no saved decision explanation for this task.');
         }
@@ -213,7 +211,7 @@ final readonly class WorkflowProgressAction
         ?AttentionRequest $pendingAttention = null,
     ): string {
         return $this->templates->render('task/_progress-decision', [
-            'card' => $card,
+            'task_id' => $card->id,
             'human_decisions' => $decisions,
             'decision_card' => $progress->decisionCard,
             'decision_explanation' => $this->decisions->explanation($card->id),

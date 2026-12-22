@@ -203,12 +203,11 @@ code, pre, .mono { font-family: var(--mono); font-size: .92em; }
     font-size: 10px;
     letter-spacing: .08em;
     text-transform: uppercase;
-    color: #8b95b3;
+    color: #9aa3bf;
     padding-left: 10px;
     opacity: .8;
 }
 /* The section a developer is in stays legible without relying on colour alone. */
-.workspace-nav__group--current .workspace-nav__label { opacity: 1; font-weight: 650; color: #7fd8ff; }
 .workspace-nav__links { display: flex; gap: 4px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .workspace-nav__links a {
     display: block;
@@ -284,13 +283,6 @@ code, pre, .mono { font-family: var(--mono); font-size: .92em; }
 .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 72px; }
 
 .page-head { margin-bottom: 28px; }
-.page-head--split {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 14px;
-}
 .page-head h1 {
     font-size: 27px;
     font-weight: 800;
@@ -362,66 +354,6 @@ code, pre, .mono { font-family: var(--mono); font-size: .92em; }
  * The command is the heading and the tasks are the list under it, which is the
  * shape the data actually has: one owner sentence, many tasks waiting on it.
  */
-.workgroup { padding: 4px 0 2px; }
-.workgroup + .workgroup { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--rule); }
-.workgroup__count {
-    margin-left: auto;
-    font-size: 11px;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--ink-faint);
-    font-variant-numeric: tabular-nums;
-}
-.workgroup__hint { margin: 5px 0 0; font-size: 12.5px; color: var(--ink-soft); }
-.workgroup__commands { margin-top: 12px; }
-.workgroup__commands > summary {
-    cursor: pointer;
-    font-size: 12px;
-    color: var(--ink-soft);
-    list-style-position: outside;
-}
-.workgroup__commands > summary:hover { color: var(--ink); }
-.workgroup__command-id {
-    margin: 12px 0 0;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink-faint);
-}
-.workgroup__action {
-    margin: 4px 0 0;
-    padding: 10px 13px;
-    background: var(--bg-sunk);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-sm);
-    font-family: var(--mono);
-    font-size: 12.5px;
-    line-height: 1.6;
-    white-space: pre-wrap;
-    word-break: break-word;
-    overflow-x: auto;
-}
-.workgroup__tasks { list-style: none; margin: 10px 0 0; padding: 0; }
-.workgroup__tasks li {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 6px 0;
-    min-width: 0;
-}
-.workgroup__tasks li + li { border-top: 1px solid var(--rule); }
-.workgroup__tasks a {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    flex-wrap: wrap;
-    min-width: 0;
-    text-decoration: none;
-    color: inherit;
-}
-.workgroup__tasks a:hover .workgroup__title { text-decoration: underline; }
-.workgroup__id { font-family: var(--mono); font-size: 12.5px; color: var(--accent); flex: none; }
-.workgroup__title { font-weight: 550; overflow-wrap: anywhere; }
 
 /* ---------- panels ---------- */
 
@@ -541,7 +473,6 @@ dl.kv dd code { background: var(--surface-alt); padding: 1px 5px; border-radius:
 
 .action { border-left: 3px solid var(--accent); }
 .action__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 2px; }
-.action__hint { color: var(--ink-soft); font-size: 13px; margin: 8px 0 0; }
 
 /* ---------- owner reference ribbon ---------- */
 
@@ -607,17 +538,10 @@ dl.kv dd code { background: var(--surface-alt); padding: 1px 5px; border-radius:
 
 /* ---------- board ---------- */
 
-.lanes {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(206px, 1fr);
-    /* Each lane is as tall as its own cards; an empty lane is not a tall empty box. */
-    align-items: start;
-    gap: 12px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    scrollbar-width: thin;
-}
+.lanes { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.lane { flex: 1 1 0; min-width: 220px !important; }
+.lane--empty { flex: 0 0 auto; min-width: 0 !important; opacity: .75; }
+.lane--empty .lane__head { margin-bottom: 0; }
 .lane {
     background: var(--bg-sunk);
     border: 1px solid var(--rule);
@@ -661,22 +585,9 @@ dl.kv dd code { background: var(--surface-alt); padding: 1px 5px; border-radius:
 .card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .card__id { display: block; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); letter-spacing: .02em; }
 .card__title { display: block; font-size: 13px; margin-top: 3px; line-height: 1.4; }
-.card__meta { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .card--attention { border-left: 3px solid var(--attention); }
 .card--blocked { border-left: 3px solid var(--blocked); }
 /* Board facts and workflow facts come from different owners; label each row. */
-.card__owners {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-    align-items: center;
-    margin: 8px 0 0;
-    font-size: 11px;
-}
-.card__owners dt:not(:first-child) { margin-top: 5px; }
-.card__owners dt { color: var(--ink-faint); text-transform: uppercase; letter-spacing: .06em; font-size: 9.5px; font-weight: 650; }
-.card__owners dd { margin: 0; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-width: 0; }
-.card__owners .pill { font-size: 10.5px; }
 .card__disagreement {
     margin: 8px 0 0;
     padding: 6px 8px;
@@ -687,7 +598,6 @@ dl.kv dd code { background: var(--surface-alt); padding: 1px 5px; border-radius:
     border-radius: var(--radius-sm);
 }
 
-.board-summary { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
 .board-summary__item {
     display: inline-flex;
     gap: 6px;
@@ -703,32 +613,8 @@ dl.kv dd code { background: var(--surface-alt); padding: 1px 5px; border-radius:
 .board-summary__item strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 .board-summary__item:hover { border-color: var(--accent); }
 .board-summary__item[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.board-summary__item--attention { border-color: color-mix(in srgb, var(--attention) 45%, transparent); background: var(--attention-soft); }
-.board-summary__item--attention strong { color: var(--attention); }
-.board-summary__item--blocked { border-color: color-mix(in srgb, var(--blocked) 45%, transparent); background: var(--blocked-soft); }
-.board-summary__item--blocked strong { color: var(--blocked); }
 
 /* ---------- attention feed ---------- */
-
-.attn { display: block; padding: 13px 0; border-top: 1px solid var(--rule); text-decoration: none; color: inherit; }
-.attn:first-of-type { border-top: none; padding-top: 2px; }
-.attn__head { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
-.attn__id { font-family: var(--mono); font-size: 12.5px; color: var(--accent); }
-.attn__title { font-weight: 550; }
-.attn__why { display: block; color: var(--ink-soft); font-size: 13px; margin: 5px 0 0; }
-.attn__action {
-    display: block;
-    margin-top: 8px;
-    padding: 6px 10px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-sunk);
-    border: 1px solid var(--rule);
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink-soft);
-    overflow-wrap: anywhere;
-}
-.attn:hover .attn__title { text-decoration: underline; }
 
 /* ---------- buttons + forms ---------- */
 
@@ -1267,8 +1153,6 @@ details.raw[open] > summary { margin-bottom: 10px; }
 }
 .source__lines + .source__edge { border-bottom: 0; border-top: 1px solid var(--rule); }
 .source__note { margin-top: 10px; }
-.source__index { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
-.source__index a { text-decoration: none; }
 
 .graph__svg {
     display: block;
@@ -1404,7 +1288,6 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .search-hit__also { font-size: 12.5px; }
 @media (hover: none) { .masthead-search__hint { display: none; } }
 
-
 /* Task briefing: concise owner-backed context beside the live local PTY. */
 .workflow-brief { margin: 0 0 18px; padding: 18px; }
 .workflow-brief__goal { margin: 4px 0 0; font-size: clamp(16px, 1.6vw, 22px); line-height: 1.35; overflow-wrap: anywhere; }
@@ -1447,13 +1330,6 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .decision-card__choices { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
 .decision-card__choices li { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
 
-/* One line per supporting surface on the Overview. */
-.tool-status { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.tool-status li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
-.tool-status li + li { padding-top: 8px; border-top: 1px solid var(--rule); }
-.tool-status__name { font-weight: 600; min-width: 110px; }
-.tool-status li > a { margin-left: auto; }
-
 /* Owner reference marks: still one click away, no longer ahead of the work. */
 .owner-refs > summary { cursor: pointer; }
 .owner-refs > summary .eyebrow { display: inline; margin-right: 8px; }
@@ -1462,8 +1338,7 @@ details.raw[open] > summary { margin-bottom: 10px; }
 .task-execution > summary { cursor: pointer; }
 
 /* Let the board show the full owner action without stretching its lane. */
-.board-action code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 6px; }
-.board-action summary, .task-command summary, .page-head details summary { cursor: pointer; color: var(--accent); }
+ .task-command summary, .page-head details summary { cursor: pointer; color: var(--accent); }
 .task-command { margin-top: 8px; font-size: 13px; }
 .task-context__next:has([data-task-decision-link]) {
     display: flex;
@@ -1496,3 +1371,59 @@ details.raw[open] > summary { margin-bottom: 10px; }
     .task-nav .btn { padding-inline: 6px; }
     .workspace-tabs__tab { padding-inline: 6px; gap: 4px; }
 }
+
+/* ---------- the board page: decisions first, then the lanes ---------- */
+.wrap:has(.lanes) { max-width: 1480px; }
+.board-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
+.board-head h1 { margin: 0 auto 0 0; font-size: 21px; }
+.board-actor { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-soft); }
+.board-actor input, .board-filter input:not([type=hidden]) { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); }
+.board-actor input { width: 130px; }
+.board-head ~ .panel + .panel { margin-top: 16px; }
+.board-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.board-filter input:not([type=hidden]) { flex: 0 1 240px; min-width: 0; }
+.board-filter nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.inbox { scroll-margin-top: 72px; margin: 0 0 22px; border: 1px solid color-mix(in srgb, var(--attention) 40%, var(--rule)); border-left: 3px solid var(--attention); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.inbox__title { margin: 0; padding: 11px 16px; font-size: 14px; background: var(--attention-soft); }
+.inbox__count { color: var(--attention); }
+.inbox__item { border-top: 1px solid var(--rule); }
+.inbox__row { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px; color: inherit; text-decoration: none; }
+.inbox__row:hover strong { text-decoration: underline; }
+.inbox__row .card__id { display: inline; white-space: nowrap; }
+.inbox__hint { margin-left: auto; color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.inbox__decision { padding: 0 16px 14px; }
+.inbox__decision .decision-card__title { display: none; }
+.decision-brief__section + .decision-brief__section { margin-top: 7px; padding-top: 7px; }
+.decision-brief p, .decision-brief ul { margin: 0 0 3px; font-size: 13.5px; }
+.decision-brief th { text-align: left; }
+.decision-form { margin-top: 14px; }
+.decision-explanation { margin-bottom: 12px; font-size: 13px; }
+.decision-form .form__row { align-items: flex-end; }
+.decision-more, .decision-form > details:not(.decision-reject) { margin-top: 8px; font-size: 13px; }
+.decision-more > summary, .decision-form > details > summary { cursor: pointer; color: var(--ink-soft); font-size: 13px; font-weight: 400; }
+.decision-form > details > summary strong { font-weight: 400; }
+.decision-form > .decision-reject { margin-top: 10px; }
+.card__top { display: flex; gap: 8px; align-items: baseline; margin: 0; font-size: 11px; color: var(--ink-faint); }
+.card__top .card__id { display: inline; }
+.card__who { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.card__title { color: inherit; font-weight: 600; text-decoration: none; }
+a.card__title:hover { text-decoration: underline; }
+.card__state { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 8px 0 0; font-size: 11px; }
+.card__state a.pill { text-decoration: none; }
+.card__blocker { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-soft); }
+.card__move { margin-left: auto; }
+.card__move > summary { cursor: pointer; color: var(--ink-faint); font-size: 11px; list-style: none; }
+.card__move > summary::after { content: " \25BE"; }
+.card__move[open] { flex: 1 1 100%; }
+.card__move form { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+@media (max-width: 700px) { .lanes { flex-direction: column; align-items: stretch; } .lane--empty { display: none; } }
+
+.decision-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; }
+@media (min-width: 1000px) { .inbox .decision-split { grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); } .inbox .decision-split__form { border-left: 1px solid var(--rule); padding-left: 24px; } }
+.inbox .decision-split__form:only-child { grid-column: 1 / -1; border-left: 0; padding-left: 0; }
+.inbox .decision-form { margin-top: 0; }
+.inbox .decision-card + * { margin-top: 0; }
+.inbox .panel { border: 0; padding: 0; background: none; box-shadow: none; }
+.inbox .eyebrow { display: none; }
+details.card__disagreement { padding: 3px 8px; }
+details.card__disagreement > summary { cursor: pointer; font-weight: 600; }

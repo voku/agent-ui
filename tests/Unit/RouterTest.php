@@ -16,8 +16,8 @@ final class RouterTest extends TestCase
     public static function routes(): iterable
     {
         yield 'health' => [new Request('GET', '/__agent-ui/health'), ['route' => 'health']];
-        yield 'home' => [new Request('GET', '/'), ['route' => 'home']];
-        yield 'home head' => [new Request('HEAD', '/'), ['route' => 'home']];
+        yield 'home' => [new Request('GET', '/'), ['route' => 'board']];
+        yield 'home head' => [new Request('HEAD', '/'), ['route' => 'board']];
         yield 'setup' => [new Request('GET', '/setup'), ['route' => 'setup']];
         yield 'prompts' => [new Request('GET', '/prompts'), ['route' => 'prompts']];
         yield 'commands' => [new Request('GET', '/commands'), ['route' => 'commands']];
@@ -46,8 +46,6 @@ final class RouterTest extends TestCase
         yield 'task release' => [new Request('POST', '/task/abc-12/release'), ['route' => 'task_release', 'task_id' => 'ABC-12']];
         yield 'task archive' => [new Request('POST', '/task/abc-12/archive'), ['route' => 'task_archive', 'task_id' => 'ABC-12']];
         yield 'task restore' => [new Request('POST', '/task/abc-12/restore'), ['route' => 'task_restore', 'task_id' => 'ABC-12']];
-        yield 'coordination' => [new Request('GET', '/coordination'), ['route' => 'coordination']];
-        yield 'coordination decision' => [new Request('GET', '/coordination/decision', query: ['task' => 'UI-COORD']), ['route' => 'coordination_decision']];
         yield 'task contract' => [new Request('GET', '/task/abc-12/contract'), ['route' => 'task_contract', 'task_id' => 'ABC-12']];
         yield 'task contract propose' => [new Request('POST', '/task/abc-12/contract'), ['route' => 'task_contract_propose', 'task_id' => 'ABC-12']];
         yield 'task prompts' => [new Request('GET', '/task/abc-12/prompts'), ['route' => 'task_prompts', 'task_id' => 'ABC-12']];
@@ -58,10 +56,13 @@ final class RouterTest extends TestCase
         yield 'evidence' => [new Request('GET', '/task/ABC-12/evidence'), ['route' => 'evidence', 'task_id' => 'ABC-12']];
         yield 'history' => [new Request('GET', '/task/ABC-12/history'), ['route' => 'history', 'task_id' => 'ABC-12']];
         yield 'handoff' => [new Request('GET', '/task/ABC-12/handoff'), ['route' => 'handoff', 'task_id' => 'ABC-12']];
-        yield 'task review html' => [new Request('GET', '/task/abc-12/review.html'), ['route' => 'task_review_html', 'task_id' => 'ABC-12']];
-        yield 'task explanation html' => [new Request('GET', '/task/abc-12/explanation.html'), ['route' => 'task_explanation_html', 'task_id' => 'ABC-12']];
-        yield 'approve' => [new Request('POST', '/task/abc-12/approve'), ['route' => 'approve', 'task_id' => 'ABC-12']];
-        yield 'reject' => [new Request('POST', '/task/abc-12/reject'), ['route' => 'reject', 'task_id' => 'ABC-12']];
+        yield 'task review html' => [new Request('GET', '/task/ABC-12/review.html'), ['route' => 'task_review_html', 'task_id' => 'ABC-12']];
+        yield 'task explanation html' => [new Request('GET', '/task/ABC-12/explanation.html'), ['route' => 'task_explanation_html', 'task_id' => 'ABC-12']];
+        yield 'approve' => [new Request('POST', '/task/ABC-12/approve'), ['route' => 'approve', 'task_id' => 'ABC-12']];
+        yield 'a decision keeps the exact id' => [new Request('POST', '/task/gh-7/reject'), ['route' => 'reject', 'task_id' => 'gh-7']];
+        yield 'a decision needs no card id' => [new Request('POST', '/task/GH-1588-CACHE/approve'), ['route' => 'approve', 'task_id' => 'GH-1588-CACHE']];
+        yield 'agent-loop review page' => [new Request('GET', '/task/GH-1588-CACHE/review.html'), ['route' => 'task_review_html', 'task_id' => 'GH-1588-CACHE']];
+        yield 'reject' => [new Request('POST', '/task/ABC-12/reject'), ['route' => 'reject', 'task_id' => 'ABC-12']];
         yield 'review ack' => [new Request('POST', '/task/ABC-12/review-ack'), ['route' => 'review_ack', 'task_id' => 'ABC-12']];
         yield 'learning decision' => [new Request('POST', '/task/ABC-12/learning'), ['route' => 'learning', 'task_id' => 'ABC-12']];
         yield 'attention' => [new Request('POST', '/task/ABC-12/attention'), ['route' => 'attention', 'task_id' => 'ABC-12']];
