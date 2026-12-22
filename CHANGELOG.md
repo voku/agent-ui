@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** requires `voku/agent-loop` `^0.22.0` (was `^0.21.74`). The JSON answers of its commands are shorter, and scripts that read them may need `--details`; agent-loop's `UPGRADING.md` names what to change. agent-ui does not read those answers. The optional `voku/agent-loop-runner` needs 0.1.22 or newer. The checked-in agent-loop skills are synced to this version.
+
 ## [0.31.1] - 2026-12-22
 
 ### Changed
