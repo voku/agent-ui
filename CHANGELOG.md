@@ -6,10 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.30.5] - 2026-12-22
+
 ### Changed
 
-- Requires `voku/agent-loop` `^0.21.70` (was `^0.21.69`) and is tested with `voku/agent-loop-runner` 0.1.20. An older installed runner from 0.1.13 on still works.
-- Allows `voku/agent-learning` `^0.27.0` and `voku/agent-recall-compiler` `^0.30.0` next to `^0.26.5` and `^0.29.36` (voku/agent-learning#260). Recall 0.30 writes one selection-history line per compilation and agent-learning 0.27 reads it. The next voku/agent-loop release requires both, and agent-ui must resolve with it before the floors can rise.
+- Requires `voku/agent-loop` `^0.21.73` (was `^0.21.62`), `voku/agent-learning` `^0.27.1` (was `^0.26.5`) and `voku/agent-recall-compiler` `^0.31.2` (was `^0.29.36`). It is tested with `voku/agent-loop-runner` 0.1.20; an older installed runner from 0.1.13 on still works.
+- The checked-in Claude and Codex skills and subagents are synced with agent-loop 0.21.73 and agent-learning 0.27.1 (voku/agent-loop#1868). One review now gets one set of rules and one result format, and the Learning skills leave the validation of a Finding to a human.
 
 ## [0.30.4] - 2026-12-18
 
