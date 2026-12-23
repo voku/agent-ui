@@ -6,6 +6,13 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-23
+
+### Changed
+
+- Requires `voku/agent-loop` `^0.23.2` (was `^0.23.0`): two agents that claim the same session at the same moment can no longer both be told that they own it, and project text in a stage prompt can no longer pass for a part of the prompt.
+- Requires `voku/agent-recall-compiler` `^0.31.4` (was `^0.31.2`) and `voku/agent-learning` `^0.27.2` (was `^0.27.1`), which fix how project text is embedded in prompts and which passwords and keys the redaction guard refuses.
+
 ## [0.33.0] - 2026-12-22
 
 ### Changed
