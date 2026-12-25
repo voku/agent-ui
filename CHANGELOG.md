@@ -6,6 +6,13 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-25
+
+### Changed
+
+- Requires `voku/agent-loop` `^0.24.0` (was `^0.23.3`): `agent-loop quick` prints a short context for the fix. Only if a script of yours reads `context.lines` from its JSON answer: add `--details` to get the former lines.
+- The optional `voku/agent-loop-runner` has to be 0.1.28 or newer, because older versions do not allow agent-loop 0.24.
+
 ## [0.33.2] - 2026-12-24
 
 ### Changed
