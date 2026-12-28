@@ -1193,6 +1193,12 @@ details.card__disagreement > summary { cursor: pointer; font-weight: 600; }
 .workflow-graph__legend { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .workflow-graph__key::before { content: ""; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 2px dashed var(--ink-faint); }
 .workflow-graph__key--taken::before { border-top: 3px solid var(--accent); }
+.workflow-graph__key--human::before { border-top: 2px dashed var(--attention); }
+.workflow-graph__key--back::before { border-top: 2px dashed var(--ink-soft); }
+.workflow-graph__status::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: middle; border: 1.5px solid var(--rule-strong); border-radius: 3px; background: var(--surface); }
+.workflow-graph__status--done::before { background: var(--accent-soft); border-color: var(--accent); }
+.workflow-graph__status--current::before { background: var(--attention-soft); border-color: var(--attention); border-width: 2px; }
+.workflow-graph__status--waiting::before { background: var(--blocked-soft); border-color: var(--blocked); border-width: 2px; }
 .workflow-graph__history { margin-top: 10px; font-size: 13px; }
 .workflow-graph__history > summary { cursor: pointer; }
 .workflow-graph__history [aria-current] { color: var(--accent); }
@@ -1207,6 +1213,11 @@ details.card__disagreement > summary { cursor: pointer; font-weight: 600; }
 .wf-route text, .wf-round text { paint-order: stroke; stroke: var(--surface-alt); stroke-width: 4px; }
 .wf-route--taken path, .wf-route.is-visited path { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: none; }
 .wf-route--taken .wf-route__head, .wf-route.is-visited .wf-route__head { fill: var(--accent); }
+.wf-route--human path { stroke: var(--attention); }
+.wf-route--human .wf-route__head { fill: var(--attention); }
+.wf-route--human.wf-route--taken path, .wf-route--human.is-visited path { stroke: var(--attention); stroke-width: 2.5; stroke-dasharray: none; }
+.wf-route--human.wf-route--taken .wf-route__head, .wf-route--human.is-visited .wf-route__head { fill: var(--attention); }
+.wf-route--back:not(.wf-route--human):not(.wf-route--taken):not(.is-visited) path { stroke: var(--ink-soft); }
 .wf-node rect { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1.5; }
 .wf-node .wf-node__label { fill: var(--ink); font-size: 12px; font-weight: 600; }
 .wf-node--done rect { fill: var(--accent-soft); stroke: var(--accent); }

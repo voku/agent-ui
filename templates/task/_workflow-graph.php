@@ -26,9 +26,43 @@ $svg = new WorkflowGraphSvg($stateLabel, [
 ]);
 ?>
 <div class="workflow-graph__scroll" data-workflow-scroll data-workflow-run="<?= TemplateRenderer::escape($graph->runId) ?>" tabindex="0" role="region" aria-label="<?= $t('Workflow Graph') ?>"><?= $svg->draw($graph) ?></div>
+<?php if ($graph->attention !== null): ?>
+<p class="note" data-workflow-graph-attention="<?= TemplateRenderer::escape($graph->attention) ?>"><?= $t('agent-loop is waiting for a human: %s', $stateLabel($graph->attention)) ?></p>
+<?php endif; ?>
+<?php
+$order = [];
+foreach ($graph->stages as $index => $stage) {
+    $order[$stage['id']] = $index;
+}
+$hasHuman = false;
+$hasBack = false;
+$hasRound = false;
+foreach ($graph->stages as $stage) {
+    $hasRound = $hasRound || $stage['round'];
+}
+foreach ($graph->routes as $route) {
+    $hasHuman = $hasHuman || $route['human_only'];
+    $from = $order[$route['from']] ?? 0;
+    $to = $route['to'] === null ? count($order) : ($order[$route['to']] ?? $from);
+    $hasBack = $hasBack || $to < $from;
+}
+?>
 <p class="note workflow-graph__legend">
     <span class="workflow-graph__key workflow-graph__key--taken"><?= $t('taken by the Run') ?></span>
     <span class="workflow-graph__key workflow-graph__key--possible"><?= $t('allowed by the plan, not taken') ?></span>
+    <?php if ($hasHuman): ?>
+    <span class="workflow-graph__key workflow-graph__key--human"><?= $t('human decision') ?></span>
+    <?php endif; ?>
+    <?php if ($hasBack): ?>
+    <span class="workflow-graph__key workflow-graph__key--back"><?= $t('way back to an earlier stage') ?></span>
+    <?php endif; ?>
+    <?php if ($hasRound): ?>
+    <span><?= $t('Review round · any order') ?></span>
+    <?php endif; ?>
+    <span class="workflow-graph__status workflow-graph__status--done"><?= TemplateRenderer::escape($stateLabel('done')) ?></span>
+    <span class="workflow-graph__status workflow-graph__status--current"><?= TemplateRenderer::escape($stateLabel('current')) ?></span>
+    <span class="workflow-graph__status workflow-graph__status--waiting"><?= TemplateRenderer::escape($stateLabel('waiting')) ?></span>
+    <span class="workflow-graph__status workflow-graph__status--pending"><?= TemplateRenderer::escape($stateLabel('pending')) ?></span>
     <span><?= $t('execution profile: %s', $graph->profile) ?></span>
 </p>
 <details class="workflow-graph__history" data-workflow-history>

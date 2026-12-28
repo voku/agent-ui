@@ -56,6 +56,7 @@ assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture proje
         // form POST, and re-enters the task from fresh canonical state.
         const staticAttention = await staticContext.newPage();
         await staticAttention.goto(base + '/task/UI-39/progress');
+        assert.equal(await staticAttention.locator('[data-workflow-graph-attention]').getAttribute('data-workflow-graph-attention'), 'clarification_required');
         const staticForm = staticAttention.locator('form[action="/task/UI-39/attention"]');
         assert.equal(await staticForm.count(), 1);
         assert.equal(await staticAttention.getByText('Browser fixture needs a human clarification.').count(), 1);
@@ -80,6 +81,10 @@ assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture proje
         const staticGraph = await staticContext.newPage();
         await staticGraph.goto(base + '/task/UI-40/progress');
         assert.ok(await staticGraph.locator('svg.wf-graph').isVisible());
+        const staticLegend = await staticGraph.locator('.workflow-graph__legend').innerText();
+        assert.ok(staticLegend.includes('taken by the Run'));
+        assert.ok(staticLegend.includes('Review round · any order'));
+        assert.ok(staticLegend.includes('way back to an earlier stage'));
         assert.equal(await staticGraph.locator('.wf-route--taken[data-wf-from="blindspot-review"][data-wf-to="build"]').count(), 1);
         assert.equal(await staticGraph.locator('[data-wf-from="correctness-review"][data-wf-to="blindspot-review"]').count(), 0);
         assert.equal(await staticGraph.locator('[data-workflow-tools]').isVisible(), false);
@@ -206,6 +211,8 @@ assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture proje
         const attentionPage = await context.newPage();
         await attentionPage.goto(base + '/task/UI-38/progress');
         await attentionPage.waitForFunction(() => document.querySelector('[data-workflow-live-status]').textContent === 'Live workflow updates connected.');
+        assert.equal(await attentionPage.locator('[data-workflow-graph-attention]').getAttribute('data-workflow-graph-attention'), 'clarification_required');
+        assert.match(await attentionPage.locator('[data-workflow-graph-attention]').textContent(), /clarification required/);
         const attentionForm = attentionPage.locator('form[action="/task/UI-38/attention"]');
         assert.equal(await attentionForm.count(), 1);
         assert.equal(await attentionPage.getByText('Browser fixture needs a human clarification.').count(), 1);
@@ -238,12 +245,25 @@ assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture proje
         await attentionPage.reload();
         assert.equal(await attentionPage.locator('form[action="/task/UI-38/attention"]').count(), 0);
         assert.equal(await attentionPage.locator('[data-task-decision-link] a').count(), 0);
+        assert.equal(await attentionPage.locator('[data-workflow-graph-attention]').count(), 0);
         await attentionPage.close();
 
         // Replay: every step marks what the accepted result at that place names, and "Now" returns to the present.
         const graphPage = await context.newPage();
         await graphPage.goto(base + '/task/UI-40/progress');
         await graphPage.click('[data-workspace-tab="steps"]');
+        const legend = await graphPage.locator('.workflow-graph__legend').innerText();
+        for (const text of ['taken by the Run', 'allowed by the plan, not taken', 'Review round · any order', 'way back to an earlier stage', 'done', 'current', 'waiting', 'pending']) {
+            assert.match(legend, new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        }
+        if (await graphPage.locator('.wf-route--human').count() > 0) {
+            assert.match(legend, /human decision/);
+            assert.notEqual(
+                await graphPage.locator('.wf-route--human path').first().evaluate((path) => getComputedStyle(path).stroke),
+                await graphPage.locator('.wf-route--possible:not(.wf-route--human) path').first().evaluate((path) => getComputedStyle(path).stroke),
+                'a human-only route is drawn in a different colour from other unused routes',
+            );
+        }
         const replay = (name) => graphPage.locator('[data-wf-replay="' + name + '"]');
         const marked = (kind) => graphPage.locator('[data-wf-route].' + kind).evaluateAll((lines) => lines.map((line) => line.getAttribute('data-wf-route')));
         const results = await graphPage.locator('[data-workflow-transitions] > li').evaluateAll((items) => items.map((item) => ({

@@ -9,6 +9,8 @@ use DOMElement;
 use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use voku\AgentLoop\Execution\AttentionKind;
+use voku\AgentLoop\Execution\ExecutionFlow;
 use voku\AgentLoop\Execution\ExecutionFlowProjector;
 use voku\AgentLoop\Execution\ExecutionPlan;
 use voku\AgentLoop\Execution\ExecutionPlanStore;
@@ -69,6 +71,63 @@ final class WorkflowGraphTest extends TestCase
         }
         self::assertSame($expected, $drawn);
         self::assertSame(self::render($graph), self::render(WorkflowGraphSnapshot::fromOwner($flow)), 'The same plan gives the same bytes.');
+        self::assertNull($graph->attention, 'A plan that has not started reports no Attention.');
+        self::assertStringNotContainsString('data-workflow-graph-attention', self::render($graph));
+    }
+
+    public function testTheGraphNamesTheAttentionKindThePlanReportsAndInventsNone(): void
+    {
+        $plan = self::plan(ExecutionProfile::firstParty(ExecutionProfileName::STANDARD));
+        $projected = (new ExecutionFlowProjector())->project($plan, null);
+        $flow = new ExecutionFlow(
+            $projected->taskId,
+            $projected->runId,
+            $projected->profile,
+            $projected->executionPlanDigest,
+            $projected->stages,
+            $projected->routes,
+            $projected->transitions,
+            AttentionKind::VALIDATION_CONFLICT,
+            false,
+        );
+        $graph = WorkflowGraphSnapshot::fromOwner($flow);
+        self::assertSame('validation_conflict', $graph->attention);
+        $html = self::render($graph);
+        self::assertStringContainsString('data-workflow-graph-attention="validation_conflict"', $html);
+        self::assertStringContainsString('validation conflict', $html);
+
+        $clear = WorkflowGraphSnapshot::fromOwner($projected);
+        self::assertNull($clear->attention);
+        self::assertStringNotContainsString('data-workflow-graph-attention', self::render($clear));
+    }
+
+    public function testTheLegendNamesTakenHumanReviewRoundAndStageStatusMeanings(): void
+    {
+        $html = self::render(WorkflowGraphSnapshot::fromOwner((new ExecutionFlowProjector())->project(
+            self::plan(
+                ExecutionProfile::firstParty(ExecutionProfileName::STANDARD),
+                policy: ['pre_review' => ['composer test'], 'acceptance' => ['composer ci']],
+            ),
+            null,
+        )));
+        foreach ([
+            'taken by the Run',
+            'allowed by the plan, not taken',
+            'human decision',
+            'Review round · any order',
+            'way back to an earlier stage',
+            'done',
+            'current',
+            'waiting',
+            'pending',
+        ] as $text) {
+            self::assertStringContainsString($text, $html, $text);
+        }
+        $page = self::page($html);
+        self::assertCount(1, self::elements($page, '//*[contains(@class, "wf-route--human")]'));
+        self::assertNotSame([], self::elements($page, '//*[contains(@class, "wf-route--back")]'));
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/layout/app.css');
+        self::assertMatchesRegularExpression('/\.wf-route--human[^{]*\{[^}]*stroke:\s*var\(--attention\)/', $css);
     }
 
     /** Every line starts at the box it comes from and ends at the box it names, so the picture says what the data says. */

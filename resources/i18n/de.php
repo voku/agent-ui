@@ -565,6 +565,8 @@ return [
     'attempt %d' => 'Versuch %d',
     'taken by the Run' => 'vom Run genommen',
     'allowed by the plan, not taken' => 'laut Plan möglich, nicht genommen',
+    'agent-loop is waiting for a human: %s' => 'agent-loop wartet auf einen Menschen: %s',
+    'way back to an earlier stage' => 'Weg zurück zu einer früheren Stage',
     'execution profile: %s' => 'Ausführungsprofil: %s',
     'Accepted results (%d)' => 'Angenommene Ergebnisse (%d)',
     'agent-loop has accepted no result yet.' => 'agent-loop hat noch kein Ergebnis angenommen.',

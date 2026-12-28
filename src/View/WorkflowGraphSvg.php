@@ -80,10 +80,12 @@ final readonly class WorkflowGraphSvg
                 ? $this->laneLine($from, $to, $gap, $bottom + self::FRAME + ($lanes[$number] + 1) * self::LANE_GAP, $entries[$number], $lanes[$number])
                 : $this->straightLine($from, $to);
             $count = $counts[$number] ?? 0;
+            $back = $to['column'] < $from['column'];
             $lines .= sprintf(
-                '<g class="wf-route wf-route--%s%s" data-wf-route="%d" data-wf-from="%s" data-wf-to="%s"><path d="%s" fill="none"/><path class="wf-route__head" d="%s"/><text x="%d" y="%d" text-anchor="%s">%s%s</text></g>',
+                '<g class="wf-route wf-route--%s%s%s" data-wf-route="%d" data-wf-from="%s" data-wf-to="%s"><path d="%s" fill="none"/><path class="wf-route__head" d="%s"/><text x="%d" y="%d" text-anchor="%s">%s%s</text></g>',
                 $count > 0 ? 'taken' : 'possible',
                 $route['human_only'] ? ' wf-route--human' : '',
+                $back ? ' wf-route--back' : '',
                 $number,
                 self::escape($route['from']),
                 self::escape($route['to'] ?? self::END),

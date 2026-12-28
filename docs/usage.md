@@ -102,8 +102,12 @@ remain available on reload.
 
 The workflow graph on that page is agent-loop's execution plan for the Run. It has
 one line for each route the plan allows: solid when the Run took it, dashed when it
-did not. Reviews that can run in any order stand in one frame, and a review that
-asked for changes leads back to the build. The buttons above the graph replay the
+did not. A route that only a human may take is drawn in the attention colour.
+A route back to an earlier stage is a repair the plan already allows. Reviews that
+can run in any order stand in one frame, and a review that asked for changes leads
+back to the build. When agent-loop reports Attention, the graph names that kind.
+The legend names taken and not-taken routes, a human decision, a review round, a
+way back, and the stage statuses. The buttons above the graph replay the
 results agent-loop accepted, one after the other. Before the Run starts, and in the
 manual profile, there is no plan and therefore no graph.
 
