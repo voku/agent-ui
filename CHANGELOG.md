@@ -8,7 +8,17 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ### Changed
 
-- The workflow graph names the Attention kind agent-loop reports, draws a human-only route in the attention colour, and marks a way back to an earlier stage. The legend now names taken and not-taken routes, a human decision, a review round, a repair, and the stage statuses. The graph still draws only the stages and routes of the execution plan.
+- The workflow graph names the Attention kind agent-loop reports, draws a human-only route in the attention colour, and marks a way back to an earlier stage. The legend now names taken and not-taken routes and the stage statuses, and a human decision, a review round or a way back when the graph shows one. The graph still draws only the stages and routes of the execution plan.
+
+## [0.34.5] - 2026-12-28
+
+### Fixed
+
+- The form that revises the Contract of a `quick` task no longer fills in the non-goals and acceptance criteria that `quick` wrote by itself. A revision leaves the fast path, so they do not apply to it, and the form sent them back as if you had stated them. Lines that you or the agent stated stay.
+
+### Changed
+
+- Requires `voku/agent-loop` `^0.24.12` (was `^0.24.11`) and `voku/agent-learning` `^0.27.5` (was `^0.27.4`). A Finding whose LearningNote has no proof file stays available to later tasks. The checked-in skills of this repository are synced to these versions.
 
 ## [0.34.4] - 2026-12-28
 

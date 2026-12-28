@@ -207,6 +207,10 @@ require __DIR__ . '/../layout/header.php';
         </section>
     <?php endif; ?>
 
+    <?php
+    // agent-loop drops these tags on a revision, and with them the lines `quick` wrote; the form must not send them back.
+    $revisionTags = TaskContract::tagsKeptOnRevision($contract->tags);
+    ?>
     <p class="eyebrow"><?= $t('Revise Contract') ?></p>
     <section class="panel">
         <form class="form" method="post" action="/task/<?= TemplateRenderer::escape($card->id) ?>/contract">
@@ -249,13 +253,13 @@ require __DIR__ . '/../layout/header.php';
                 <div>
                     <label class="field field--wide">
                         <span><?= $t('Non-goals (one per line)') ?></span>
-                        <textarea rows="3" name="non_goals"><?= TemplateRenderer::escape(implode("\n", $contract->nonGoals)) ?></textarea>
+                        <textarea rows="3" name="non_goals"><?= TemplateRenderer::escape(implode("\n", $contract->nonGoalsKeptOnRevision($revisionTags))) ?></textarea>
                     </label>
                 </div>
                 <div>
                     <label class="field field--wide">
                         <span><?= $t('Acceptance criteria (one per line)') ?></span>
-                        <textarea rows="3" name="acceptance_criteria"><?= TemplateRenderer::escape(implode("\n", $contract->acceptanceCriteria)) ?></textarea>
+                        <textarea rows="3" name="acceptance_criteria"><?= TemplateRenderer::escape(implode("\n", $contract->acceptanceCriteriaKeptOnRevision($revisionTags))) ?></textarea>
                     </label>
                 </div>
             </div>
