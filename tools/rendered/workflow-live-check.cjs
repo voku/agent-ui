@@ -232,7 +232,8 @@ assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture proje
         await attentionForm.locator('[name="actor"]').fill('browser-human');
         await attentionForm.getByRole('button', { name: 'Resolve Attention' }).click();
         await attentionPage.waitForFunction(() =>
-            !document.querySelector('form[action="/task/UI-38/attention"]'), null, { timeout: 15000 });
+            !document.querySelector('form[action="/task/UI-38/attention"]') &&
+            !document.querySelector('[data-workflow-graph-attention]'), null, { timeout: 15000 });
         const resolved = await (await context.request.get(base + '/task/UI-38/progress.json')).json();
         assert.equal(resolved.has_human_decision, false);
         assert.ok(!resolved.decision_html.includes(attentionId));
@@ -275,6 +276,27 @@ assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture proje
         for (let left = results.length - 1; left > 0; left--) { await replay('back').click(); }
         assert.ok(await replay('back').isDisabled());
         assert.deepEqual(await marked('is-visited'), []);
+        // At the start of a replay the kinds of routes still look as the legend shows them.
+        const colours = await graphPage.evaluate(() => {
+            const colour = (element, property) => getComputedStyle(element)[property];
+            const forward = document.querySelector('.wf-route--possible:not(.wf-route--back)');
+            const back = document.querySelector('.wf-route--back');
+            const read = (route) => [colour(route.querySelector('path'), 'stroke'), colour(route.querySelector('.wf-route__head'), 'fill')];
+            const key = (name) => {
+                const probe = document.body.appendChild(document.createElement('i'));
+                probe.style.color = 'var(' + name + ')';
+                const value = colour(probe, 'color');
+                probe.remove();
+                return value;
+            };
+            const result = { back: read(back), soft: key('--ink-soft'), attention: key('--attention') };
+            forward.classList.add('wf-route--human');
+            result.human = read(forward);
+            forward.classList.remove('wf-route--human');
+            return result;
+        });
+        assert.deepEqual(colours.back, [colours.soft, colours.soft]);
+        assert.deepEqual(colours.human, [colours.attention, colours.attention]);
         const seen = new Set();
         for (const result of results) {
             await replay('next').click();
