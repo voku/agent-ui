@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Requires `voku/agent-loop` `^0.24.8` (was `^0.24.0`). The checked-in agent-loop skills, subagents and project instructions are synced to this version.
+
 ## [0.34.0] - 2026-12-25
 
 ### Changed

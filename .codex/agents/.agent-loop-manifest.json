@@ -52,8 +52,8 @@
             "semantic_owner": "voku/agent-loop",
             "source_path": null,
             "source_reference": "resources/subagents/agent-loop-surgical-builder.md",
-            "source_sha256": "sha256:a15a41b9a6cc2c4d97f8c1dd69b067cc29e4eeb8b277eecf8136ecc461bd2afb",
-            "representation_sha256": "sha256:5047fed47eb26e1f0a693128ba1d93ce2cd6dad294bfe10edfaf4dd5d54dd966",
+            "source_sha256": "sha256:de0405e44b05b99e34947a2c63d7d75ac1f5b49dc4c5df75d8e6621fab253e56",
+            "representation_sha256": "sha256:2b6d386dc981266d328527ca4a01ec10f587178edf55fafe3246dd18c0e088b7",
             "adopted": false
         }
     ]
