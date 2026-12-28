@@ -75,8 +75,8 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringContainsString('no workflow percentage', $before->body);
         self::assertStringContainsString('Contract approval is recordable from the workflow view.', $before->body);
         self::assertStringContainsString('data-workflow-graph', $before->body);
-        self::assertStringContainsString('data-workflow-canvas', $before->body);
-        self::assertStringContainsString('data-workflow-elements', $before->body);
+        self::assertStringContainsString('data-workflow-graph-empty', $before->body, 'Without a Run there is no plan, and the page invents none.');
+        self::assertStringNotContainsString('data-wf-route=', $before->body);
 
         $csrf = $_SESSION['_agent_ui_csrf'] ?? null;
         self::assertIsString($csrf);
@@ -146,6 +146,8 @@ final class WorkflowProgressTest extends TestCase
         self::assertStringNotContainsString('<script>alert(1)</script>', $payload['brief_html']);
         self::assertStringContainsString('Required validation (not a passing result)', $payload['brief_html']);
         self::assertSame(hash('sha256', $payload['brief_html']), $payload['brief_digest']);
+        self::assertIsString($payload['graph_html']);
+        self::assertSame(hash('sha256', $payload['graph_html']), $payload['graph_digest']);
 
         $csrf = $_SESSION['_agent_ui_csrf'] ?? null;
         self::assertIsString($csrf);
@@ -360,6 +362,7 @@ final class WorkflowProgressTest extends TestCase
             'progress' => $progress,
             'decision_html' => '',
             'brief_html' => '',
+            'graph_html' => '',
         ]);
 
         self::assertStringContainsString('<strong>Future &lt;review&gt; stage</strong>', $html);

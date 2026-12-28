@@ -6,6 +6,19 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Fixed
+
+- The workflow graph shows the execution plan as agent-loop runs it. It used to join neighbouring steps with an arrow, so reviews that run in any order looked like a sequence and a way back to the build was missing. Now every line is a route agent-loop reports: solid when the Run took it, dashed when the plan only allows it. All open reviews are marked at the same time, inside one frame. Before a Run starts, and in the manual profile, there is no plan, and the page says so instead of drawing one.
+
+### Added
+
+- The workflow graph can replay the results agent-loop accepted, step by step. A click on a stage, or Enter on it, shows its role and the routes it allows. The graph and the list of accepted results are part of the page, so they also work without JavaScript.
+
+### Changed
+
+- Requires `voku/agent-loop` `^0.24.11` (was `^0.24.10`), which reports the routes of a Run. The checked-in agent-loop skills and subagents of this repository are synced to this version.
+- The workflow graph is an SVG from the server. The bundled Cytoscape library (about 370 KB on the Workflow page) is gone, and with it dragging and zooming.
+
 ## [0.34.2] - 2026-12-28
 
 ### Changed

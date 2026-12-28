@@ -95,10 +95,17 @@ Human, Runner, and Setup state changes are POST-only and CSRF-protected.
 The workflow progress view refreshes its Loop-owned projection while the page is
 open through the read-only, bounded `/task/{id}/progress.json` endpoint. It polls
 every four seconds while visible, less frequently in a background tab or after
-completion, and keeps the graph's position and selection. If refresh fails, the
+completion, and keeps the graph's scroll position, selection and replay. If refresh fails, the
 last rendered state stays visible with an unavailable notice and retry control.
 With JavaScript disabled, the server-rendered workflow and decision controls
 remain available on reload.
+
+The workflow graph on that page is agent-loop's execution plan for the Run. It has
+one line for each route the plan allows: solid when the Run took it, dashed when it
+did not. Reviews that can run in any order stand in one frame, and a review that
+asked for changes leads back to the build. The buttons above the graph replay the
+results agent-loop accepted, one after the other. Before the Run starts, and in the
+manual profile, there is no plan and therefore no graph.
 
 ### Commands, code and prompts
 

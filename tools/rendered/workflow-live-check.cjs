@@ -1,23 +1,13 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
 const { chromium } = require('playwright');
 
 const base = process.argv[2] || 'http://127.0.0.1:8080';
-const captureGraph = () => {
-    let wrapped;
-    Object.defineProperty(window, 'cytoscape', {
-        configurable: true,
-        get: () => wrapped,
-        set: (factory) => {
-            wrapped = (options) => {
-                const graph = factory(options);
-                window.__workflowTestGraph = graph;
-                return graph;
-            };
-        }
-    });
-};
+const projectRoot = process.argv[3];
+assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture project root>');
 
 (async () => {
     const options = { headless: true };
@@ -85,26 +75,38 @@ const captureGraph = () => {
             maxRedirects: 0
         });
         assert.equal(staleNoJs.status(), 400);
+
+        // The graph needs no script: both reviews, the taken way back and the list of results are in the page.
+        const staticGraph = await staticContext.newPage();
+        await staticGraph.goto(base + '/task/UI-40/progress');
+        assert.ok(await staticGraph.locator('svg.wf-graph').isVisible());
+        assert.equal(await staticGraph.locator('.wf-route--taken[data-wf-from="blindspot-review"][data-wf-to="build"]').count(), 1);
+        assert.equal(await staticGraph.locator('[data-wf-from="correctness-review"][data-wf-to="blindspot-review"]').count(), 0);
+        assert.equal(await staticGraph.locator('[data-workflow-tools]').isVisible(), false);
+        await staticGraph.locator('[data-workflow-history] > summary').click();
+        assert.ok(await staticGraph.locator('[data-workflow-transitions] > li').first().isVisible());
         await staticContext.close();
 
         const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
         const mobilePage = await mobileContext.newPage();
-        await mobilePage.addInitScript(captureGraph);
         await mobilePage.goto(base + '/task/UI-36/progress');
-        await mobilePage.waitForFunction(() => window.__workflowTestGraph && window.__workflowTestGraph.nodes().length > 0);
-        assert.ok(await mobilePage.evaluate(() => window.__workflowTestGraph.zoom()) >= 0.75);
         await mobilePage.locator('.decision-more > summary').click();
         await mobilePage.locator('.choice-command summary').first().click();
         assert.ok(await mobilePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await mobilePage.goto(base + '/task/UI-40/progress');
+        await mobilePage.click('[data-workspace-tab="steps"]');
+        assert.ok(await mobilePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the graph scrolls in its own box');
+        await mobilePage.waitForFunction(() => {
+            const outer = document.querySelector('[data-workflow-scroll]').getBoundingClientRect();
+            const node = document.querySelector('[data-wf-status="current"]').getBoundingClientRect();
+            return node.left >= outer.left && node.right <= outer.right;
+        }, null, { timeout: 5000 }); // a small screen starts at the open stage
         await mobileContext.close();
 
         const context = await browser.newContext();
         const page = await context.newPage();
-        // Capture the real Cytoscape instance without adding a test hook to the application.
-        await page.addInitScript(captureGraph);
         await page.goto(base + '/task/UI-36/progress');
         await page.waitForFunction(() => document.querySelector('[data-workflow-live-status]').textContent === 'Live workflow updates connected.');
-        await page.waitForFunction(() => window.__workflowTestGraph && window.__workflowTestGraph.nodes().length > 0);
         const actorInput = page.locator('[data-workflow-decision] form[action$="/approve"] input[name="actor"]');
         await actorInput.fill('unfinished reviewer');
         const refresh = page.waitForResponse((response) => response.url().endsWith('/progress.json'));
@@ -112,16 +114,6 @@ const captureGraph = () => {
         await refresh;
         assert.equal(await actorInput.inputValue(), 'unfinished reviewer');
 
-        const graphBefore = await page.evaluate(() => {
-            const graph = window.__workflowTestGraph;
-            graph.nodes().unselect();
-            const node = graph.nodes()[0];
-            node.select();
-            node.position({ x: 270, y: 145 });
-            graph.zoom(1.25);
-            graph.pan({ x: 45, y: 35 });
-            return { step: node.data('step_id'), position: node.position(), zoom: graph.zoom(), pan: graph.pan() };
-        });
         const originalDigest = await page.locator('[data-workflow-decision]').getAttribute('data-decision-digest');
         const originalBriefDigest = await page.locator('[data-workflow-brief]').getAttribute('data-brief-digest');
         const originalAction = await page.locator('[data-task-next-action]').textContent();
@@ -139,16 +131,6 @@ const captureGraph = () => {
         assert.equal(await page.locator('[data-workflow-brief]').getByText('Approved revision 1').count(), 1);
         assert.equal(await page.locator('[data-workflow-brief] a[href="#workflow-approval"]').count(), 0);
 
-        const graphAfter = await page.evaluate((stepId) => {
-            const graph = window.__workflowTestGraph;
-            const node = graph.nodes().filter((item) => item.data('step_id') === stepId)[0];
-            return node && { selected: node.selected(), position: node.position(), zoom: graph.zoom(), pan: graph.pan() };
-        }, graphBefore.step);
-        assert.ok(graphAfter && graphAfter.selected);
-        assert.deepEqual(graphAfter.position, graphBefore.position);
-        assert.equal(graphAfter.zoom, graphBefore.zoom);
-        assert.deepEqual(graphAfter.pan, graphBefore.pan);
-
         // Exercise a changed owner step set as well as changed status values.
         const currentResponse = await context.request.get(base + '/task/UI-36/progress.json');
         const reordered = await currentResponse.json();
@@ -156,16 +138,7 @@ const captureGraph = () => {
         reordered.steps.push({ id: 'future-step', label: 'Future step', status: 'pending', status_label: 'pending', owner: 'agent-loop', reason: null });
         await page.route('**/progress.json', (route) => route.fulfill({ json: reordered }));
         await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-        await page.waitForFunction(() => window.__workflowTestGraph.nodes().some((node) => node.data('step_id') === 'future-step'), null, { timeout: 15000 });
-        const reorderedGraph = await page.evaluate((stepId) => {
-            const graph = window.__workflowTestGraph;
-            const node = graph.nodes().filter((item) => item.data('step_id') === stepId)[0];
-            return node && { selected: node.selected(), position: node.position(), zoom: graph.zoom(), pan: graph.pan() };
-        }, graphBefore.step);
-        assert.ok(reorderedGraph && reorderedGraph.selected);
-        assert.deepEqual(reorderedGraph.position, graphBefore.position);
-        assert.equal(reorderedGraph.zoom, graphBefore.zoom);
-        assert.deepEqual(reorderedGraph.pan, graphBefore.pan);
+        await page.waitForFunction(() => document.querySelector('[data-progress-list] > li:last-child').textContent.includes('Future step'), null, { timeout: 15000 });
         await page.unroute('**/progress.json');
 
         const lastAction = await page.locator('[data-task-next-action]').textContent();
@@ -179,7 +152,6 @@ const captureGraph = () => {
 
         // Simulate an empty owner projection, then let a real Contract create a timeline.
         const emptyPage = await context.newPage();
-        await emptyPage.addInitScript(captureGraph);
         const emptyResponse = await context.request.get(base + '/task/UI-37/progress.json');
         const emptyProjection = await emptyResponse.json();
         emptyProjection.steps = [];
@@ -190,7 +162,6 @@ const captureGraph = () => {
         await emptyPage.waitForFunction(() => document.querySelector('[data-workflow-live-status]').textContent === 'Live workflow updates connected.');
         assert.equal(await emptyPage.locator('[data-progress-empty]').isVisible(), true);
         assert.equal(await emptyPage.locator('[data-workflow-graph]').isVisible(), false);
-        await emptyPage.waitForFunction(() => window.__workflowTestGraph && window.__workflowTestGraph.nodes().length === 0);
         await emptyPage.evaluate(() => { window.__pageMarker = 'same-document'; });
         await emptyPage.unroute('**/progress.json');
         const editor = await context.newPage();
@@ -215,35 +186,19 @@ const captureGraph = () => {
         assert.equal(await emptyPage.evaluate(() => window.__pageMarker), 'same-document');
         assert.ok((await emptyPage.locator('[data-task-decision-link] a').getAttribute('href')).endsWith('/task/UI-37#decision'));
 
-        // Regression: a Cytoscape instance created while its container was
-        // initially hidden must become visible and interactive without a reload.
-        await emptyPage.waitForFunction(() => window.__workflowTestGraph &&
-            window.__workflowTestGraph.nodes().length > 0);
-        assert.equal(await emptyPage.locator('[data-workflow-graph]').isVisible(), true);
-        const initialReveal = await emptyPage.evaluate(() => {
-            const cy = window.__workflowTestGraph;
-            const rect = document.querySelector('[data-workflow-canvas]').getBoundingClientRect();
-            return { width: cy.width(), height: cy.height(), rectWidth: rect.width,
-                nodes: cy.nodes().length, selected: cy.nodes(':selected').length };
-        });
-        assert.ok(initialReveal.nodes > 0, 'graph receives the new owner steps');
-        assert.ok(initialReveal.width > 100 && initialReveal.height > 100 &&
-            initialReveal.rectWidth > 100, 'formerly hidden Cytoscape canvas becomes sized');
-        assert.ok(initialReveal.selected > 0, 'active node is selected after first reveal');
-        await emptyPage.locator('[data-wf-zoom="in"]').click();
-        const zoomAfterReveal = await emptyPage.evaluate(() => window.__workflowTestGraph.zoom());
-        assert.ok(zoomAfterReveal > 0, 'graph remains interactive after first reveal');
+        // No Run yet: the page says that there is no plan and draws nothing.
+        assert.equal(await emptyPage.locator('[data-workflow-graph-empty]').isVisible(), true);
+        assert.equal(await emptyPage.locator('svg.wf-graph').count(), 0);
 
         const nowPopulated = await (await context.request.get(base + '/task/UI-37/progress.json')).json();
         await emptyPage.route('**/progress.json', (route) => route.fulfill({ json: { ...nowPopulated, steps: [] } }));
         await emptyPage.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-        await emptyPage.waitForFunction(() => window.__workflowTestGraph.nodes().length === 0);
+        await emptyPage.waitForFunction(() => document.querySelector('[data-workflow-graph]').hidden);
         assert.equal(await emptyPage.locator('[data-workflow-graph]').isVisible(), false);
         await emptyPage.unroute('**/progress.json');
         await emptyPage.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-        await emptyPage.waitForFunction(() => window.__workflowTestGraph.nodes().length > 0);
+        await emptyPage.waitForFunction(() => !document.querySelector('[data-workflow-graph]').hidden);
         assert.equal(await emptyPage.locator('[data-workflow-graph]').isVisible(), true);
-        assert.ok(await emptyPage.evaluate(() => window.__workflowTestGraph.width() > 100));
         await editor.close();
 
         // JavaScript-enhanced path: click the real decision form, observe the
@@ -284,9 +239,56 @@ const captureGraph = () => {
         assert.equal(await attentionPage.locator('form[action="/task/UI-38/attention"]').count(), 0);
         assert.equal(await attentionPage.locator('[data-task-decision-link] a').count(), 0);
         await attentionPage.close();
+
+        // Replay: every step marks what the accepted result at that place names, and "Now" returns to the present.
+        const graphPage = await context.newPage();
+        await graphPage.goto(base + '/task/UI-40/progress');
+        await graphPage.click('[data-workspace-tab="steps"]');
+        const replay = (name) => graphPage.locator('[data-wf-replay="' + name + '"]');
+        const marked = (kind) => graphPage.locator('[data-wf-route].' + kind).evaluateAll((lines) => lines.map((line) => line.getAttribute('data-wf-route')));
+        const results = await graphPage.locator('[data-workflow-transitions] > li').evaluateAll((items) => items.map((item) => ({
+            stage: item.getAttribute('data-wf-stage'), routes: (item.getAttribute('data-wf-routes') || '').split(' ').filter(Boolean)
+        })));
+        assert.ok(results.some((result) => result.routes.length === 0), 'a verdict that waits for the other review takes no route');
+        await replay('back').click();
+        for (let left = results.length - 1; left > 0; left--) { await replay('back').click(); }
+        assert.ok(await replay('back').isDisabled());
+        assert.deepEqual(await marked('is-visited'), []);
+        const seen = new Set();
+        for (const result of results) {
+            await replay('next').click();
+            result.routes.forEach((route) => seen.add(route));
+            assert.deepEqual((await marked('is-active')).sort(), result.routes.slice().sort());
+            assert.deepEqual((await marked('is-visited')).sort(), [...seen].sort());
+            assert.equal(await graphPage.locator('[data-wf-node].is-active').getAttribute('data-wf-node'), result.stage);
+        }
+        assert.ok(await replay('next').isDisabled());
+        assert.deepEqual((await marked('wf-route--taken')).sort(), [...seen].sort(), 'the end of the replay is the drawn present');
+        await replay('play').click();
+        await graphPage.waitForFunction(() => document.querySelectorAll('.wf-route.is-visited').length > 0);
+        await replay('play').click();
+        const paused = await marked('is-visited');
+
+        // A stage opens by keyboard; it, the replay position and the focus survive a refresh with a changed graph.
+        const build = graphPage.locator('[data-wf-node="build"]');
+        await build.focus();
+        await graphPage.keyboard.press('Enter');
+        assert.ok(await graphPage.locator('[data-workflow-inspector]').getByText('build', { exact: true }).first().isVisible());
+        const graphDigest = await graphPage.locator('[data-workflow-graph-view]').getAttribute('data-graph-digest');
+        execFileSync('php', [path.join(__dirname, 'workflow-live-fixture.php'), projectRoot, 'advance'], { stdio: 'inherit' });
+        await graphPage.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        await graphPage.waitForFunction((digest) => document.querySelector('[data-workflow-graph-view]').getAttribute('data-graph-digest') !== digest, graphDigest, { timeout: 15000 });
+        assert.deepEqual(await marked('is-visited'), paused);
+        assert.equal(await build.getAttribute('aria-pressed'), 'true');
+        assert.equal(await graphPage.evaluate(() => document.activeElement.getAttribute('data-wf-node')), 'build');
+        await replay('now').click();
+        assert.equal(await graphPage.locator('svg.wf-graph.is-replay').count(), 0);
+        assert.equal(await graphPage.locator('.wf-route--taken[data-wf-from="correctness-review"][data-wf-to="verify"]').count(), 1);
+        assert.equal(await graphPage.locator('[data-wf-status="current"]').getAttribute('data-wf-node'), 'verify');
+        await graphPage.close();
         await context.close();
 
-        console.log('PASS: owner changes, Attention resolution (JS/no-JS/stale/CSRF), empty-to-live graph/recovery, graph state retention, mobile zoom, unavailable/retry');
+        console.log('PASS: owner changes, Attention resolution (JS/no-JS/stale/CSRF), empty-to-live graph/recovery, graph replay and refresh, mobile graph, unavailable/retry');
     } finally {
         await browser.close();
     }

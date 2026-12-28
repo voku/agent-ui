@@ -50,314 +50,204 @@ function enhanceCopyButtons(root) {
 }
 enhanceCopyButtons(document);
 
-/* Interactive workflow graph powered by Cytoscape.js.
+/* Workflow graph: selection and replay on top of the SVG the server draws.
  *
- * Progressive enhancement over the server-rendered step list: this renders an
- * interactive node graph showing the sequential workflow stages, color-coded
- * by Loop-owned status (done, current, blocked, pending, not-applicable).
- * Clicking any node reveals its details in the inspector and highlights the
- * corresponding item in the step list. */
+ * The drawing, its routes and the list of accepted results come from agent-loop
+ * through the page; this script only marks parts of them. A replay step marks the
+ * routes the result at that place of the list names, and never computes a route. */
 (function () {
     var container = document.querySelector('[data-workflow-graph]');
     if (!container) { return; }
-    if (typeof window.cytoscape !== 'function') { container.hidden = true; return; }
-
-    var canvas = container.querySelector('[data-workflow-canvas]');
+    var view = container.querySelector('[data-workflow-graph-view]');
     var tools = container.querySelector('[data-workflow-tools]');
+    var status = container.querySelector('[data-workflow-replay-status]');
     var inspector = container.querySelector('[data-workflow-inspector]');
-    if (!canvas) { return; }
+    if (!view || !tools || !status || !inspector) { return; }
 
-    var rawElements = canvas.getAttribute('data-workflow-elements');
-    if (!rawElements) { return; }
+    var STEP_MS = 1400;
+    var step = null; // null shows the present; a number is the count of replayed results
+    var timer = null;
+    var selected = null;
 
-    var elements;
-    try {
-        elements = JSON.parse(rawElements);
-    } catch (e) {
-        return;
+    function svg() { return view.querySelector('svg.wf-graph'); }
+    function results() { return Array.prototype.slice.call(view.querySelectorAll('[data-workflow-transitions] > li')); }
+    function nodes() { return Array.prototype.slice.call(view.querySelectorAll('[data-wf-node]')); }
+    function routes() { return Array.prototype.slice.call(view.querySelectorAll('[data-wf-route]')); }
+    function button(name) { return tools.querySelector('[data-wf-replay="' + name + '"]'); }
+    function numbersOf(result) {
+        var value = result.getAttribute('data-wf-routes') || '';
+        return value === '' ? [] : value.split(' ');
     }
 
-    if (!Array.isArray(elements)) { return; }
-
-    if (tools && elements.length > 0) { tools.hidden = false; }
-
-    /* Canvas styles cannot read CSS custom properties, so resolve the design
-       tokens once. Hard-coded hex values here drifted from the stylesheet the
-       moment the palette changed. */
-    var rootStyle = window.getComputedStyle(document.documentElement);
-    function token(name, fallback) {
-        var value = rootStyle.getPropertyValue(name).trim();
-        return value === '' ? fallback : value;
-    }
-    var palette = {
-        surface: token('--surface-alt', '#f3f5fb'),
-        sunk: token('--bg-sunk', '#eef0f7'),
-        rule: token('--rule', '#e2e6f0'),
-        ruleStrong: token('--rule-strong', '#cdd3e1'),
-        ink: token('--ink', '#0b0f19'),
-        inkSoft: token('--ink-soft', '#4a5268'),
-        inkFaint: token('--ink-faint', '#7c8499'),
-        accent: token('--accent', '#2563eb'),
-        accentSoft: token('--accent-soft', '#eaf0fe'),
-        attention: token('--attention', '#8a5a12'),
-        attentionSoft: token('--attention-soft', '#fbf2e2'),
-        blocked: token('--blocked', '#b42318'),
-        blockedSoft: token('--blocked-soft', '#fdeceb'),
-        sans: token('--sans', 'ui-sans-serif, system-ui, sans-serif')
-    };
-
-    var cy = window.cytoscape({
-        container: canvas,
-        elements: elements,
-        boxSelectionEnabled: false,
-        autounselectify: false,
-        style: [
-            {
-                selector: 'node',
-                style: {
-                    'shape': 'round-rectangle',
-                    'width': 150,
-                    'height': 52,
-                    'label': 'data(label)',
-                    'text-valign': 'center',
-                    'text-halign': 'center',
-                    'text-wrap': 'wrap',
-                    'text-max-width': 130,
-                    'font-family': palette.sans,
-                    'font-size': 11,
-                    'font-weight': 600,
-                    'border-width': 2,
-                    'border-radius': 6,
-                    'background-color': palette.surface,
-                    'border-color': palette.ruleStrong,
-                    'color': palette.inkSoft
-                }
-            },
-            {
-                selector: 'node[status = "done"]',
-                style: {
-                    'background-color': palette.accentSoft,
-                    'border-color': palette.accent,
-                    'color': palette.accent
-                }
-            },
-            {
-                selector: 'node[status = "current"]',
-                style: {
-                    'background-color': palette.attentionSoft,
-                    'border-color': palette.attention,
-                    'color': palette.attention,
-                    'border-width': 3
-                }
-            },
-            {
-                selector: 'node[status = "blocked"]',
-                style: {
-                    'background-color': palette.blockedSoft,
-                    'border-color': palette.blocked,
-                    'color': palette.blocked
-                }
-            },
-            {
-                selector: 'node[status = "not_applicable"]',
-                style: {
-                    'background-color': palette.sunk,
-                    'border-color': palette.rule,
-                    'border-style': 'dashed',
-                    'color': palette.inkFaint
-                }
-            },
-            {
-                selector: 'node:selected',
-                style: {
-                    'border-width': 4,
-                    'border-color': palette.ink
-                }
-            },
-            {
-                selector: 'edge',
-                style: {
-                    'curve-style': 'bezier',
-                    'target-arrow-shape': 'triangle',
-                    'arrow-scale': 1.1,
-                    'width': 2,
-                    'line-color': palette.ruleStrong,
-                    'target-arrow-color': palette.ruleStrong
-                }
-            },
-            {
-                selector: 'edge[status = "done"]',
-                style: {
-                    'width': 3,
-                    'line-color': palette.accent,
-                    'target-arrow-color': palette.accent
-                }
-            }
-        ],
-        layout: {
-            name: 'preset',
-            fit: true,
-            padding: 30
-        }
-    });
-
-    function showInspector(node) {
-        if (!inspector) { return; }
-        var data = node.data();
-        var indexEl = inspector.querySelector('[data-wf-inspector-index]');
-        var labelEl = inspector.querySelector('[data-wf-inspector-label]');
-        var pillEl = inspector.querySelector('[data-wf-inspector-pill]');
-        var ownerEl = inspector.querySelector('[data-wf-inspector-owner]');
-        var reasonEl = inspector.querySelector('[data-wf-inspector-reason]');
-
-        if (indexEl) { indexEl.textContent = data.index || ''; }
-        if (labelEl) { labelEl.textContent = data.label || ''; }
-        if (pillEl) {
-            pillEl.textContent = data.status_label || data.status || '';
-            var tone = 'neutral';
-            if (data.status === 'done') { tone = 'ok'; }
-            else if (data.status === 'current') { tone = 'attention'; }
-            else if (data.status === 'blocked') { tone = 'blocked'; }
-            pillEl.className = 'pill pill--' + tone;
-        }
-        if (ownerEl) { ownerEl.textContent = data.owner ? translate('owner: %s', data.owner) : ''; }
-        if (reasonEl) {
-            if (data.reason && data.reason.trim() !== '') {
-                reasonEl.textContent = data.reason;
-                reasonEl.hidden = false;
-            } else {
-                reasonEl.hidden = true;
-            }
-        }
-        inspector.hidden = false;
-
-        var stepPanelId = 'step-panel-' + (Number(data.index) - 1);
-        var stepItem = document.getElementById(stepPanelId);
-        if (stepItem) {
-            document.querySelectorAll('[id^="step-panel-"]').forEach(function (panel) {
-                panel.style.outline = 'none';
-            });
-            stepItem.style.outline = '2px solid var(--accent)';
-            stepItem.style.outlineOffset = '2px';
-        }
-    }
-
-    /* Keep surviving nodes in place. A refresh updates owner data and edges,
-       without running a layout or selecting a different node for the reader. */
-    var nextLiveNode = 0;
-    document.addEventListener('agent-ui:workflow-progress', function (event) {
-        var steps = event.detail && event.detail.steps;
-        if (!Array.isArray(steps)) { return; }
-
-        var hadNodes = cy.nodes().length > 0;
-        var existing = Object.create(null);
-        var kept = Object.create(null);
-        var orderedNodeIds = [];
-        cy.nodes().forEach(function (node) { existing[node.data('step_id')] = node; });
-
-        container.hidden = steps.length === 0;
-        if (tools) { tools.hidden = steps.length === 0; }
-        cy.batch(function () {
-            steps.forEach(function (step, index) {
-                var node = existing[step.id];
-                var data = {
-                    step_id: step.id,
-                    index: index + 1,
-                    label: (index + 1) + '. ' + step.label,
-                    status: step.status,
-                    status_label: step.status_label,
-                    owner: step.owner,
-                    reason: step.reason || ''
-                };
-                if (node) {
-                    node.data(data);
-                } else {
-                    data.id = 'live_step_' + nextLiveNode++;
-                    node = cy.add({ group: 'nodes', data: data, position: { x: 100 + index * 190, y: 110 } });
-                }
-                kept[step.id] = true;
-                orderedNodeIds.push(node.id());
-            });
-            Object.keys(existing).forEach(function (id) {
-                if (!kept[id]) { existing[id].remove(); }
-            });
-            cy.edges().remove();
-            for (var index = 1; index < orderedNodeIds.length; index++) {
-                cy.add({
-                    group: 'edges',
-                    data: {
-                        id: 'live_edge_' + index,
-                        source: orderedNodeIds[index - 1],
-                        target: orderedNodeIds[index],
-                        status: steps[index - 1].status === 'done' ? 'done' : 'pending'
-                    }
-                });
-            }
+    function drawStep() {
+        var graph = svg();
+        if (!graph) { return; }
+        var list = results();
+        var replayed = step === null ? [] : list.slice(0, step);
+        var last = replayed.length ? replayed[replayed.length - 1] : null;
+        var taken = Object.create(null);
+        var visited = Object.create(null);
+        replayed.forEach(function (result) {
+            visited[result.getAttribute('data-wf-stage')] = true;
+            numbersOf(result).forEach(function (number) { taken[number] = true; });
         });
-
-        if (steps.length === 0) {
-            if (inspector) { inspector.hidden = true; }
-            return;
-        }
-        if (!hadNodes) {
-            cy.resize();
-            var firstCurrent = cy.nodes('[status = "current"]');
-            if (firstCurrent.length === 0) { firstCurrent = cy.nodes('[status = "blocked"]'); }
-            if (firstCurrent.length > 0) { firstCurrent.select(); }
-            if (cy.width() < 600) {
-                cy.zoom(0.8);
-                cy.center(firstCurrent.length > 0 ? firstCurrent : cy.nodes().first());
-            } else {
-                cy.fit(null, 30);
-            }
-        }
-        var selected = cy.nodes(':selected');
-        if (selected.length > 0) { showInspector(selected[0]); }
-        else if (inspector) { inspector.hidden = true; }
-    });
-
-    var currentNode = cy.nodes('[status = "current"]');
-    if (currentNode.length === 0) {
-        currentNode = cy.nodes('[status = "blocked"]');
-    }
-    if (currentNode.length > 0) {
-        currentNode.select();
-        showInspector(currentNode[0]);
-    }
-    if (cy.width() < 600 && cy.nodes().length > 0) {
-        cy.zoom(0.8);
-        cy.center(currentNode.length > 0 ? currentNode : cy.nodes().first());
-    }
-
-    cy.on('tap', 'node', function (evt) {
-        showInspector(evt.target);
-    });
-
-    if (tools) {
-        tools.addEventListener('click', function (event) {
-            var target = event.target;
-            if (!(target instanceof Element)) { return; }
-            var zoomAction = target.getAttribute('data-wf-zoom');
-            if (zoomAction === 'in') {
-                cy.zoom({ level: cy.zoom() * 1.25, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
-                return;
-            }
-            if (zoomAction === 'out') {
-                cy.zoom({ level: cy.zoom() * 0.8, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
-                return;
-            }
-            if (zoomAction === 'fit') {
-                cy.fit(null, 30);
-                return;
-            }
-            if (target.hasAttribute('data-wf-reset')) {
-                cy.elements().layout({ name: 'preset', fit: true, padding: 30 }).run();
-            }
+        var active = last ? numbersOf(last) : [];
+        graph.classList.toggle('is-replay', step !== null);
+        routes().forEach(function (route) {
+            var number = route.getAttribute('data-wf-route');
+            route.classList.toggle('is-visited', taken[number] === true);
+            route.classList.toggle('is-active', active.indexOf(number) !== -1);
         });
+        nodes().forEach(function (node) {
+            var id = node.getAttribute('data-wf-node');
+            node.classList.toggle('is-visited', visited[id] === true);
+            node.classList.toggle('is-active', last !== null && last.getAttribute('data-wf-stage') === id);
+        });
+        list.forEach(function (result) {
+            if (result === last) { result.setAttribute('aria-current', 'step'); }
+            else { result.removeAttribute('aria-current'); }
+        });
+        status.hidden = step === null;
+        status.textContent = step === null ? '' : (last === null
+            ? translate('Start of the Run')
+            : translate('Result %s of %s:', step, list.length) + ' ' + last.textContent.trim());
+        button('back').disabled = step === 0 || list.length === 0;
+        button('next').disabled = step === null || step >= list.length;
+        button('now').disabled = step === null;
+        button('play').textContent = timer === null ? translate('Replay') : translate('Pause');
+        if (last) { reveal(last.getAttribute('data-wf-stage')); }
     }
 
-    window.addEventListener('resize', function () {
-        cy.resize();
+    /* Scroll only the graph itself, never the page the reader is on. */
+    function reveal(id) {
+        var scroll = view.querySelector('[data-workflow-scroll]');
+        var node = nodes().filter(function (item) { return item.getAttribute('data-wf-node') === id; })[0];
+        if (!scroll || !node) { return; }
+        var outer = scroll.getBoundingClientRect();
+        var inner = node.getBoundingClientRect();
+        if (inner.left < outer.left || inner.right > outer.right) {
+            scroll.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
+        }
+    }
+
+    function stop() {
+        window.clearInterval(timer);
+        timer = null;
+    }
+
+    function advance() {
+        if (step === null || step >= results().length) { stop(); }
+        else {
+            step++;
+            if (step >= results().length) { stop(); }
+        }
+        drawStep();
+    }
+
+    tools.addEventListener('click', function (event) {
+        var target = event.target instanceof Element ? event.target.closest('[data-wf-replay]') : null;
+        if (!target) { return; }
+        var action = target.getAttribute('data-wf-replay');
+        var total = results().length;
+        if (action === 'play' && timer === null) {
+            if (step === null || step >= total) { step = 0; }
+            timer = window.setInterval(advance, STEP_MS);
+        } else {
+            stop();
+            if (action === 'back') { step = step === null ? total - 1 : Math.max(0, step - 1); }
+            if (action === 'next' && step !== null) { step = Math.min(total, step + 1); }
+            if (action === 'now') { step = null; }
+        }
+        drawStep();
+    });
+
+    function select(id) {
+        selected = id;
+        var detail = id === null ? null : Array.prototype.slice.call(view.querySelectorAll('[data-wf-detail]')).filter(function (item) {
+            return item.getAttribute('data-wf-detail') === id;
+        })[0];
+        if (!detail) { selected = null; }
+        nodes().forEach(function (node) {
+            var chosen = selected !== null && node.getAttribute('data-wf-node') === selected;
+            node.classList.toggle('is-selected', chosen);
+            if (node.hasAttribute('role')) { node.setAttribute('aria-pressed', chosen ? 'true' : 'false'); }
+        });
+        routes().forEach(function (route) {
+            route.classList.toggle('is-selected', selected !== null && route.getAttribute('data-wf-from') === selected);
+        });
+        inspector.hidden = selected === null;
+        inspector.replaceChildren();
+        if (detail) { inspector.appendChild(detail.cloneNode(true)); }
+    }
+
+    function stageOf(target) {
+        var node = target instanceof Element ? target.closest('[data-wf-node]') : null;
+        return node ? node.getAttribute('data-wf-node') : '';
+    }
+    view.addEventListener('click', function (event) {
+        var id = stageOf(event.target);
+        if (id !== '') { select(id === selected ? null : id); }
+    });
+    view.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ') { return; }
+        var id = stageOf(event.target);
+        if (id === '') { return; }
+        event.preventDefault();
+        select(id === selected ? null : id);
+    });
+
+    /* The stages become buttons only here, where something answers them. */
+    function enhance() {
+        nodes().forEach(function (node) {
+            if (node.getAttribute('data-wf-node') === '') { return; }
+            node.setAttribute('role', 'button');
+            node.setAttribute('tabindex', '0');
+        });
+        var total = results().length;
+        tools.hidden = !svg() || total === 0;
+        if (tools.hidden) { stop(); step = null; }
+        if (step !== null && step > total) { step = total; }
+        select(selected);
+        drawStep();
+    }
+    enhance();
+
+    /* The graph can sit in a closed panel, where nothing has a size. It shows the
+       open stage as soon as it can be seen, and leaves later scrolling alone. */
+    var placed = false;
+    function place() {
+        if (placed || view.getBoundingClientRect().width === 0 || !svg()) { return; }
+        placed = true;
+        var current = view.querySelector('[data-wf-status="current"], [data-wf-status="waiting"]');
+        if (current && step === null) { reveal(current.getAttribute('data-wf-node')); }
+    }
+    place();
+    if (window.ResizeObserver) { new ResizeObserver(place).observe(view); }
+
+    /* A refresh replaces the drawing. What the reader did with it stays: the
+       replay position, the selected stage, the scroll position and the open list. */
+    document.addEventListener('agent-ui:workflow-graph', function (event) {
+        container.hidden = event.detail.empty;
+        if (view.getAttribute('data-graph-digest') === event.detail.digest) { return; }
+        var scroll = view.querySelector('[data-workflow-scroll]');
+        var history = view.querySelector('[data-workflow-history]');
+        var left = scroll ? scroll.scrollLeft : null;
+        var open = history ? history.open : false;
+        var focused = view.contains(document.activeElement) ? document.activeElement.getAttribute('data-wf-node') : null;
+        view.innerHTML = event.detail.html;
+        view.setAttribute('data-graph-digest', event.detail.digest);
+        scroll = view.querySelector('[data-workflow-scroll]');
+        history = view.querySelector('[data-workflow-history]');
+        if (view.getBoundingClientRect().width === 0) { placed = false; }
+        else if (scroll && left !== null) { scroll.scrollLeft = left; }
+        place();
+        if (history) { history.open = open; }
+        enhance();
+        if (focused) {
+            nodes().forEach(function (node) {
+                if (node.getAttribute('data-wf-node') === focused) { node.focus({ preventScroll: true }); }
+            });
+        }
     });
 }());
 
@@ -410,7 +300,9 @@ enhanceCopyButtons(document);
             typeof value.decision_html !== 'string' ||
             typeof value.decision_digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.decision_digest) ||
             typeof value.brief_html !== 'string' ||
-            typeof value.brief_digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.brief_digest)) { return false; }
+            typeof value.brief_digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.brief_digest) ||
+            typeof value.graph_html !== 'string' ||
+            typeof value.graph_digest !== 'string' || !/^[a-f0-9]{64}$/.test(value.graph_digest)) { return false; }
         var fields = ['state', 'state_label', 'state_tone', 'next_action', 'next_action_kind',
             'next_action_kind_label', 'next_action_kind_tone', 'next_action_hint'];
         if (!fields.every(function (field) { return typeof value[field] === 'string'; })) { return false; }
@@ -605,6 +497,9 @@ enhanceCopyButtons(document);
             document.dispatchEvent(new CustomEvent('agent-ui:workflow-progress', { detail: { steps: snapshot.steps } }));
             lastSteps = serializedSteps;
         }
+        document.dispatchEvent(new CustomEvent('agent-ui:workflow-graph', {
+            detail: { html: snapshot.graph_html, digest: snapshot.graph_digest, empty: snapshot.steps.length === 0 }
+        }));
         document.dispatchEvent(new CustomEvent('agent-ui:human-decision', { detail: { waiting: snapshot.has_human_decision === true } }));
         currentState = snapshot.state;
     }
