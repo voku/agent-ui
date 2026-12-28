@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.34.4] - 2026-12-28
+
 ### Fixed
 
 - A live refresh of the workflow graph leaves the reader alone: a paused replay no longer scrolls back to its stage, the keyboard focus stays on the results list and on the scroll area, and the replay text goes away when the graph does. When the task starts another Run, the replay and the selected stage are reset instead of being applied to the new results.
