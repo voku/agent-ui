@@ -557,6 +557,7 @@ return [
     // templates/task/_workflow-graph.php
     'agent-loop has no current execution plan for this task, so there is no graph. The plan comes with the Run; the manual profile has none.' => 'agent-loop hat keinen aktuellen Ausführungsplan für diese Aufgabe, daher gibt es keinen Graphen. Der Plan entsteht mit dem Run; das manuelle Profil hat keinen.',
     'agent-loop could not read the execution plan or state of this task, so there is no graph. The server log has the reason.' => 'agent-loop konnte den Ausführungsplan oder den Stand dieser Aufgabe nicht lesen, daher gibt es keinen Graphen. Der Grund steht im Server-Log.',
+    'This graph is too large for live updates. Reload the page to see it.' => 'Dieser Graph ist zu groß für Live-Aktualisierungen. Die Seite neu laden, um ihn zu sehen.',
     'Execution plan and the routes the Run took' => 'Ausführungsplan und die Wege, die der Run genommen hat',
     'Review round · any order' => 'Review-Runde · beliebige Reihenfolge',
     'End' => 'Ende',

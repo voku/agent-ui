@@ -1226,5 +1226,6 @@ details.card__disagreement > summary { cursor: pointer; font-weight: 600; }
 .wf-graph.is-replay .wf-node.is-visited rect { fill: var(--accent-soft); stroke: var(--accent); }
 .wf-graph.is-replay .wf-node.is-active rect, .wf-graph.is-replay .wf-node.is-selected rect { stroke-width: 3.5; }
 .wf-graph.is-replay .wf-node.is-active rect { fill: var(--attention-soft); stroke: var(--attention); }
+.wf-graph.is-replay .wf-node:focus-visible rect { stroke: var(--ink); stroke-width: 3.5; }
 .wf-graph.is-replay .wf-route.is-active path { stroke: var(--attention); stroke-width: 4; }
 .wf-graph.is-replay .wf-route.is-active .wf-route__head { fill: var(--attention); stroke: none; }

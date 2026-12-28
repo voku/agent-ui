@@ -6,6 +6,13 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Fixed
+
+- A live refresh of the workflow graph leaves the reader alone: a paused replay no longer scrolls back to its stage, the keyboard focus stays on the results list and on the scroll area, and the replay text goes away when the graph does. When the task starts another Run, the replay and the selected stage are reset instead of being applied to the new results.
+- A focused stage is visible during a replay.
+- A very large graph is left out of the live refresh, with a note to reload the page. Together with the other content it could exceed the size limit, and then the open decision and the next action were not refreshed either.
+- The graph's SVG no longer carries an ARIA role that is not meant for it.
+
 ## [0.34.3] - 2026-12-28
 
 ### Fixed

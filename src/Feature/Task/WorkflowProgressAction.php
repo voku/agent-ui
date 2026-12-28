@@ -27,6 +27,9 @@ final readonly class WorkflowProgressAction
     private const int MAXIMUM_STEPS = 100;
     private const int MAXIMUM_REFRESH_BYTES = 262144;
 
+    /** The graph's share of a refresh. A larger one is left out, so it never holds back a decision or the next action. */
+    private const int MAXIMUM_REFRESH_GRAPH_BYTES = 65536;
+
     /**
      * The CSP sandbox for owner-rendered pages: an opaque origin with no network,
      * forms or navigation, so the owner's own inline scripts can run but cannot
@@ -156,7 +159,7 @@ final readonly class WorkflowProgressAction
             $pendingAttention = $this->decisions->pendingAttention($taskId);
             $decisionHtml = $this->decisionHtml($card, $progress, $decisions, $contract, $pendingAttention);
             $briefHtml = $this->briefHtml($card, $progress, $decisions, $contract, $pendingAttention);
-            $graphHtml = $this->graphHtml($progress);
+            $graphHtml = $this->refreshGraphHtml($progress);
             $response = Response::json([
                 'schema_version' => 1,
                 'task_id' => $progress->taskId,
@@ -188,6 +191,16 @@ final readonly class WorkflowProgressAction
 
             return Response::json(['error' => 'Workflow projection unavailable.'], 503, $headers);
         }
+    }
+
+    private function refreshGraphHtml(WorkflowProgressSnapshot $progress): string
+    {
+        $html = $this->graphHtml($progress);
+
+        // The size counts as JSON, which escapes the quotes of the markup.
+        return strlen(json_encode($html, JSON_THROW_ON_ERROR)) <= self::MAXIMUM_REFRESH_GRAPH_BYTES
+            ? $html
+            : $this->templates->render('task/_workflow-graph', ['graph' => null, 'graph_too_large' => true]);
     }
 
     private function graphHtml(WorkflowProgressSnapshot $progress): string

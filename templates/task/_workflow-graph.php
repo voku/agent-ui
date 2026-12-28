@@ -3,7 +3,7 @@ use voku\AgentUi\Integration\AgentLoop\WorkflowGraphSnapshot;
 use voku\AgentUi\View\TemplateRenderer;
 use voku\AgentUi\View\WorkflowGraphSvg;
 
-/** @var array{graph: ?WorkflowGraphSnapshot, graph_unreadable?: bool} $model */
+/** @var array{graph: ?WorkflowGraphSnapshot, graph_unreadable?: bool, graph_too_large?: bool} $model */
 $t ??= TemplateRenderer::english();
 $plain ??= TemplateRenderer::englishPlainText();
 $stateLabel ??= TemplateRenderer::englishStateLabel();
@@ -11,6 +11,8 @@ $graph = $model['graph'];
 ?>
 <?php if ($model['graph_unreadable'] ?? false): ?>
 <p class="note" data-workflow-graph-unreadable><?= $t('agent-loop could not read the execution plan or state of this task, so there is no graph. The server log has the reason.') ?></p>
+<?php elseif ($model['graph_too_large'] ?? false): ?>
+<p class="note" data-workflow-graph-too-large><?= $t('This graph is too large for live updates. Reload the page to see it.') ?></p>
 <?php elseif ($graph === null): ?>
 <p class="muted" data-workflow-graph-empty><?= $t('agent-loop has no current execution plan for this task, so there is no graph. The plan comes with the Run; the manual profile has none.') ?></p>
 <?php else: ?>
@@ -23,7 +25,7 @@ $svg = new WorkflowGraphSvg($stateLabel, [
     'attempt' => $plain('attempt %d'),
 ]);
 ?>
-<div class="workflow-graph__scroll" data-workflow-scroll tabindex="0" role="region" aria-label="<?= $t('Workflow Graph') ?>"><?= $svg->draw($graph) ?></div>
+<div class="workflow-graph__scroll" data-workflow-scroll data-workflow-run="<?= TemplateRenderer::escape($graph->runId) ?>" tabindex="0" role="region" aria-label="<?= $t('Workflow Graph') ?>"><?= $svg->draw($graph) ?></div>
 <p class="note workflow-graph__legend">
     <span class="workflow-graph__key workflow-graph__key--taken"><?= $t('taken by the Run') ?></span>
     <span class="workflow-graph__key workflow-graph__key--possible"><?= $t('allowed by the plan, not taken') ?></span>

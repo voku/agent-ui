@@ -63,6 +63,7 @@ final class WorkflowGraphTest extends TestCase
         $drawn = [];
         foreach (self::elements($page, '//*[@data-wf-route]') as $line) {
             $number = (int) $line->getAttribute('data-wf-route');
+            self::assertArrayNotHasKey($number, $drawn, 'A route is drawn once.');
             $drawn[$number] = $line->getAttribute('data-wf-from') . ' ' . $graph->routes[$number]['outcome'] . ' ' . $line->getAttribute('data-wf-to');
             self::assertStringContainsString('wf-route--possible', $line->getAttribute('class'), 'Nothing has run yet.');
         }
@@ -128,6 +129,27 @@ final class WorkflowGraphTest extends TestCase
         self::assertContains('blindspot-review verify', self::taken($passed));
         self::assertStringContainsString('completed ×2', self::elements($passed, '//*[@data-wf-from="build"]')[0]->textContent);
         $this->assertDrawnAsOwnerReports($passed);
+    }
+
+    /** A refresh carries the open decision too, so a graph that would exceed its share is left out. */
+    public function testAnOversizedGraphIsLeftOutOfARefreshAndNotOfThePage(): void
+    {
+        $this->startRun();
+        $templates = $this->root . '/templates';
+        exec('cp -R ' . escapeshellarg(dirname(__DIR__, 2) . '/templates') . ' ' . escapeshellarg($templates), $output, $status);
+        self::assertSame(0, $status);
+        // Stands for a Run with a very long history: the graph alone would exceed the whole refresh.
+        file_put_contents($templates . '/task/_workflow-graph.php', '<?= $graph === null ? "" : str_repeat("x", 300000) ?>', FILE_APPEND);
+        $app = new Application($this->root, $templates);
+
+        $refresh = $app->handle(new Request('GET', '/task/UI-1/progress.json'));
+        self::assertSame(200, $refresh->status);
+        $json = json_decode($refresh->body, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($json);
+        self::assertNotSame('', $json['next_action'] ?? '');
+        self::assertIsString($json['graph_html'] ?? null);
+        self::assertStringContainsString('data-workflow-graph-too-large', $json['graph_html']);
+        self::assertStringContainsString('<svg', $app->handle(new Request('GET', '/task/UI-1/progress'))->body);
     }
 
     public function testADamagedPlanIsReportedAndNotShownAsNoPlan(): void

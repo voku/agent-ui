@@ -98,7 +98,7 @@ final readonly class WorkflowGraphSvg
         }
 
         return sprintf(
-            '<svg class="wf-graph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %2$d" width="%1$d" height="%2$d" style="min-width:%7$dpx" role="group" aria-label="%3$s">%4$s%5$s%6$s</svg>',
+            '<svg class="wf-graph" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %2$d" width="%1$d" height="%2$d" style="min-width:%7$dpx" aria-label="%3$s">%4$s%5$s%6$s</svg>',
             $width,
             $height,
             self::escape($this->texts['title']),
