@@ -6,6 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- Renovate groups `voku/agent-loop`, `voku/agent-learning` and `voku/agent-recall-compiler` into one skill-owner PR, and rebases that PR when `main` moves. Separate PRs could unlock a newer agent-loop on the newest graph while `lowest-supported` still resolved the old floor, so `managed-assets-sync` committed assets that `ManagedSkillProjectionTest` then rejected. Other direct `voku/agent-*` Composer bumps are grouped separately.
+- `managed-assets-sync` now refuses to commit regenerated assets when `ManagedSkillProjectionTest` fails on the lowest-supported graph, and prints the newest and floor resolutions. After a sync it dispatches CI, the Runner optional matrix, the host-native workflow and the live workflow browser, and comments on the PR with the dispatched CI URL. `pull_request` runs for the sync commit still wait for approval because the push uses `GITHUB_TOKEN`.
+- Pull-request runs of CI, the Runner optional matrix, the host-native workflow and the live workflow browser cancel an older in-progress run of the same workflow on the same PR.
+
 ## [0.34.0] - 2026-12-25
 
 ### Changed

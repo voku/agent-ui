@@ -3,8 +3,9 @@ name: Managed assets sync
 # On a Renovate dependency PR, regenerate the committed managed skills, subagents and instructions with
 # agent-loop's own install-assets command against the dependencies CI's test job resolves, and add them to
 # that same PR as one commit. Nothing is committed when nothing changed, when a dry run would overwrite a
-# locally edited managed entry or an unmanaged (project-owned) target, or when files outside the managed
-# asset paths would change. ManagedSkillProjectionTest stays the independent guard in CI.
+# locally edited managed entry or an unmanaged (project-owned) target, when files outside the managed
+# asset paths would change, or when those assets would fail ManagedSkillProjectionTest on CI's
+# lowest-supported graph. ManagedSkillProjectionTest stays the independent guard in CI.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -87,6 +88,19 @@ jobs:
           git add -A -- .claude .codex AGENTS.md CLAUDE.md
           git diff --cached --binary > managed-assets.patch
           echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Refuse assets the lowest-supported graph cannot match
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          echo "Newest graph used to regenerate managed assets:"
+          composer show --no-ansi | grep -E '^voku/agent-'
+          composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable
+          echo "Lowest-supported graph:"
+          composer show --no-ansi | grep -E '^voku/agent-'
+          if ! vendor/bin/phpunit tests/Integration/ManagedSkillProjectionTest.php; then
+            echo "::error::Regenerated managed assets match the newest graph, but ManagedSkillProjectionTest fails on the lowest-supported graph. A skill-owner floor is behind the version the newest graph resolved (often because another owner bump unlocked a newer agent-loop). Raise every skill-owner floor this PR needs, rebase onto a main that already requires those versions, or wait for the grouped voku skill owners Renovate PR. Assets were not committed."
+            exit 1
+          fi
       - if: steps.diff.outputs.changed == 'true'
         uses: actions/upload-artifact@v7
         with:
@@ -103,9 +117,11 @@ jobs:
     permissions:
       contents: write
       actions: write
+      pull-requests: write
     env:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
       GH_TOKEN: ${{ github.token }}
       REPOSITORY: ${{ github.repository }}
     steps:
@@ -158,15 +174,34 @@ jobs:
           set -euo pipefail
           # Since 2026-06-11 a push made with this token creates pull_request runs only in an approval-required
           # state; they show on the PR head as "action_required" or as 0-job failures and are not test results.
-          # This dispatched run is the validation of the synced head. GitHub documents that checks of a
+          # These dispatched runs are the validation of the synced head. GitHub documents that checks of a
           # workflow_dispatch run do not appear in the PR's checks section and do not satisfy required checks;
           # [skip ci] would leave expected checks pending. Avoiding both needs a GitHub App or PAT token, which is
-          # deliberately not used here.
-          gh workflow run ci.yml --repo "$REPOSITORY" --ref "$HEAD_REF"
+          # deliberately not used here. A maintainer can start the approval-required pull_request runs with
+          # "Approve workflows to run" so those checks attach to the PR.
+          workflows=(
+            ci.yml
+            runner-optional-matrix.yml
+            host-native-no-runner.yml
+            live-workflow-browser.yml
+          )
+          for workflow in "${workflows[@]}"; do
+            gh workflow run "$workflow" --repo "$REPOSITORY" --ref "$HEAD_REF"
+          done
           for attempt in $(seq 1 30); do
             run=$(gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?event=workflow_dispatch&head_sha=$SYNC_SHA" --jq '.workflow_runs[0].html_url // empty')
             if [ -n "$run" ]; then
               echo "CI for $SYNC_SHA: $run"
+              {
+                echo "Managed assets were synced in \`$SYNC_SHA\`."
+                echo
+                echo "\`pull_request\` runs for that commit wait in \`action_required\` because the push used \`GITHUB_TOKEN\`. They are not test results until a maintainer selects **Approve workflows to run**."
+                echo
+                echo "Dispatched CI for this head: $run"
+                echo
+                echo "Dispatched checks do not appear in the PR checks list and do not satisfy required checks. Approving the pending \`pull_request\` runs is what attaches those checks to this PR."
+              } > "$RUNNER_TEMP/sync-comment.md"
+              gh pr comment "$PR_NUMBER" --repo "$REPOSITORY" --body-file "$RUNNER_TEMP/sync-comment.md"
               exit 0
             fi
             sleep 10

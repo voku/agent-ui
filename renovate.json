@@ -11,7 +11,7 @@
       "allowedVersions": "<13"
     },
     {
-      "description": "Direct owners of the skills and subagents agent-ui commits: raise the floor on every release, so this PR's test and lowest-supported jobs resolve the same version of these owners, and the managed-assets-sync workflow regenerates their assets in the same PR. voku/agent-session and voku/agent-skills also supply skills but arrive only through agent-loop, so their releases get no PR here.",
+      "description": "Direct owners of the skills and subagents agent-ui commits: raise the floor on every release, so this PR's test and lowest-supported jobs resolve the same version of these owners, and the managed-assets-sync workflow regenerates their assets in the same PR. Group them so a coordinated owner release (for example agent-loop requiring a newer agent-recall-compiler) cannot open separate PRs whose newest graph unlocks a skill owner the other PR has not yet raised. Rebase when behind main so a leftover PR picks up a sibling floor that already merged. voku/agent-session and voku/agent-skills also supply skills but arrive only through agent-loop, so their releases get no PR here.",
       "matchManagers": [
         "composer"
       ],
@@ -20,7 +20,21 @@
         "voku/agent-learning",
         "voku/agent-recall-compiler"
       ],
-      "rangeStrategy": "bump"
+      "rangeStrategy": "bump",
+      "groupName": "voku skill owners",
+      "rebaseWhen": "behind-base-branch"
+    },
+    {
+      "description": "Other direct voku/agent-* Composer bumps stay in one PR so kanban, map and the optional runner do not each open a separate update while skill-owner floors move.",
+      "matchManagers": [
+        "composer"
+      ],
+      "matchPackageNames": [
+        "voku/agent-kanban",
+        "voku/agent-map",
+        "voku/agent-loop-runner"
+      ],
+      "groupName": "voku agent packages"
     }
   ],
   "gitIgnoredAuthors": [
