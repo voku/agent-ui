@@ -43,7 +43,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/task/UI-36/progress >/dev/null && exit 0; sleep 1; done
           exit 1
       - name: Check live workflow behavior
-        run: node tools/rendered/workflow-live-check.cjs http://127.0.0.1:8080
+        run: node tools/rendered/workflow-live-check.cjs http://127.0.0.1:8080 "$RUNNER_TEMP/workflow-project"
       - name: Server log
         if: always()
         run: tail -30 "$RUNNER_TEMP/workflow-server.log" || true

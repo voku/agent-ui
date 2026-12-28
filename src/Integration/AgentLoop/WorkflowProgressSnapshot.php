@@ -18,6 +18,8 @@ final readonly class WorkflowProgressSnapshot
     /**
      * @param list<WorkflowProgressStepSnapshot> $steps
      * @param array{workflow: string, candidate_tree: string, base_commit: string, instruction: string, restriction: string}|null $pendingPublication
+     * @param WorkflowGraphSnapshot|null $graph null when agent-loop has no current execution plan for the task
+     * @param bool $graphUnreadable agent-loop has files of a plan but refuses to read them; $graph is null then
      */
     public function __construct(
         public string $taskId,
@@ -27,11 +29,13 @@ final readonly class WorkflowProgressSnapshot
         public array $steps,
         public ?DecisionCardSnapshot $decisionCard = null,
         public ?array $pendingPublication = null,
+        public ?WorkflowGraphSnapshot $graph = null,
+        public bool $graphUnreadable = false,
     ) {
     }
 
     /** @param array{workflow: string, candidate_tree: string, base_commit: string, instruction: string, restriction: string}|null $pendingPublication */
-    public static function fromOwner(RunProgressProjection $projection, ?DecisionCardSnapshot $decisionCard = null, ?array $pendingPublication = null): self
+    public static function fromOwner(RunProgressProjection $projection, ?DecisionCardSnapshot $decisionCard = null, ?array $pendingPublication = null, ?WorkflowGraphSnapshot $graph = null, bool $graphUnreadable = false): self
     {
         return new self(
             taskId: $projection->taskId,
@@ -44,6 +48,8 @@ final readonly class WorkflowProgressSnapshot
             ),
             pendingPublication: $pendingPublication,
             decisionCard: $decisionCard,
+            graph: $graph,
+            graphUnreadable: $graphUnreadable,
         );
     }
 }

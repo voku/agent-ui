@@ -10,6 +10,8 @@ use voku\AgentLearning\FindingCreator;
 use voku\AgentLearning\LearningNotePromotionReadiness;
 use voku\AgentLoop\Execution\AttentionKind;
 use voku\AgentLoop\Execution\AttentionRequest;
+use voku\AgentLoop\Execution\ExecutionFlowStageStatus;
+use voku\AgentLoop\Execution\StageOutcome;
 use voku\AgentLoop\Presentation\MessageCatalog;
 use voku\AgentLoop\ProjectLayout;
 use voku\AgentLoop\Run\RunProgressStep;
@@ -25,6 +27,7 @@ use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
 use voku\AgentUi\Integration\AgentLearning\FindingPromotionSnapshot;
 use voku\AgentUi\Integration\AgentLoop\DecisionCardSnapshot;
 use voku\AgentUi\Integration\AgentLoop\ValidationAuditSnapshot;
+use voku\AgentUi\Integration\AgentLoop\WorkflowGraphSnapshot;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerSnapshot;
 use voku\AgentUi\Security\CsrfTokenManager;
 use voku\AgentUi\View\ClientScript;
@@ -53,6 +56,7 @@ final class GermanDecisionPathTest extends TestCase
         'task/contract.php',
         'layout/footer.php',
         'task/_workflow-brief.php',
+        'task/_workflow-graph.php',
         'work/index.php',
         'evidence/index.php',
         'evidence/_remote.php',
@@ -367,6 +371,8 @@ final class GermanDecisionPathTest extends TestCase
             'proposed', 'host_must_assess', 'not_run',
             RunProgressStep::STATUS_DONE, RunProgressStep::STATUS_CURRENT, RunProgressStep::STATUS_PENDING,
             RunProgressStep::STATUS_BLOCKED, RunProgressStep::STATUS_NOT_APPLICABLE,
+            ...array_map(static fn(ExecutionFlowStageStatus $status): string => $status->value, ExecutionFlowStageStatus::cases()),
+            ...array_map(static fn(StageOutcome $outcome): string => $outcome->value, StageOutcome::cases()),
             'superseded', 'abandoned', 'board_completed', 'open', 'answered', 'waived',
             'candidate', 'approved', 'rejected', 'change_request', 'governed', 'planned', 'ephemeral', 'unplanned',
             'ready',
@@ -423,30 +429,25 @@ final class GermanDecisionPathTest extends TestCase
         }
     }
 
-    /** The graph inspector starts with the same translated step labels as the step list. */
-    public function testTheWorkflowGraphCarriesTheTranslatedStepLabels(): void
+    /** The graph's own words are translated; stage ids stay as agent-loop names them. */
+    public function testTheWorkflowGraphReadsGerman(): void
     {
-        $this->configureLanguage('de');
-        $this->createTaskWithPendingContract();
+        $german = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', self::catalog('de'));
+        $html = $german->render('task/_workflow-graph', ['graph' => new WorkflowGraphSnapshot(
+            'standard',
+            [['id' => 'verify', 'kind' => 'deterministic', 'role' => null, 'round' => false, 'status' => 'waiting', 'attempt' => null]],
+            [
+                ['from' => 'verify', 'to' => null, 'outcome' => 'pass', 'human_only' => false],
+                ['from' => 'verify', 'to' => 'verify', 'outcome' => 'changes_required', 'human_only' => true],
+            ],
+            [['stage' => 'verify', 'attempt' => 1, 'outcome' => 'needs_clarification', 'at' => '2026-12-28T10:00:00+00:00', 'routes' => []]],
+            false,
+        )]);
 
-        $workflow = $this->page('/task/APP-1/progress');
-
-        if (preg_match('/data-workflow-elements="([^"]*)"/', $workflow, $attribute) !== 1) {
-            self::fail('The Workflow tab has no graph data');
+        foreach (['>verify<', '>Ende<', 'wartet auf einen Menschen', '>bestanden<', 'Änderungen verlangt · Entscheidung eines Menschen', 'Klärung nötig → der Run blieb hier', 'Versuch 1'] as $text) {
+            self::assertStringContainsString($text, $html);
         }
-        $elements = json_decode(html_entity_decode($attribute[1], ENT_QUOTES), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($elements);
-        $labels = [];
-        foreach ($elements as $element) {
-            self::assertIsArray($element);
-            if (($element['group'] ?? null) === 'nodes') {
-                self::assertIsArray($element['data']);
-                self::assertIsString($element['data']['status']);
-                $labels[$element['data']['status']] = $element['data']['status_label'];
-            }
-        }
-        self::assertNotSame([], $labels);
-        self::assertSame('ausstehend', $labels[RunProgressStep::STATUS_PENDING] ?? null);
+        self::assertStringContainsString('agent-loop hat keinen aktuellen Ausführungsplan', $german->render('task/_workflow-graph', ['graph' => null]));
     }
 
     /** An interview question's state reads German on the decision card. */
@@ -757,7 +758,7 @@ final class GermanDecisionPathTest extends TestCase
         $pages = [
             '/' => ['Your name', 'Needs you', 'Approve Contract', 'All choices, commands and recorded facts', 'Filter cards', 'Filter cards…', 'Move'],
             '/board/new' => ['Create Kanban Card', 'Card ID', 'Initial lane on the board.', 'Short, descriptive summary of the work', 'Create Card'],
-            '/task/APP-1/progress' => ['Workspace panels', 'Workflow steps', 'Retry updates', 'Workflow Graph', 'Zoom in', 'Developer briefing · owner-backed', 'Current workflow stage', 'Task workbench navigation'],
+            '/task/APP-1/progress' => ['Workspace panels', 'Workflow steps', 'Retry updates', 'Workflow Graph', 'The execution plan of this Run, as agent-loop reports it', 'Developer briefing · owner-backed', 'Current workflow stage', 'Task workbench navigation'],
             '/task/APP-1/contract' => ['Current Contract', 'What this scope reaches', 'Declared path', 'Revise Contract', 'Scope paths * (one per line)', 'who designed this revision'],
         ];
         $footer = "agent-ui presents and invokes owner capabilities. It owns no workflow, setup, context,\n        board, execution, approval, verification, review or Learning truth — every fact on these\n        pages is rendered from the package that owns it.";

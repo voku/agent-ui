@@ -10,11 +10,18 @@ use voku\AgentLoop\Execution\StageOutcome;
 use voku\AgentLoop\Execution\StageResult;
 use voku\AgentLoop\Workflow\HostFrontDoorApplication;
 use voku\AgentLoop\Workflow\TaskContractStore;
+use voku\AgentUi\Tests\Integration\ReviewRoundFixture;
 
 $root = $argv[1] ?? throw new RuntimeException('project root required');
+$reviewRound = new ReviewRoundFixture($root, $root . '-review-round', 'UI-40');
+if (($argv[2] ?? null) === 'advance') {
+    // The browser check calls this while its page is open: the last open review passes and the Run moves on.
+    $reviewRound->review('correctness-review', 'pass', 2);
+    exit(0);
+}
 mkdir($root . '/.agent-loop/todo/cards', 0o775, true);
 file_put_contents($root . '/.agent-loop/todo/board.md', "# Board Metadata\n\n- **Project prefix:** UI\n");
-foreach (['UI-36', 'UI-37', 'UI-38', 'UI-39'] as $taskId) {
+foreach (['UI-36', 'UI-37', 'UI-38', 'UI-39', 'UI-40'] as $taskId) {
     file_put_contents(
         $root . '/.agent-loop/todo/cards/' . $taskId . '.md',
         '# ' . $taskId . ": Live workflow fixture\n\n- **Lane:** BACKLOG\n- **Status:** todo\n\n"
@@ -112,3 +119,11 @@ foreach (['UI-38', 'UI-39'] as $taskId) {
         throw new RuntimeException('Owner did not produce pending Attention for ' . $taskId);
     }
 }
+
+// A review round that sent the Run back to build once; in the second round one of the two reviews is still open.
+$reviewRound->start(trim($baseCommit[0]));
+$reviewRound->build(1);
+$reviewRound->review('blindspot-review', 'changes_required', 1);
+$reviewRound->review('correctness-review', 'pass', 1);
+$reviewRound->build(2);
+$reviewRound->review('blindspot-review', 'pass', 2);

@@ -60,6 +60,7 @@ final readonly class WorkflowProgressAction
             'progress' => $progress,
             'decision_html' => $decisionHtml,
             'brief_html' => $briefHtml,
+            'graph_html' => $this->graphHtml($progress),
             // The owner's own signal; the badge must not be inferred from markup.
             'human_waiting' => $decisions->actions !== [] || $pendingAttention !== null || $progress->decisionCard !== null,
             'runner' => $this->runner->observeStatus($taskId),
@@ -155,6 +156,7 @@ final readonly class WorkflowProgressAction
             $pendingAttention = $this->decisions->pendingAttention($taskId);
             $decisionHtml = $this->decisionHtml($card, $progress, $decisions, $contract, $pendingAttention);
             $briefHtml = $this->briefHtml($card, $progress, $decisions, $contract, $pendingAttention);
+            $graphHtml = $this->graphHtml($progress);
             $response = Response::json([
                 'schema_version' => 1,
                 'task_id' => $progress->taskId,
@@ -171,6 +173,8 @@ final readonly class WorkflowProgressAction
                 'decision_digest' => hash('sha256', $decisionHtml),
                 'brief_html' => $briefHtml,
                 'brief_digest' => hash('sha256', $briefHtml),
+                'graph_html' => $graphHtml,
+                'graph_digest' => hash('sha256', $graphHtml),
                 'steps' => $steps,
             ], headers: $headers);
 
@@ -184,6 +188,11 @@ final readonly class WorkflowProgressAction
 
             return Response::json(['error' => 'Workflow projection unavailable.'], 503, $headers);
         }
+    }
+
+    private function graphHtml(WorkflowProgressSnapshot $progress): string
+    {
+        return $this->templates->render('task/_workflow-graph', ['graph' => $progress->graph, 'graph_unreadable' => $progress->graphUnreadable]);
     }
 
     private function briefHtml(

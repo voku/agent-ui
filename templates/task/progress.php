@@ -2,11 +2,10 @@
 use voku\AgentUi\Integration\AgentKanban\CardSnapshot;
 use voku\AgentUi\Integration\AgentLoop\WorkflowProgressSnapshot;
 use voku\AgentUi\Integration\AgentLoopRunner\RunnerSnapshot;
-use voku\AgentUi\View\ClientScript;
 use voku\AgentUi\View\Presentation;
 use voku\AgentUi\View\TemplateRenderer;
 
-/** @var array{card: CardSnapshot, progress: WorkflowProgressSnapshot, decision_html: string, brief_html: string, runner?: ?RunnerSnapshot, csrf_token?: string} $model */
+/** @var array{card: CardSnapshot, progress: WorkflowProgressSnapshot, decision_html: string, brief_html: string, graph_html: string, runner?: ?RunnerSnapshot, csrf_token?: string} $model */
 $t ??= TemplateRenderer::english();
 $plain ??= TemplateRenderer::englishPlainText();
 $stateLabel ??= TemplateRenderer::englishStateLabel();
@@ -15,6 +14,7 @@ $taskContext = $model['task_context'];
 $progress = $model['progress'];
 $decisionHtml = $model['decision_html'];
 $briefHtml = $model['brief_html'];
+$graphHtml = $model['graph_html'];
 $runner = $model['runner'] ?? null;
 $csrf = $model['csrf_token'] ?? '';
 $title = $card->id . ' · ' . $plain('Workflow') . ' · agent-ui';
@@ -76,69 +76,22 @@ require __DIR__ . '/../layout/header.php';
 <section class="panel" data-progress-empty<?= $progress->steps !== [] ? ' hidden' : '' ?>>
     <p class="muted"><?= $t('No governed workflow timeline applies to this task.') ?></p>
 </section>
-    <?php
-    $graphElements = [];
-    foreach ($progress->steps as $index => $step) {
-        $graphElements[] = [
-            'group' => 'nodes',
-            'data' => [
-                'id' => 'step_' . $index,
-                'index' => $index + 1,
-                'step_id' => $step->id,
-                'label' => ($index + 1) . '. ' . $step->label,
-                'status' => $step->status,
-                'status_label' => $stateLabel($step->status),
-                'owner' => $step->owner,
-                'reason' => $step->reason ?? '',
-            ],
-            'position' => [
-                'x' => 100.0 + ($index * 190.0),
-                'y' => 110.0,
-            ],
-        ];
-
-        if ($index > 0) {
-            $prevStep = $progress->steps[$index - 1];
-            $graphElements[] = [
-                'group' => 'edges',
-                'data' => [
-                    'id' => 'edge_' . ($index - 1) . '_' . $index,
-                    'source' => 'step_' . ($index - 1),
-                    'target' => 'step_' . $index,
-                    'status' => $prevStep->status === 'done' ? 'done' : 'pending',
-                ],
-            ];
-        }
-    }
-    ?>
-    <section id="workflow-graph" class="panel workflow-graph-container" data-workflow-graph<?= $progress->steps === [] ? ' hidden' : '' ?> style="margin-bottom: 20px; padding: 16px;">
-        <div class="action__head" style="margin-bottom: 12px;">
+    <section id="workflow-graph" class="panel workflow-graph" data-workflow-graph<?= $progress->steps === [] ? ' hidden' : '' ?>>
+        <div class="action__head">
             <div>
-                <strong style="font-size: 14px;"><?= $t('Workflow Graph') ?></strong>
-                <span class="small faint" style="margin-left:8px"><?= $t('Visual pipeline &amp; active stage · drag to arrange, scroll to zoom') ?></span>
+                <strong><?= $t('Workflow Graph') ?></strong>
+                <span class="small faint"><?= $t('The execution plan of this Run, as agent-loop reports it') ?></span>
             </div>
-            <div class="workflow-graph__tools" data-workflow-tools hidden style="display:flex;gap:6px;align-items:center">
-                <button type="button" class="btn btn--small" data-wf-zoom="in" title="<?= $t('Zoom in') ?>">+</button>
-                <button type="button" class="btn btn--small" data-wf-zoom="out" title="<?= $t('Zoom out') ?>">−</button>
-                <button type="button" class="btn btn--small" data-wf-zoom="fit" title="<?= $t('Fit to viewport') ?>"><?= $t('Fit') ?></button>
-                <button type="button" class="btn btn--small" data-wf-reset title="<?= $t('Reset positions') ?>"><?= $t('Reset') ?></button>
+            <div class="workflow-graph__tools" data-workflow-tools role="group" aria-label="<?= $t('Replay the accepted results') ?>" hidden>
+                <button type="button" class="btn btn--small" data-wf-replay="back"><?= $t('Back') ?></button>
+                <button type="button" class="btn btn--small" data-wf-replay="play"><?= $t('Replay') ?></button>
+                <button type="button" class="btn btn--small" data-wf-replay="next"><?= $t('Next') ?></button>
+                <button type="button" class="btn btn--small" data-wf-replay="now" disabled><?= $t('Now') ?></button>
             </div>
         </div>
-        <div class="workflow-graph__canvas" data-workflow-canvas
-             data-workflow-elements="<?= TemplateRenderer::escape(json_encode($graphElements, JSON_THROW_ON_ERROR)) ?>"
-             style="width: 100%; height: 230px; background: var(--surface-alt); border: 1px solid var(--rule); border-radius: var(--radius-sm); position: relative; overflow: hidden;">
-        </div>
-        <div class="workflow-graph__inspector" data-workflow-inspector hidden style="margin-top: 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm);">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-                <div style="display:flex;align-items:center;gap:8px">
-                    <span class="mono small faint" data-wf-inspector-index></span>
-                    <strong data-wf-inspector-label></strong>
-                    <span class="pill" data-wf-inspector-pill></span>
-                </div>
-                <span class="small faint" data-wf-inspector-owner></span>
-            </div>
-            <p class="note" data-wf-inspector-reason style="margin:8px 0 0" hidden></p>
-        </div>
+        <p class="small note" data-workflow-replay-status aria-live="polite" hidden></p>
+        <div data-workflow-graph-view data-graph-digest="<?= hash('sha256', $graphHtml) ?>"><?= $graphHtml ?></div>
+        <div class="workflow-graph__inspector" data-workflow-inspector aria-live="polite" hidden></div>
     </section>
 
     <div id="workflow-steps" data-progress-details<?= $progress->steps === [] ? ' hidden' : '' ?>>
@@ -174,5 +127,4 @@ require __DIR__ . '/../layout/header.php';
 </div>
 </div>
 
-<?php if (ClientScript::graphLibrary() !== ''): ?><script><?= ClientScript::graphLibrary() ?></script><?php endif; ?>
 <?php require __DIR__ . '/../layout/footer.php'; ?>

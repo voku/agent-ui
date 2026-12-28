@@ -19,8 +19,6 @@ final class ClientScript
 {
     private static ?string $code = null;
 
-    private static ?string $graphLibrary = null;
-
     /** The inline script body, without its surrounding `<script>` element. */
     public static function code(): string
     {
@@ -33,23 +31,6 @@ final class ClientScript
         }
 
         return self::$code;
-    }
-
-    /**
-     * The bundled graph library, inlined only by the page that draws a graph.
-     *
-     * It is ~370 KB. Prepended to {@see code()} it rode along on every page of
-     * the control plane although only the workflow progress view uses it.
-     */
-    public static function graphLibrary(): string
-    {
-        if (self::$graphLibrary === null) {
-            $path = __DIR__ . '/vendor/cytoscape.min.js';
-            $library = is_file($path) ? file_get_contents($path) : '';
-            self::$graphLibrary = is_string($library) ? $library : '';
-        }
-
-        return self::$graphLibrary;
     }
 
     /**
@@ -110,19 +91,9 @@ final class ClientScript
             : json_encode($translations, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
-    /** The exact `script-src` source expressions that permit the shipped scripts. */
+    /** The exact `script-src` source expression that permits the shipped script. */
     public static function cspSource(): string
     {
-        $sources = [self::hashSource(self::code())];
-        if (self::graphLibrary() !== '') {
-            $sources[] = self::hashSource(self::graphLibrary());
-        }
-
-        return implode(' ', $sources);
-    }
-
-    private static function hashSource(string $script): string
-    {
-        return "'sha256-" . base64_encode(hash('sha256', $script, true)) . "'";
+        return "'sha256-" . base64_encode(hash('sha256', self::code(), true)) . "'";
     }
 }

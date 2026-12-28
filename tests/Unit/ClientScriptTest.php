@@ -21,17 +21,6 @@ final class ClientScriptTest extends TestCase
         self::assertStringContainsString('script-src ' . $expected, Response::contentSecurityPolicy());
     }
 
-    public function testTheGraphLibraryIsPermittedByHashButNotShippedOnEveryPage(): void
-    {
-        $library = ClientScript::graphLibrary();
-        self::assertNotSame('', $library);
-        self::assertStringNotContainsString($library, ClientScript::code());
-        self::assertStringContainsString(
-            "'sha256-" . base64_encode(hash('sha256', $library, true)) . "'",
-            Response::contentSecurityPolicy(),
-        );
-    }
-
     public function testTheScriptSourceIsNamedByHashRatherThanAllowingAnyInlineScript(): void
     {
         $policy = Response::contentSecurityPolicy();
@@ -129,8 +118,7 @@ final class ClientScriptTest extends TestCase
 
     public function testTheWorkflowGraphControlsAreRevealedByTheScriptThatOperatesThem(): void
     {
-        self::assertStringContainsString('tools.hidden = false', ClientScript::code());
-        self::assertStringContainsString('window.cytoscape', ClientScript::code());
+        self::assertStringContainsString('tools.hidden = !svg() || total === 0', ClientScript::code());
     }
 
     public function testHiddenChromeStaysHiddenWhateverDisplayAComponentDeclares(): void

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Integration\AgentLoop;
 
+use Throwable;
+use voku\AgentLoop\Execution\ExecutionFlowProjector;
 use voku\AgentLoop\Run\RunManifestProjector;
 use voku\AgentLoop\Run\RunProgressProjector;
 use voku\AgentLoop\Workflow\WorkflowTaskId;
@@ -27,7 +29,23 @@ final readonly class WorkflowProgressGateway
             $publication = $this->publication(new \voku\AgentLoop\Workflow\WorkflowPipelineCommand($this->projectRoot), $validated->value, $manifest->runId);
         }
 
-        return WorkflowProgressSnapshot::fromOwner($progress, DecisionCardSnapshot::fromManifest($this->projectRoot, $manifest), $publication);
+        $flow = null;
+        $graphUnreadable = false;
+        try {
+            $flow = (new ExecutionFlowProjector())->forTask($this->projectRoot, $validated->value);
+        } catch (Throwable $exception) {
+            // agent-loop refuses to read a damaged plan or state. The page stays usable and says so.
+            $graphUnreadable = true;
+            error_log('agent-ui has no workflow graph for ' . $validated->value . ': ' . $exception->getMessage());
+        }
+
+        return WorkflowProgressSnapshot::fromOwner(
+            $progress,
+            DecisionCardSnapshot::fromManifest($this->projectRoot, $manifest),
+            $publication,
+            $flow === null ? null : WorkflowGraphSnapshot::fromOwner($flow),
+            $graphUnreadable,
+        );
     }
 
     /** @return array{workflow: string, candidate_tree: string, base_commit: string, instruction: string, restriction: string}|null */
