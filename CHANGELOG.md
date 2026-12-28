@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.34.3] - 2026-12-28
+
 ### Fixed
 
 - The workflow graph shows the execution plan as agent-loop runs it. It used to join neighbouring steps with an arrow, so reviews that run in any order looked like a sequence and a way back to the build was missing. Now every line is a route agent-loop reports: solid when the Run took it, dashed when the plan only allows it. All open reviews are marked at the same time, inside one frame. Before a Run starts, and in the manual profile, there is no plan, and the page says so instead of drawing one.
