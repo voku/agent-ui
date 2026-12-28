@@ -112,8 +112,8 @@
             "semantic_owner": "voku/agent-loop",
             "source_path": null,
             "source_reference": "resources/skills/agent-loop-learning-boundary",
-            "source_sha256": "sha256:a44c013bf62ebd5c841d5adfbae3cb047fbc5369733e88c7c3b1f36ca760fc84",
-            "representation_sha256": "sha256:a44c013bf62ebd5c841d5adfbae3cb047fbc5369733e88c7c3b1f36ca760fc84",
+            "source_sha256": "sha256:cf1a32705b19aa88946f69db3727c15dfcfc42872a3b1faaa8748715f1d92f17",
+            "representation_sha256": "sha256:cf1a32705b19aa88946f69db3727c15dfcfc42872a3b1faaa8748715f1d92f17",
             "adopted": false
         },
         {
