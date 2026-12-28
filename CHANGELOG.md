@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.34.5] - 2026-12-28
+
 ### Fixed
 
 - The form that revises the Contract of a `quick` task no longer fills in the non-goals and acceptance criteria that `quick` wrote by itself. A revision leaves the fast path, so they do not apply to it, and the form sent them back as if you had stated them. Lines that you or the agent stated stay.
