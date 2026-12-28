@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.34.2] - 2026-12-28
+
 ### Changed
 
 - Renovate groups `voku/agent-loop`, `voku/agent-learning` and `voku/agent-recall-compiler` into one skill-owner PR, and rebases that PR when `main` moves. Separate PRs could unlock a newer agent-loop on the newest graph while `lowest-supported` still resolved the old floor, so `managed-assets-sync` committed assets that `ManagedSkillProjectionTest` then rejected. Other direct `voku/agent-*` Composer bumps are grouped separately.
