@@ -32,8 +32,8 @@
             "semantic_owner": "voku/agent-loop",
             "source_path": null,
             "source_reference": "resources/subagents/agent-loop-investigator.md",
-            "source_sha256": "sha256:a1a9176be0d97e02b05b8c476d5d23584a8e0d7e2f51477d8bed98e24884c178",
-            "representation_sha256": "sha256:ac46d9279b59046c388c806b8e10f2734b0bf684b08a432aa02a362dd2359562",
+            "source_sha256": "sha256:b1c4425b30c917b4b6da66cd78cfe41d5fd5fe3ddaf13c3376cc9df7ea6b4292",
+            "representation_sha256": "sha256:01eac9377245661171ba6f72d54dfa050cdbac12c08913492b9ff48ff2980d50",
             "adopted": false
         },
         {
@@ -52,8 +52,8 @@
             "semantic_owner": "voku/agent-loop",
             "source_path": null,
             "source_reference": "resources/subagents/agent-loop-surgical-builder.md",
-            "source_sha256": "sha256:de0405e44b05b99e34947a2c63d7d75ac1f5b49dc4c5df75d8e6621fab253e56",
-            "representation_sha256": "sha256:2eb222ab31eb00ec66d47bdef2f3dd247ff513f82bf7a0b97d3b85ee8ccb539e",
+            "source_sha256": "sha256:28b3e821b9e8d64f8cb9934259192b233c25383492b0aa23b06db6f67b5704fe",
+            "representation_sha256": "sha256:52cb778eaf2e3f2be0502763fbdd808f6549fc24e4d64d51fa4d37199393d331",
             "adopted": false
         }
     ]
