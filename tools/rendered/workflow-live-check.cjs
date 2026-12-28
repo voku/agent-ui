@@ -264,6 +264,7 @@ assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture proje
                 'a human-only route is drawn in a different colour from other unused routes',
             );
         }
+        assert.deepEqual(await graphPage.locator('.wf-route__head').evaluateAll((heads) => [...new Set(heads.map((head) => getComputedStyle(head).stroke))]), ['none'], 'an arrowhead has no outline');
         const replay = (name) => graphPage.locator('[data-wf-replay="' + name + '"]');
         const marked = (kind) => graphPage.locator('[data-wf-route].' + kind).evaluateAll((lines) => lines.map((line) => line.getAttribute('data-wf-route')));
         const results = await graphPage.locator('[data-workflow-transitions] > li').evaluateAll((items) => items.map((item) => ({

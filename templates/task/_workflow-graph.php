@@ -36,10 +36,8 @@ foreach ($graph->stages as $index => $stage) {
 }
 $hasHuman = false;
 $hasBack = false;
-$hasRound = false;
-foreach ($graph->stages as $stage) {
-    $hasRound = $hasRound || $stage['round'];
-}
+// As in the drawing: one review alone has no order to choose, so it has no frame.
+$hasRound = count(array_filter(array_column($graph->stages, 'round'))) > 1;
 foreach ($graph->routes as $route) {
     $hasHuman = $hasHuman || $route['human_only'];
     $from = $order[$route['from']] ?? 0;

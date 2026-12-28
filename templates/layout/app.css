@@ -1213,11 +1213,12 @@ details.card__disagreement > summary { cursor: pointer; font-weight: 600; }
 .wf-route text, .wf-round text { paint-order: stroke; stroke: var(--surface-alt); stroke-width: 4px; }
 .wf-route--taken path, .wf-route.is-visited path { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: none; }
 .wf-route--taken .wf-route__head, .wf-route.is-visited .wf-route__head { fill: var(--accent); }
-.wf-route--human path { stroke: var(--attention); }
+.wf-route--human path:not(.wf-route__head) { stroke: var(--attention); }
 .wf-route--human .wf-route__head { fill: var(--attention); }
-.wf-route--human.wf-route--taken path, .wf-route--human.is-visited path { stroke: var(--attention); stroke-width: 2.5; stroke-dasharray: none; }
+.wf-route--human.wf-route--taken path:not(.wf-route__head), .wf-route--human.is-visited path:not(.wf-route__head) { stroke: var(--attention); stroke-width: 2.5; stroke-dasharray: none; }
 .wf-route--human.wf-route--taken .wf-route__head, .wf-route--human.is-visited .wf-route__head { fill: var(--attention); }
-.wf-route--back:not(.wf-route--human):not(.wf-route--taken):not(.is-visited) path { stroke: var(--ink-soft); }
+.wf-route--back:not(.wf-route--human):not(.wf-route--taken):not(.is-visited) path:not(.wf-route__head) { stroke: var(--ink-soft); }
+.wf-route--back:not(.wf-route--human):not(.wf-route--taken):not(.is-visited) .wf-route__head { fill: var(--ink-soft); }
 .wf-node rect { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1.5; }
 .wf-node .wf-node__label { fill: var(--ink); font-size: 12px; font-weight: 600; }
 .wf-node--done rect { fill: var(--accent-soft); stroke: var(--accent); }

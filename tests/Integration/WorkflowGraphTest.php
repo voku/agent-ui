@@ -46,6 +46,7 @@ final class WorkflowGraphTest extends TestCase
         yield 'standard' => [self::plan($standard)];
         yield 'hardened' => [self::plan(ExecutionProfile::firstParty(ExecutionProfileName::HARDENED))];
         yield 'three selected reviews' => [self::plan($standard->withReviewers(['correctness', 'security', 'architecture']), ['correctness', 'security', 'architecture'])];
+        yield 'one selected review' => [self::plan($standard->withReviewers(['correctness']), ['correctness'])];
         yield 'a required review after the round' => [self::plan($standard->withRequiredReviewers(['security']))];
         yield 'repair after a failed verify' => [self::plan($standard, policy: ['pre_review' => ['composer test'], 'acceptance' => ['composer ci']])];
     }
@@ -71,6 +72,11 @@ final class WorkflowGraphTest extends TestCase
         }
         self::assertSame($expected, $drawn);
         self::assertSame(self::render($graph), self::render(WorkflowGraphSnapshot::fromOwner($flow)), 'The same plan gives the same bytes.');
+        self::assertSame(
+            count(self::elements($page, '//*[@data-wf-round]')),
+            count(self::elements($page, '//*[contains(@class, "workflow-graph__legend")]/*[normalize-space()="Review round · any order"]')),
+            'The legend names a review round exactly when the graph frames one.',
+        );
         self::assertNull($graph->attention, 'A plan that has not started reports no Attention.');
         self::assertStringNotContainsString('data-workflow-graph-attention', self::render($graph));
     }
