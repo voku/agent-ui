@@ -6,6 +6,7 @@ namespace voku\AgentUi\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use voku\AgentLoop\Workflow\TaskContract;
 use voku\AgentUi\Application\Application;
 use voku\AgentUi\Http\Request;
 use voku\AgentUi\Security\CsrfTokenManager;
@@ -218,6 +219,42 @@ final class ApplicationWorkflowTest extends TestCase
             new CsrfTokenManager(),
             new \voku\AgentUi\View\TemplateRenderer($this->templates),
         ))('APP-1');
+    }
+
+    /** A revision leaves the fast path, so what `quick` wrote by itself is not offered as if a human had stated it. */
+    public function testRevisingAQuickContractLeavesOutTheLinesThatQuickWrote(): void
+    {
+        $app = new Application($this->root, $this->templates);
+        $csrf = (new CsrfTokenManager())->token();
+        self::assertSame(303, $app->handle(new Request('POST', '/board/new', body: [
+            '_csrf' => $csrf, 'card_id' => 'APP-1', 'title' => 'Build login', 'lane' => 'BACKLOG', 'status' => 'todo',
+            'summary' => 'Login', 'task_brief' => 'Brief.', 'validation' => 'composer test', 'priority' => '2', 'assignee' => 'dev',
+        ]))->status);
+        $contracts = new \voku\AgentLoop\Workflow\TaskContractStore($this->root);
+        $contracts->create(
+            'APP-1',
+            'Fix the login.',
+            ['src/Auth/'],
+            [...TaskContract::FAST_PATH_NON_GOALS, 'Keep the CLI.'],
+            ['composer test'],
+            'quick',
+            tags: TaskContract::FAST_PATH_TAGS,
+            acceptanceCriteria: [...TaskContract::FAST_PATH_ACCEPTANCE_CRITERIA, 'Login works.'],
+        );
+
+        $form = [];
+        $page = $app->handle(new Request('GET', '/task/APP-1/contract'))->body;
+        foreach (['non_goals', 'acceptance_criteria'] as $name) {
+            if (preg_match('#<textarea[^>]* name="' . $name . '"[^>]*>(.*?)</textarea>#s', $page, $field) !== 1) {
+                self::fail('The form has no field ' . $name);
+            }
+            $form[$name] = html_entity_decode($field[1], ENT_QUOTES);
+        }
+        self::assertSame(303, $this->reviseContract($app, $csrf, $form)->status);
+
+        $revised = $contracts->load('APP-1');
+        self::assertSame(['Keep the CLI.'], $revised->nonGoals);
+        self::assertSame(['Login works.'], $revised->acceptanceCriteria);
     }
 
     /** @param array<string, string> $extra */

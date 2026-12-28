@@ -19,7 +19,7 @@ Choose by the question, not by habit. For a known file, name or literal, text se
 
 | Question / Target | Tool Command | Follow-up Verification |
 |---|---|---|
-| Named class/method/function | `rg '<name>'` or `vendor/bin/agent-loop map scope '<symbol>' --format=toon` | Read exact source range reported |
+| Named class/method/function | `rg -F '<name>'` or `vendor/bin/agent-loop map scope '<symbol>' --format=toon` | Read exact source range reported |
 | Method edit preparation | `vendor/bin/agent-loop map context '<symbol>' --format=toon` | Inspect callers, callees, tests |
 | Exact callers / callees | `vendor/bin/agent-loop map callers '<symbol>' --format=toon`<br>`vendor/bin/agent-loop map callees '<symbol>' --format=toon` | Verify call sites in calling files |
 | File-scoped symbols | `vendor/bin/agent-loop map file <path> --format=toon` | Inspect classes/methods in file |
@@ -96,8 +96,11 @@ grep -rn -e "->save(" src/
 
 ### Good
 ```bash
-# Several classes may have save(): establish each match's receiver in source, or ask the map
+# Several classes may have save(): find the matches, then establish each receiver in source
 grep -rn -e "->save(" src/
+
+# Or, instead of reading every match: ask the map, then check in source the callers and unresolved calls it lists;
+# each list stops at --limit and reports how many it left out
 vendor/bin/agent-loop map callers 'App\Service\UserService::save' --format=toon
 ```
 
