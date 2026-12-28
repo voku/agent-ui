@@ -443,9 +443,10 @@ final class GermanDecisionPathTest extends TestCase
             ],
             [['stage' => 'verify', 'attempt' => 1, 'outcome' => 'needs_clarification', 'at' => '2026-12-28T10:00:00+00:00', 'routes' => []]],
             false,
+            'clarification_required',
         )]);
 
-        foreach (['>verify<', '>Ende<', 'wartet auf einen Menschen', '>bestanden<', 'Änderungen verlangt · Entscheidung eines Menschen', 'Klärung nötig → der Run blieb hier', 'Versuch 1'] as $text) {
+        foreach (['>verify<', '>Ende<', 'wartet auf einen Menschen', '>bestanden<', 'Änderungen verlangt · Entscheidung eines Menschen', 'Klärung nötig → der Run blieb hier', 'Versuch 1', 'Klärung erforderlich', 'vom Run genommen', 'laut Plan möglich, nicht genommen', 'Entscheidung eines Menschen', 'erledigt', 'aktuell', 'ausstehend'] as $text) {
             self::assertStringContainsString($text, $html);
         }
         self::assertStringContainsString('agent-loop hat keinen aktuellen Ausführungsplan', $german->render('task/_workflow-graph', ['graph' => null]));

@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- The workflow graph names the Attention kind agent-loop reports, draws a human-only route in the attention colour, and marks a way back to an earlier stage. The legend now names taken and not-taken routes and the stage statuses, and a human decision, a review round or a way back when the graph shows one. The graph still draws only the stages and routes of the execution plan.
+
 ## [0.34.5] - 2026-12-28
 
 ### Fixed

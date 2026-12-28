@@ -20,6 +20,7 @@ final readonly class WorkflowGraphSnapshot
      * @param list<array{from: string, to: string|null, outcome: string, human_only: bool}> $routes a null target is the end of the plan
      * @param list<array{stage: string, attempt: int, outcome: string, at: string, routes: list<int>}> $transitions
      *        accepted results in order; `routes` indexes into $routes and is empty when the Run did not move
+     * @param string|null $attention the Attention kind agent-loop reports, or null when the Run is not waiting
      */
     public function __construct(
         public string $runId,
@@ -28,6 +29,7 @@ final readonly class WorkflowGraphSnapshot
         public array $routes,
         public array $transitions,
         public bool $complete,
+        public ?string $attention = null,
     ) {
     }
 
@@ -58,6 +60,7 @@ final readonly class WorkflowGraphSnapshot
                 'routes' => $transition->routes,
             ], $flow->transitions),
             $flow->complete,
+            $flow->attention?->value,
         );
     }
 
