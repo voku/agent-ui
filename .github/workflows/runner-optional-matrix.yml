@@ -2,6 +2,12 @@ name: Runner optional matrix
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: runner-optional-${{ github.event.pull_request.number || github.sha }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   runner-absent:
     runs-on: ubuntu-latest
