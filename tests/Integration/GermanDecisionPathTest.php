@@ -434,6 +434,7 @@ final class GermanDecisionPathTest extends TestCase
     {
         $german = new TemplateRenderer(dirname(__DIR__, 2) . '/templates', self::catalog('de'));
         $html = $german->render('task/_workflow-graph', ['graph' => new WorkflowGraphSnapshot(
+            'run:APP-1:1',
             'standard',
             [['id' => 'verify', 'kind' => 'deterministic', 'role' => null, 'round' => false, 'status' => 'waiting', 'attempt' => null]],
             [

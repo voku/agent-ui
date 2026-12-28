@@ -22,6 +22,7 @@ final readonly class WorkflowGraphSnapshot
      *        accepted results in order; `routes` indexes into $routes and is empty when the Run did not move
      */
     public function __construct(
+        public string $runId,
         public string $profile,
         public array $stages,
         public array $routes,
@@ -33,6 +34,7 @@ final readonly class WorkflowGraphSnapshot
     public static function fromOwner(ExecutionFlow $flow): self
     {
         return new self(
+            $flow->runId,
             $flow->profile->value,
             array_map(static fn(ExecutionFlowStage $stage): array => [
                 'id' => $stage->id,

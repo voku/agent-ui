@@ -81,7 +81,11 @@ enhanceCopyButtons(document);
 
     function drawStep() {
         var graph = svg();
-        if (!graph) { return; }
+        if (!graph) {
+            status.hidden = true;
+            status.textContent = '';
+            return;
+        }
         var list = results();
         var replayed = step === null ? [] : list.slice(0, step);
         var last = replayed.length ? replayed[replayed.length - 1] : null;
@@ -115,6 +119,12 @@ enhanceCopyButtons(document);
         button('next').disabled = step === null || step >= list.length;
         button('now').disabled = step === null;
         button('play').textContent = timer === null ? translate('Replay') : translate('Pause');
+    }
+
+    /* A step of the replay, unlike a refresh, moves the graph to the stage it is about. */
+    function showStep() {
+        drawStep();
+        var last = step ? results()[step - 1] : null;
         if (last) { reveal(last.getAttribute('data-wf-stage')); }
     }
 
@@ -141,7 +151,7 @@ enhanceCopyButtons(document);
             step++;
             if (step >= results().length) { stop(); }
         }
-        drawStep();
+        showStep();
     }
 
     tools.addEventListener('click', function (event) {
@@ -158,7 +168,7 @@ enhanceCopyButtons(document);
             if (action === 'next' && step !== null) { step = Math.min(total, step + 1); }
             if (action === 'now') { step = null; }
         }
-        drawStep();
+        showStep();
     });
 
     function select(id) {
@@ -224,8 +234,19 @@ enhanceCopyButtons(document);
     place();
     if (window.ResizeObserver) { new ResizeObserver(place).observe(view); }
 
-    /* A refresh replaces the drawing. What the reader did with it stays: the
-       replay position, the selected stage, the scroll position and the open list. */
+    /* What the keyboard can be on inside the drawing, as a selector that finds it again. */
+    function focusedPart() {
+        var active = document.activeElement;
+        if (!active || !view.contains(active)) { return null; }
+        if (active.hasAttribute('data-wf-node')) { return '[data-wf-node="' + CSS.escape(active.getAttribute('data-wf-node')) + '"]'; }
+        if (active.hasAttribute('data-workflow-scroll')) { return '[data-workflow-scroll]'; }
+        return active.matches('[data-workflow-history] > summary') ? '[data-workflow-history] > summary' : null;
+    }
+    function runOf(scroll) { return scroll ? scroll.getAttribute('data-workflow-run') : null; }
+
+    /* A refresh replaces the drawing. What the reader did with it stays: the replay
+       position, the selected stage, the scroll position, the focus and the open list.
+       A position in one Run means nothing in the next, so another Run starts fresh. */
     document.addEventListener('agent-ui:workflow-graph', function (event) {
         container.hidden = event.detail.empty;
         if (view.getAttribute('data-graph-digest') === event.detail.digest) { return; }
@@ -233,21 +254,24 @@ enhanceCopyButtons(document);
         var history = view.querySelector('[data-workflow-history]');
         var left = scroll ? scroll.scrollLeft : null;
         var open = history ? history.open : false;
-        var focused = view.contains(document.activeElement) ? document.activeElement.getAttribute('data-wf-node') : null;
+        var focused = focusedPart();
+        var run = runOf(scroll);
         view.innerHTML = event.detail.html;
         view.setAttribute('data-graph-digest', event.detail.digest);
         scroll = view.querySelector('[data-workflow-scroll]');
         history = view.querySelector('[data-workflow-history]');
-        if (view.getBoundingClientRect().width === 0) { placed = false; }
+        if (runOf(scroll) !== run) {
+            stop();
+            step = null;
+            selected = null;
+            placed = false;
+        } else if (view.getBoundingClientRect().width === 0) { placed = false; }
         else if (scroll && left !== null) { scroll.scrollLeft = left; }
         place();
         if (history) { history.open = open; }
         enhance();
-        if (focused) {
-            nodes().forEach(function (node) {
-                if (node.getAttribute('data-wf-node') === focused) { node.focus({ preventScroll: true }); }
-            });
-        }
+        var target = focused === null ? null : view.querySelector(focused);
+        if (target) { target.focus({ preventScroll: true }); }
     });
 }());
 

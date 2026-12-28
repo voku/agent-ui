@@ -281,7 +281,43 @@ assert.ok(projectRoot, 'usage: workflow-live-check.cjs <base url> <fixture proje
         assert.deepEqual(await marked('is-visited'), paused);
         assert.equal(await build.getAttribute('aria-pressed'), 'true');
         assert.equal(await graphPage.evaluate(() => document.activeElement.getAttribute('data-wf-node')), 'build');
-        await replay('now').click();
+        assert.notEqual(await build.locator('rect').evaluate((rect) => getComputedStyle(rect).stroke),
+            await graphPage.locator('[data-wf-node="verify"] rect').evaluate((rect) => getComputedStyle(rect).stroke), 'the focused stage shows during a replay');
+
+        // Changed answers of the same endpoint: what the reader does stays, unless the Run is another one.
+        const current = await (await context.request.get(base + '/task/UI-40/progress.json')).json();
+        let digit = 0;
+        const answer = async (change) => {
+            const digest = String(digit++).repeat(64);
+            await graphPage.unroute('**/progress.json');
+            await graphPage.route('**/progress.json', (route) => route.fulfill({ json: { ...current, graph_html: change(current.graph_html), graph_digest: digest } }));
+            await graphPage.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+            await graphPage.waitForFunction((value) => document.querySelector('[data-workflow-graph-view]').getAttribute('data-graph-digest') === value, digest, { timeout: 15000 });
+        };
+        const same = (html) => html;
+        await graphPage.setViewportSize({ width: 420, height: 900 });
+        const scroll = graphPage.locator('[data-workflow-scroll]');
+        await scroll.evaluate((box) => { box.scrollLeft = box.scrollWidth; });
+        const scrolled = await scroll.evaluate((box) => box.scrollLeft);
+        assert.ok(scrolled > 0);
+        await answer(same);
+        assert.equal(await scroll.evaluate((box) => box.scrollLeft), scrolled, 'a paused replay does not scroll back on a refresh');
+        assert.deepEqual(await marked('is-visited'), paused);
+        for (const part of ['[data-workflow-history] > summary', '[data-workflow-scroll]']) {
+            await graphPage.locator(part).focus();
+            await answer(same);
+            assert.ok(await graphPage.locator(part).evaluate((element) => element === document.activeElement), part + ' keeps the focus');
+        }
+        await answer((html) => html.replace(/data-workflow-run="[^"]*"/, 'data-workflow-run="run:another"'));
+        assert.equal(await graphPage.locator('svg.wf-graph.is-replay, .wf-node.is-selected').count(), 0, 'another Run starts fresh');
+        await answer(same);
+        await replay('back').click();
+        assert.ok(await graphPage.locator('[data-workflow-replay-status]').isVisible());
+        await answer(() => '<p data-workflow-graph-unreadable>unreadable</p>');
+        assert.equal(await graphPage.locator('[data-workflow-replay-status]').isVisible(), false);
+        assert.equal(await graphPage.locator('[data-workflow-replay-status]').textContent(), '');
+        await answer(same);
+        await graphPage.unroute('**/progress.json');
         assert.equal(await graphPage.locator('svg.wf-graph.is-replay').count(), 0);
         assert.equal(await graphPage.locator('.wf-route--taken[data-wf-from="correctness-review"][data-wf-to="verify"]').count(), 1);
         assert.equal(await graphPage.locator('[data-wf-status="current"]').getAttribute('data-wf-node'), 'verify');
