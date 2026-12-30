@@ -6,9 +6,11 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-30
+
 ### Changed
 
-- Requires `voku/agent-loop` `^0.25.0` (was `^0.24.13`), `voku/agent-kanban` `^0.6.0`, `voku/agent-learning` `^0.28.0` and `voku/agent-recall-compiler` `^0.32.0`. They no longer read the files of earlier versions: after the update run `vendor/bin/agent-loop setup migrate` once in your project.
+- **Breaking:** Requires `voku/agent-loop` `^0.25.0` (was `^0.24.13`), `voku/agent-kanban` `^0.6.0`, `voku/agent-learning` `^0.28.0` and `voku/agent-recall-compiler` `^0.32.0`. They no longer read the files of earlier versions: after the update run `vendor/bin/agent-loop setup migrate` once in your project.
 
 ## [0.34.7] - 2026-12-28
 
