@@ -108,3 +108,6 @@
 /simulated-user-testing/rules/sim-information-asymmetry.md
 /simulated-user-testing/rules/sim-interaction-record.md
 # agent-loop:generated-assets:end
+
+# This repository commits these files, so that a new one shows up in the sync of managed assets.
+!*

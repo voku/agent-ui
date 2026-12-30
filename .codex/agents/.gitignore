@@ -7,3 +7,6 @@
 /agent-loop-solution-triager.toml
 /agent-loop-surgical-builder.toml
 # agent-loop:generated-assets:end
+
+# This repository commits these files, so that a new one shows up in the sync of managed assets.
+!*
