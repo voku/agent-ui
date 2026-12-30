@@ -36,11 +36,11 @@
   ],
   "require": {
     "php": "^8.3",
-    "voku/agent-kanban": "^0.5.5",
-    "voku/agent-learning": "^0.27.5",
-    "voku/agent-loop": "^0.24.13",
+    "voku/agent-kanban": "^0.6.0",
+    "voku/agent-learning": "^0.28.0",
+    "voku/agent-loop": "^0.25.0",
     "voku/agent-map": "^0.26.14",
-    "voku/agent-recall-compiler": "^0.31.7"
+    "voku/agent-recall-compiler": "^0.32.0"
   },
   "conflict": {
     "voku/agent-loop-runner": "<0.1.13",
@@ -50,7 +50,7 @@
     "friendsofphp/php-cs-fixer": "^3.75",
     "phpstan/phpstan": "^2.1.56",
     "phpunit/phpunit": "^12.0",
-    "voku/agent-loop-runner": "^0.1.28"
+    "voku/agent-loop-runner": "^0.2.0"
   },
   "autoload": {
     "psr-4": {
