@@ -6,6 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.36.1] - 2026-12-30
+
+### Changed
+
+- Requires `voku/agent-loop` `^0.26.8` (was `^0.26.0`) and `voku/agent-learning` `^0.28.1`. After the update, run `vendor/bin/agent-loop map refresh`: a project map that an older version built counts as stale.
+
 ## [0.36.0] - 2026-12-30
 
 ### Changed
