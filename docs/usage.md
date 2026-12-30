@@ -179,28 +179,15 @@ allow from the card's lane are offered.
 ### Pausing and resuming governed work
 
 `agent-loop` decides what a move means for a task's open Run; agent-ui only
-records the move. A named move that takes a card from a lane of work back to a
-lane where work waits (`BACKLOG`, `READY`, `TODO` or `PLANNED`) pauses the Run.
-`agent-loop enter` then reports the card as paused, names who paused it, and
-prepares, continues or closes nothing for the task. Moving the card back into work
-resumes the Run. A move to `BLOCKED` is not a pause, and
-neither is an unnamed move.
+records the move. A named move that takes a card from a lane of work to `BLOCKED`,
+or back to a lane where work waits (`BACKLOG`, `READY`, `TODO` or `PLANNED`),
+pauses the Run. `agent-loop enter` then reports the card as paused, names who
+paused it, and prepares, continues or closes nothing for the task. Moving the card
+back into work resumes the Run. An unnamed move does not pause anything.
 
-> **The pause needs a board topology that allows moving work backwards.**
-> `agent-kanban`'s default transitions only let a `DOING` card go to `VERIFY` or
-> `BLOCKED`, so on a default board there is no button or drop target that pauses
-> work. To use the pause, allow the backward transition in the board's
-> `kanban.config.json`, for example:
->
-> ```json
-> "transitions": {
->   "BACKLOG": ["READY"],
->   "READY": ["DOING", "BLOCKED"],
->   "DOING": ["READY", "VERIFY", "BLOCKED"],
->   "VERIFY": ["DOING"],
->   "BLOCKED": ["READY", "DOING", "BACKLOG"]
-> }
-> ```
+`agent-kanban`'s default transitions let a `DOING` card go to `BLOCKED`, so the
+pause works on a default board. To pause by a move back to `READY`, allow that
+transition in the board's `kanban.config.json`.
 
 ### Board-completed work is not a verified close
 

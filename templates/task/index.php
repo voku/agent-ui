@@ -333,7 +333,7 @@ require __DIR__ . '/../layout/header.php';
                 <button class="btn" type="submit" name="target_lane" value="<?= TemplateRenderer::escape($targetLane) ?>"><?= $t('Move to %s', $targetLane) ?></button>
             <?php endforeach; ?>
         </form>
-        <p class="small faint" style="margin:4px 0 0"><?= $t('agent-kanban records a named mover. A named move from work back to a waiting lane pauses the task in agent-loop until you move it on.') ?></p>
+        <p class="small faint" style="margin:4px 0 0"><?= $t('agent-kanban records a named mover. A named move from work back to a waiting lane or to BLOCKED pauses the task in agent-loop until you move it back into work.') ?></p>
     <?php endif; ?>
 
     <?php if ($card->archivable && !$card->archived): ?>

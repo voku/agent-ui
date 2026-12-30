@@ -244,7 +244,7 @@ return [
     'your name (optional)' => 'dein Name (optional)',
     'Transition lane:' => 'Ziel-Lane:',
     'Move to %s' => 'Nach %s verschieben',
-    'agent-kanban records a named mover. A named move from work back to a waiting lane pauses the task in agent-loop until you move it on.' => 'agent-kanban hält fest, wer verschiebt. Ein benanntes Verschieben aus der Arbeit zurück in eine wartende Lane pausiert die Aufgabe in agent-loop, bis du sie weiterschiebst.',
+    'agent-kanban records a named mover. A named move from work back to a waiting lane or to BLOCKED pauses the task in agent-loop until you move it back into work.' => 'agent-kanban hält fest, wer verschiebt. Ein benanntes Verschieben aus der Arbeit zurück in eine wartende Lane oder nach BLOCKED pausiert die Aufgabe in agent-loop, bis du sie wieder in die Arbeit schiebst.',
     'Archive this card' => 'Diese Karte archivieren',
     'As' => 'Als',
     'completed' => 'abgeschlossen',
@@ -475,7 +475,7 @@ return [
     'This board has no cards yet.' => 'Dieses Board hat noch keine Karten.',
 
     // templates/board/index.php
-    'Moving work back to a waiting lane with your name pauses it until you resume. Moves without a name or JavaScript are unattributed.' => 'Schiebst du Arbeit mit deinem Namen zurück in eine wartende Spalte, pausiert sie, bis du sie fortsetzt. Verschiebungen ohne Namen oder ohne JavaScript bleiben ohne Zuordnung.',
+    'Moving work back to a waiting lane or to BLOCKED with your name pauses it until you resume. Moves without a name or JavaScript are unattributed.' => 'Schiebst du Arbeit mit deinem Namen zurück in eine wartende Spalte oder nach BLOCKED, pausiert sie, bis du sie fortsetzt. Verschiebungen ohne Namen oder ohne JavaScript bleiben ohne Zuordnung.',
     'No board' => 'Kein Board',
     'Agent can continue' => 'Agent kann weitermachen',
     'Your name' => 'Dein Name',

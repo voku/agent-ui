@@ -49,7 +49,7 @@ require __DIR__ . '/../layout/header.php';
 ?>
 <div class="board-head">
     <h1><?= TemplateRenderer::escape($board->title ?? $plain('Board')) ?></h1>
-    <label class="board-actor" title="<?= $t('Moving work back to a waiting lane with your name pauses it until you resume. Moves without a name or JavaScript are unattributed.') ?>"><span><?= $t('Your name') ?></span> <input maxlength="200" autocomplete="name" data-remember-actor></label>
+    <label class="board-actor" title="<?= $t('Moving work back to a waiting lane or to BLOCKED with your name pauses it until you resume. Moves without a name or JavaScript are unattributed.') ?>"><span><?= $t('Your name') ?></span> <input maxlength="200" autocomplete="name" data-remember-actor></label>
     <?php if ($board !== null): ?><a class="btn btn--primary" href="/board/new<?= $board->id !== null ? '?board=' . rawurlencode($board->id) : '' ?>"><?= $t('+ New card') ?></a><?php endif; ?>
 </div>
 
