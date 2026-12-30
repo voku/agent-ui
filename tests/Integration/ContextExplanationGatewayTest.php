@@ -79,6 +79,7 @@ final class ContextExplanationGatewayTest extends TestCase
                     'helpful_count' => 2,
                     'irrelevant_count' => 1,
                     'harmful_count' => 0,
+                    'violation_detected_count' => 0,
                 ],
             ],
         ];
