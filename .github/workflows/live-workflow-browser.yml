@@ -13,7 +13,6 @@ permissions:
 
 jobs:
   live-workflow:
-    # Playwright 1.56 does not support Ubuntu 26.04 yet (browser install fails); stay on 24.04 until it does.
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -33,7 +32,7 @@ jobs:
         working-directory: tools/rendered
         run: |
           npm init -y >/dev/null
-          npm install --no-save --no-package-lock playwright@1.56.1
+          npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps chromium
       - name: Start an owner-backed fixture
         run: |
