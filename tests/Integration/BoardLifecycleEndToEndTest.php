@@ -33,19 +33,11 @@ final class BoardLifecycleEndToEndTest extends TestCase
         }
         copy(dirname(__DIR__, 2) . '/composer.json', $this->root . '/composer.json');
         file_put_contents($this->root . '/.agent-loop/todo/board.md', "# Board Metadata\n\n- **Project prefix:** BRD\n");
-        // A board on which work can be put back to READY: agent-kanban's default topology only lets it go to BLOCKED.
+        // The default lanes and transitions; only the archive needs a directory of its own.
         file_put_contents($this->root . '/.agent-loop/todo/kanban.config.json', json_encode([
             'projectPrefix' => 'BRD',
             'cardDirectory' => 'todo/cards',
             'archiveDirectory' => 'todo/archive',
-            'lanes' => ['BACKLOG', 'READY', 'DOING', 'VERIFY', 'BLOCKED'],
-            'transitions' => [
-                'BACKLOG' => ['READY'],
-                'READY' => ['DOING', 'BLOCKED'],
-                'DOING' => ['READY', 'VERIFY', 'BLOCKED'],
-                'VERIFY' => ['DOING'],
-                'BLOCKED' => ['READY', 'DOING', 'BACKLOG'],
-            ],
         ], JSON_THROW_ON_ERROR));
         file_put_contents($this->root . '/src/Greeter.php', "<?php\nfinal class Greeter {}\n");
         $this->git('init -q . && git config user.email dev@example.invalid && git config user.name Developer && git add -A && git commit -q -m base');
@@ -81,10 +73,10 @@ final class BoardLifecycleEndToEndTest extends TestCase
         self::assertSame(0, $this->frontDoor('enter'), 'enter prepares the Run');
         self::assertSame('DOING', $this->card()->lane, 'the Run starts the card');
 
-        // Lars moves the card back from the board: agent-loop pauses and moves nothing.
-        $this->move($app, 'READY');
+        // Lars moves the card to BLOCKED, which the default board allows: agent-loop pauses and moves nothing.
+        $this->move($app, 'BLOCKED');
         self::assertNotSame(0, $this->frontDoor('enter'), 'a paused task is a human decision, not work');
-        self::assertSame('READY', $this->card()->lane, 'agent-loop leaves the card where Lars put it');
+        self::assertSame('BLOCKED', $this->card()->lane, 'agent-loop leaves the card where Lars put it');
         $progress = $app->handle(new Request('GET', '/task/' . self::TASK . '/progress'))->body;
         self::assertStringContainsString('the task card was moved out of work', $progress, 'the UI shows agent-loop\'s own decision card');
 

@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Requires `voku/agent-loop` `^0.26.0` (was `^0.25.0`). A card that a named human moves from a lane of work to `BLOCKED` now pauses its task, and the board, the task page and the docs say so. The default board allows that move, so a pause no longer needs a changed topology.
+
 ## [0.35.0] - 2026-12-30
 
 ### Changed
