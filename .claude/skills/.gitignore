@@ -27,6 +27,8 @@
 /agent-loop-workflow/examples/refactor-gate.json
 /agent-loop-workflow/examples/retire-removes-manifest.json
 /agent-loop-workflow/examples/shared-preview-not-adopted.json
+/agent-loop-workflow/references/developer-interview.md
+/agent-loop-workflow/references/reflection-and-handoff.md
 /agent-recall-consumer/DISCOVERY.md
 /agent-recall-consumer/EMBEDDING.md
 /agent-recall-consumer/REVIEW-EVIDENCE.md
