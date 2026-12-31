@@ -6,6 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-31
+
+### Changed
+
+- **Breaking:** Requires `voku/agent-loop` `^0.29.0` (was `>=0.27.0 <0.29.0`), whose short JSON of a decision has other fields. A script of yours that reads `workflow status --all` adds `--details`. A project with `voku/agent-loop-runner` needs its version 0.3.2.
+
 ## [0.37.1] - 2026-12-31
 
 ### Changed
