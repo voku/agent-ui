@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+### Changed
+
+- The committed `simulated-user-testing` skill copies are regenerated from `voku/agent-skills` v0.3.9, which no longer ships that skill's `AGENTS.md`. Versions below 0.3.9 are now a conflict.
+
 ## [0.36.2] - 2026-12-31
 
 ### Changed

@@ -342,8 +342,8 @@
             "semantic_owner": "voku/agent-skills",
             "source_path": null,
             "source_reference": "skills/simulated-user-testing",
-            "source_sha256": "sha256:c0b5433a16c5f07842d142dad39b7f5c3e93aa8dca46af2e4e9a3855de4a9fe0",
-            "representation_sha256": "sha256:c0b5433a16c5f07842d142dad39b7f5c3e93aa8dca46af2e4e9a3855de4a9fe0",
+            "source_sha256": "sha256:0290563e33f8838928966ea8de8f9b7b87fb0461cddc50781720179295c3190d",
+            "representation_sha256": "sha256:0290563e33f8838928966ea8de8f9b7b87fb0461cddc50781720179295c3190d",
             "adopted": false
         }
     ]
