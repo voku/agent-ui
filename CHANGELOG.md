@@ -6,6 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.36.2] - 2026-12-31
+
+### Changed
+
+- Requires `voku/agent-loop` `^0.26.9` (was `^0.26.8`). The committed setup skill now says that `setup apply --answers` writes the reviewed answers of the setup wizard.
+
 ## [0.36.1] - 2026-12-30
 
 ### Changed
