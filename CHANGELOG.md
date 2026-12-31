@@ -6,8 +6,11 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-31
+
 ### Changed
 
+- **Breaking:** Requires `voku/agent-loop` `^0.27.0` (was `^0.26.9`), which no longer installs `voku/agent-edit`. If your project uses `agent-loop edit`, run `composer require --dev voku/agent-edit` once. agent-ui itself does not use it. A project with `voku/agent-loop-runner` needs its version 0.3.0.
 - The committed `simulated-user-testing` skill copies are regenerated from `voku/agent-skills` v0.3.9, which no longer ships that skill's `AGENTS.md`. Versions below 0.3.9 are now a conflict.
 
 ## [0.36.2] - 2026-12-31
