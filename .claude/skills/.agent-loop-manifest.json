@@ -202,8 +202,8 @@
             "semantic_owner": "voku/agent-loop",
             "source_path": null,
             "source_reference": "resources/skills/agent-loop-task-start",
-            "source_sha256": "sha256:b2fb819ec515dafda94bc834577c386648742a9736a0e9ca92dcce6248bae3d0",
-            "representation_sha256": "sha256:b2fb819ec515dafda94bc834577c386648742a9736a0e9ca92dcce6248bae3d0",
+            "source_sha256": "sha256:f0a42d544a5c570e6f5892cd5176efb7c64f26f5f3996027f6c41f48f9164440",
+            "representation_sha256": "sha256:f0a42d544a5c570e6f5892cd5176efb7c64f26f5f3996027f6c41f48f9164440",
             "adopted": false
         },
         {

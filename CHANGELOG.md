@@ -6,6 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-31
+
+### Changed
+
+- Requires `voku/agent-loop` `^0.29.1` (was `^0.29.0`). A task that began without a board goes on when the project gets a board later, and a task whose board disappeared stops instead of going on without it.
+
 ## [0.38.0] - 2026-12-31
 
 ### Changed
