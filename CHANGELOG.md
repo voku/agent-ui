@@ -6,6 +6,8 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.38.3] - 2027-01-02
+
 ### Added
 
 - `agent-ui --version` prints the installed version.
