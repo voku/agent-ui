@@ -34,12 +34,13 @@ In a project that already uses `voku/agent-loop` (PHP 8.3+ and Composer):
 
 ```bash
 composer require --dev voku/agent-ui
-vendor/bin/agent-loop setup scaffold --prefix=<PROJECT> --agent=<agent>   # only if the project has no board yet
+vendor/bin/agent-loop setup scaffold --prefix=<PROJECT>   # only if the project has no board yet
 vendor/bin/agent-ui
 ```
 
-`<PROJECT>` is the prefix of your card ids, for example `APP`; `<agent>` is your
-coding agent, for example `claude` or `codex`.
+`<PROJECT>` is the prefix of your card ids, for example `APP`. The command makes
+the board in `.agent-loop/`. If your project keeps its board in another folder,
+`vendor/bin/agent-loop setup paths` shows where it is looked for.
 
 Then open `http://127.0.0.1:8088` in your browser. Bind to loopback; this is a
 local developer control plane.

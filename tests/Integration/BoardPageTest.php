@@ -235,7 +235,8 @@ final class BoardPageTest extends TestCase
         $body = $this->page();
         self::assertStringContainsString('data-board-missing', $body);
         self::assertStringContainsString('Could not determine the project prefix', $body, 'agent-kanban says what is missing');
-        self::assertStringContainsString('<code>vendor/bin/agent-loop setup scaffold --prefix=&lt;PROJECT&gt; --agent=&lt;agent&gt;</code>', $body, 'the page names the command that creates a board');
+        self::assertStringContainsString('<code>vendor/bin/agent-loop setup scaffold --prefix=&lt;PROJECT&gt;</code>', $body, 'the page names the command that creates a board');
+        self::assertStringContainsString('<code>vendor/bin/agent-loop setup paths</code>', $body, 'and the one that shows where a board is looked for');
         self::assertStringContainsString('action="/task/GH-7/approve"', $body);
         self::assertStringNotContainsString('class="lanes"', $body);
     }
