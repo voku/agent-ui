@@ -485,7 +485,7 @@ return [
     'Your selection' => 'Deine Auswahl',
     'agent-loop has no decision to record for this task now.' => 'agent-loop hat für diese Aufgabe gerade keine Entscheidung festzuhalten.',
     'No board to show' => 'Kein Board zum Anzeigen',
-    'Open Setup →' => 'Setup öffnen →',
+    'If this project has no board yet, create one in the project directory:' => 'Wenn dieses Projekt noch kein Board hat, lege im Projektverzeichnis eines an:',
     'This board has no active cards. Archived: %d.' => 'Dieses Board hat keine aktiven Karten. Archiviert: %d.',
     'Filter cards…' => 'Karten filtern…',
     'All' => 'Alle',
