@@ -117,16 +117,6 @@
             "adopted": false
         },
         {
-            "target": "agent-loop-php-setup",
-            "source_id": "voku/agent-loop:skill:agent-loop-php-setup",
-            "semantic_owner": "voku/agent-loop",
-            "source_path": null,
-            "source_reference": "resources/skills/agent-loop-php-setup",
-            "source_sha256": "sha256:f470ea136076ebcf0fd96c142b25dd0b9bafb388a8e3867dbc21911b33fffea0",
-            "representation_sha256": "sha256:f470ea136076ebcf0fd96c142b25dd0b9bafb388a8e3867dbc21911b33fffea0",
-            "adopted": false
-        },
-        {
             "target": "agent-loop-review-close",
             "source_id": "voku/agent-loop:skill:agent-loop-review-close",
             "semantic_owner": "voku/agent-loop",
@@ -134,6 +124,16 @@
             "source_reference": "resources/skills/agent-loop-review-close",
             "source_sha256": "sha256:d4737037ff60a2d2b1c418eea51c1553c35b15281c5225db3a9ae32bbccad3e4",
             "representation_sha256": "sha256:d4737037ff60a2d2b1c418eea51c1553c35b15281c5225db3a9ae32bbccad3e4",
+            "adopted": false
+        },
+        {
+            "target": "agent-loop-setup",
+            "source_id": "voku/agent-loop:skill:agent-loop-setup",
+            "semantic_owner": "voku/agent-loop",
+            "source_path": null,
+            "source_reference": "resources/skills/agent-loop-setup",
+            "source_sha256": "sha256:5712c37b120b911db052e20d8d0806e910968f11d4b538eb98ae0e65ef1dad91",
+            "representation_sha256": "sha256:5712c37b120b911db052e20d8d0806e910968f11d4b538eb98ae0e65ef1dad91",
             "adopted": false
         },
         {

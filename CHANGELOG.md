@@ -6,6 +6,12 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.38.2] - 2027-01-02
+
+### Changed
+
+- Requires `voku/agent-loop` `^0.29.10` (was `^0.29.1`). Projects written in Blood, Go, Python, Rust, Java and Kotlin get a map too, and a function in Blood, TypeScript or JavaScript can be renamed with a plan. The setup skill is for projects in every language and is now called `agent-loop-setup`; its name was `agent-loop-php-setup`.
+
 ## [0.38.1] - 2026-12-31
 
 ### Changed
