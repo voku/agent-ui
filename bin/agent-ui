@@ -3,6 +3,7 @@
 
 declare(strict_types=1);
 
+use Composer\InstalledVersions;
 use voku\AgentUi\Runtime\ContractWait;
 use voku\AgentUi\Runtime\ControlPlaneIdentity;
 use voku\AgentUi\Runtime\ControlPlaneProbe;
@@ -35,6 +36,7 @@ Usage:
   agent-ui status [--port=PORT] [--host=HOST] [--root=PATH] [--format=text|json]
   agent-ui session wait TASK --revision=N [--timeout=SECONDS] [--root=PATH]
   agent-ui help
+  agent-ui --version
 
 Commands:
   serve          Run the local foreground HTTP server (default command).
@@ -54,6 +56,11 @@ HELP;
 };
 
 $args = array_slice($argv, 1);
+if ($args === ['--version']) {
+    echo 'agent-ui ' . (InstalledVersions::getPrettyVersion('voku/agent-ui') ?? 'unknown') . "\n";
+    exit(0);
+}
+
 $command = 'serve';
 if ($args !== [] && !str_starts_with($args[0], '-')) {
     $command = array_shift($args);
@@ -197,16 +204,28 @@ $_ENV['AGENT_UI_PROJECT_ROOT'] = $realProjectRoot;
 putenv('AGENT_UI_COMPOSER_AUTOLOAD=' . $autoload);
 $_ENV['AGENT_UI_COMPOSER_AUTOLOAD'] = $autoload;
 
-$phpBinary = PHP_BINARY;
 // PHP's JIT can crash its built-in server with SIGSEGV (#345), so it stays off whatever php.ini says.
-$serveCommand = sprintf(
-    '%s -d opcache.jit=disable -S %s:%d -t %s %s',
-    escapeshellarg($phpBinary),
-    escapeshellarg($host),
-    $port,
-    escapeshellarg($publicDir),
-    escapeshellarg($routerScript)
-);
+$serverArguments = ['-d', 'opcache.jit=disable', '-S', $host . ':' . $port, '-t', $publicDir, $routerScript];
 
-passthru($serveCommand, $exitCode);
-exit($exitCode);
+// The server takes the place of this process, so a signal to agent-ui ends the server.
+if (function_exists('pcntl_exec')) {
+    pcntl_exec(PHP_BINARY, $serverArguments);
+}
+
+$server = proc_open([PHP_BINARY, ...$serverArguments], [], $pipes);
+if ($server === false) {
+    fwrite(STDERR, "Error: Unable to start the PHP server.\n");
+    exit(1);
+}
+if (function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {
+    pcntl_async_signals(true);
+    foreach ([SIGTERM, SIGINT] as $signal) {
+        pcntl_signal($signal, static fn(int $received): bool => proc_terminate($server, $received));
+    }
+}
+
+// PHP runs a signal handler only between two statements, so this must not block in proc_close().
+while (($status = proc_get_status($server))['running']) {
+    usleep(100_000);
+}
+exit($status['signaled'] ? 128 + $status['termsig'] : $status['exitcode']);

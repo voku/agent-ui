@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace voku\AgentUi\Tests\Unit;
 
+use Composer\InstalledVersions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -19,6 +20,67 @@ final class CliApplicationTest extends TestCase
         self::assertStringContainsString('agent-ui status', $output);
         self::assertStringContainsString('agent-ui session wait TASK', $output);
         self::assertStringContainsString('--port=PORT', $output);
+    }
+
+    public function testVersionPrintsTheInstalledPackageVersion(): void
+    {
+        $version = InstalledVersions::getPrettyVersion('voku/agent-ui');
+        self::assertIsString($version);
+
+        exec(sprintf('%s %s --version 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg(dirname(__DIR__, 2) . '/bin/agent-ui')), $output, $exitCode);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame(['agent-ui ' . $version], $output);
+    }
+
+    /** @param list<string> $phpOptions */
+    #[DataProvider('provideTerminatedServers')]
+    public function testTerminatingAgentUiEndsItsServer(array $phpOptions): void
+    {
+        if (!function_exists('pcntl_signal')) {
+            self::markTestSkipped('Passing a signal on needs the pcntl extension.');
+        }
+
+        $port = $this->availablePort();
+        $process = proc_open(
+            [PHP_BINARY, ...$phpOptions, dirname(__DIR__, 2) . '/bin/agent-ui', '--port=' . $port],
+            [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
+            $pipes,
+        );
+        self::assertIsResource($process);
+
+        try {
+            self::assertTrue($this->waitForPort($port, true), 'The control plane should start.');
+            proc_terminate($process);
+            self::assertTrue($this->waitForPort($port, false), 'The server must end with agent-ui.');
+        } finally {
+            proc_terminate($process);
+            proc_close($process);
+        }
+    }
+
+    /** @return iterable<string, array{list<string>}> */
+    public static function provideTerminatedServers(): iterable
+    {
+        yield 'the server replaces agent-ui' => [[]];
+        yield 'the server is a child, without pcntl_exec' => [['-d', 'disable_functions=pcntl_exec']];
+    }
+
+    private function waitForPort(int $port, bool $open): bool
+    {
+        for ($attempt = 0; $attempt < 50; ++$attempt) {
+            $connection = @fsockopen('127.0.0.1', $port, $errorCode, $errorMessage, 1.0);
+            $isOpen = is_resource($connection);
+            if ($isOpen) {
+                fclose($connection);
+            }
+            if ($isOpen === $open) {
+                return true;
+            }
+            usleep(100_000);
+        }
+
+        return false;
     }
 
     public function testBinPassesComposerAutoloaderToRouterAndServesWithoutJit(): void
@@ -77,7 +139,7 @@ final class CliApplicationTest extends TestCase
             self::assertStringStartsWith('jit off ', (string) file_get_contents($serverState), 'The control plane must run without JIT.');
         } finally {
             proc_terminate($process);
-            // Ending the launcher leaves its server running.
+            // Stop the server too, should it outlive its launcher.
             $serverPid = is_file($serverState) ? (int) preg_replace('/\D/', '', (string) file_get_contents($serverState)) : 0;
             if ($serverPid > 0 && function_exists('posix_kill')) {
                 posix_kill($serverPid, 15);

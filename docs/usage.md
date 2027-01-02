@@ -17,6 +17,7 @@ Requirements: PHP 8.3+ and Composer, in a project that uses `voku/agent-loop`
 Start the local control plane in your project root:
 
 ```bash
+vendor/bin/agent-loop setup scaffold --prefix=<PROJECT>   # only if the project has no board yet
 vendor/bin/agent-ui
 ```
 

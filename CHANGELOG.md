@@ -6,6 +6,17 @@ The format follows Keep a Changelog, and this project uses semantic versioning w
 
 ## [Unreleased]
 
+## [0.38.3] - 2027-01-02
+
+### Added
+
+- `agent-ui --version` prints the installed version.
+
+### Fixed
+
+- A `TERM` signal to `agent-ui` now ends its PHP server too. Before, the server went on and kept the port.
+- The board page of a project without a board shows the command that creates one, `vendor/bin/agent-loop setup scaffold`. Before, it led to the Setup page, which cannot create a board. The quickstart names the same step.
+
 ## [0.38.2] - 2027-01-02
 
 ### Changed

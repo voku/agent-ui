@@ -98,7 +98,10 @@ require __DIR__ . '/../layout/header.php';
 <section class="panel" data-board-missing>
     <strong><?= $t('No board to show') ?></strong>
     <p class="note"><?= TemplateRenderer::escape($model['board_error'] ?? '') ?></p>
-    <p class="small"><a href="/setup"><?= $t('Open Setup →') ?></a></p>
+    <p class="note"><?= $t('If this project has no board yet, this command makes one in .agent-loop/:') ?>
+        <code>vendor/bin/agent-loop setup scaffold --prefix=&lt;PROJECT&gt;</code></p>
+    <p class="note"><?= $t('If it keeps its board in another folder, this one shows where it is looked for:') ?>
+        <code>vendor/bin/agent-loop setup paths</code></p>
 </section>
 <?php elseif ($board->cards === []): ?>
 <section class="panel">
